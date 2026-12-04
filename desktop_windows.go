@@ -117,6 +117,18 @@ func desktopPDFTool(_ string, _ Config, paths []string, target string) error {
 
 func desktopToolbox(_ string, _ Config) error { return launchWorkbench("--toolbox") }
 
+func uninstallApp(_ string, _ Config) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(filepath.Join(filepath.Dir(exe), "MalafatyUninstall.exe"))
+	if err = cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}
+
 func desktopAdvanced(root string, c Config, paths []string, advanced bool) error {
 	entry := "--formats"
 	if advanced {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-package=/project/dist/malafaty-0.5.0-1.x86_64.rpm
+package=/project/dist/malafaty-0.6.0-1.x86_64.rpm
 rpm -qp --qf '%{NAME} %{VERSION} %{ARCH}\n' "$package"
 rpm -i "$package"
 rpm -V malafaty
@@ -30,11 +30,11 @@ cp /project/*.go /project/go.mod /project/engine_adapter.py /project/pdf_word.py
 cp /project/tests/fixtures.py /tmp/converter-source/tests/
 cd /tmp/converter-source
 go test -v -timeout 8m .
-offline-converter unintegrate
+offline-converter uninstall --yes
 test ! -e "$OFFLINE_CONVERTER_HOME/menus.json"
 test -z "$(find "$XDG_DATA_HOME/kio/servicemenus" -type f -print -quit)"
-rpm -e malafaty
 test ! -e /usr/bin/offline-converter
 test ! -e /usr/share/nautilus-python/extensions/offline_converter.py
 test -f /tmp/converter-fixtures/source.html
+test -f "$OFFLINE_CONVERTER_HOME/settings.json"
 printf '%s\n' 'Verified Fedora RPM installation, offline conversion, menu cleanup and removal.'

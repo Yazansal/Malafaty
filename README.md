@@ -1,14 +1,20 @@
-# Malafaty 0.5.0
+# Malafaty 0.6.0
 
 Malafaty converts local files through native file-manager menus and a per-user background queue. [PROJECT_STATUS.md](PROJECT_STATUS.md) records platform and feature verification.
 
 ## Windows
 
-Run **Malafaty-Setup-0.5.0.exe**. Choose an installation folder and select your conversion libraries. The recommended profile adds PDF, Word, spreadsheet and WebP tools. Malafaty downloads and verifies a private Python runtime when needed. **Core only** skips Python and library downloads, and you can add them later from **Libraries** in the app.
+Run **Malafaty-Setup-0.6.0.exe**. Choose an installation folder and select your conversion libraries. The recommended profile adds PDF, Word, spreadsheet and WebP tools. Malafaty downloads and verifies a private Python runtime when needed. **Core only** skips Python and library downloads, and you can add them later from **Libraries** in the app.
 
 Setup installs for your Windows account and registers file conversions in Explorer without changing certificate trust or your default apps. This release is unsigned, so Windows may show an unrecognized publisher warning. Right-click a supported file and choose **Open with** → **Malafaty** to open the conversion picker. **Malafaty · Convert To** is in the classic menu for all regular files. On Windows 11, open it through **Show more options**. A standalone entry in the first Windows 11 menu requires a trusted signed app identity. [Microsoft’s Explorer integration documentation](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer)
 
 Click the Malafaty tray icon or open **Malafaty** from Start to open the desktop window. Use **Convert** to add and convert files, **History** to follow jobs, and **Libraries** to add formats later. **More formats** in Explorer opens the format picker with the selected files already loaded. Exit the tray before updating an older release. Uninstall removes the menu registration and any certificate an older installer recorded as its own. Conversion history and separately installed engines stay on the computer.
+
+### Updates and removal
+
+On startup, Malafaty checks for a newer stable release on GitHub. Choose **Update** to download the release installer and verify its SHA-256 digest before opening setup, or **Skip** to keep using your version. The app checks again at the next startup. If GitHub is unreachable, Malafaty keeps working offline.
+
+To remove the Windows app, choose **Uninstall Malafaty** from Start or the tray, or use **Settings → Apps → Installed apps**. The uninstaller removes the app and Explorer entries and keeps your files, conversion history, and libraries.
 
 Malafaty uses the installed desktop editions of Word, Excel and PowerPoint for their respective DOCX, XLSX and PPTX exports to PDF. LibreOffice is optional and extends conversion to additional Office formats, with fallback support when a native export fails. The Windows installer offers it as a separate opt-in download. Fedora uses LibreOffice for Office exports.
 
@@ -26,6 +32,8 @@ Install the **Recommended** libraries for all five tools, including if you upgra
 ## Fedora
 
 Install the x86_64 RPM with DNF. Run `offline-converter integrate` as your desktop user to prepare the file-manager menus. Nautilus 43+ needs `nautilus-python`; restart Nautilus or sign out and back in after first installation. Dolphin reads per-user service menus. KDE needs an application indicator host for the tray. GNOME needs an extension providing AppIndicator support. Zenity provides advanced dialogs and libnotify provides notifications. Run `offline-converter unintegrate` as the same desktop user before removing the RPM to clear user-level menu files. Conversion history stays in the user's state directory.
+
+The Fedora tray checks for updates on startup and has an **Uninstall Malafaty** action. Update and uninstall use Fedora’s package manager and can prompt for administrator authorization through polkit. The uninstall action also clears the current desktop user’s file-manager entries.
 
 ## Engines and use
 

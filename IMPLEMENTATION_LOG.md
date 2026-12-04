@@ -1,5 +1,10 @@
 # Implementation log
 
+## Malafaty 0.6.0
+
+- Check for stable GitHub releases on desktop startup and offer Update or Skip. Verify the selected installer against GitHub’s SHA-256 asset digest before opening it.
+- Package a Windows uninstaller and expose removal through Start, Installed apps, and the tray. Use Fedora’s package manager for removal from its tray. Keep user conversion files and history.
+
 ## Malafaty 0.5.0
 
 - Added a PDF toolbox with rotation, page removal, margin cropping, page numbers and text watermarks. The Windows cards reuse the existing queue and history. Fedora exposes the same tools from the tray.

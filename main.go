@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.5.0"
+const version = "0.6.0"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -44,6 +44,8 @@ func run(args []string) error {
   engines install minimal|standard|full|custom --yes [PACKAGE ...]
   engines updates --yes
   engines remove --yes
+  updates check | updates apply VERSION
+  uninstall --yes
   integrate | unintegrate | tray | advanced [FILE ...]
   version
 `)
@@ -163,6 +165,13 @@ func run(args []string) error {
 		return desktopAdvanced(root, config, rest, args[0] == "advanced")
 	case "tray":
 		return desktopTray(root, config)
+	case "updates":
+		return updatesCLI(root, rest)
+	case "uninstall":
+		if !slices.Equal(rest, []string{"--yes"}) {
+			return errors.New("use uninstall --yes to remove Malafaty")
+		}
+		return uninstallApp(root, config)
 	case "toolbox":
 		return desktopToolbox(root, config)
 	case "history-ui", "engines-ui", "preferences-ui":

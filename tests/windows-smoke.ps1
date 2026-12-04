@@ -7,7 +7,7 @@ $test = Join-Path $project "build\smoke-$stamp"
 $extract = Join-Path $test 'payload'
 $env:OFFLINE_CONVERTER_HOME = Join-Path $test 'state'
 New-Item -ItemType Directory -Path $test -Force | Out-Null
-$setup = Join-Path $project 'dist\Malafaty-Setup-0.5.0.exe'
+$setup = Join-Path $project 'dist\Malafaty-Setup-0.6.0.exe'
 $process = Start-Process -FilePath $setup -ArgumentList @('--extract-only',('"{0}"' -f $extract)) -WindowStyle Hidden -PassThru -Wait
 if ($process.ExitCode) { throw "Setup extraction failed ($($process.ExitCode))." }
 $custom = Join-Path $test 'Chosen install folder with spaces'
@@ -16,11 +16,12 @@ $windowsPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\
 $app = Join-Path $custom 'Malafaty.exe'
 $launcher = Join-Path $custom 'MalafatyShell.exe'
 $desktop = Join-Path $custom 'desktop.ps1'
-if ((& $app version) -ne '0.5.0') { throw 'Unexpected packaged application version.' }
+if ((& $app version) -ne '0.6.0') { throw 'Unexpected packaged application version.' }
 if (Get-ChildItem -LiteralPath $extract -File | Where-Object {$_.Extension -in @('.cer','.pfx','.msix')}) {
     throw 'The standard installer unexpectedly includes certificate or MSIX files.'
 }
 if (!(Test-Path -LiteralPath (Join-Path $custom 'MalafatyUI.exe'))) { throw 'Missing desktop workbench.' }
+if (!(Test-Path -LiteralPath (Join-Path $custom 'MalafatyUninstall.exe'))) { throw 'Missing Windows uninstaller.' }
 if (!(Test-Path -LiteralPath (Join-Path $extract 'GO-LICENSE.txt'))) { throw 'Missing Go notice.' }
 Add-Type -AssemblyName System.Drawing
 $icon = [Drawing.Icon]::ExtractAssociatedIcon($setup)
@@ -87,3 +88,18 @@ if ($FixturePython) {
     $samples += $previewPdf
 }
 & $workbenchSmoke @samples
+
+$uninstallTest = Join-Path $test 'Uninstall fixture'
+& $windowsPowerShell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $extract 'install.ps1') -Destination $uninstallTest -FilesOnly
+$personal = Join-Path $uninstallTest 'keep my files.txt'
+[IO.File]::WriteAllText($personal,'keep original content')
+$uninstaller = Join-Path $uninstallTest 'MalafatyUninstall.exe'
+$process = Start-Process -FilePath $uninstaller -ArgumentList @('--files-only') -WindowStyle Hidden -PassThru -Wait
+if ($process.ExitCode) { throw 'The Windows uninstaller did not launch.' }
+$deadline = [DateTime]::UtcNow.AddSeconds(15)
+while ((Test-Path -LiteralPath (Join-Path $uninstallTest '.malafaty-install')) -and [DateTime]::UtcNow -lt $deadline) {
+    Start-Sleep -Milliseconds 150
+}
+if (@(Get-ChildItem -LiteralPath $uninstallTest -Force).Count -ne 1 -or
+        [IO.File]::ReadAllText($personal) -ne 'keep original content') { throw 'Uninstall did not remove exactly the installed files.' }
+'The packaged Windows uninstaller removed its own files and preserved a user file.'

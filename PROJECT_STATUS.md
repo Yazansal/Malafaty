@@ -1,6 +1,6 @@
 # Project status
 
-Malafaty 0.5.0. See [test report](TEST_REPORT.md) for verified results and [conversion matrix](CONVERSION_MATRIX.md) for individual format families.
+Malafaty 0.6.0. See [test report](TEST_REPORT.md) for verified results and [conversion matrix](CONVERSION_MATRIX.md) for individual format families.
 
 | Feature | Status |
 | --- | --- |
@@ -11,6 +11,7 @@ Malafaty 0.5.0. See [test report](TEST_REPORT.md) for verified results and [conv
 | PDF toolbox | Five new PDF editing tools in the Windows workbench and the Fedora tray workflow. Edits create copies and preserve the input files. |
 | Windows Python bootstrap | Tested with no Python on PATH and no standard installation directory. Malafaty downloaded a checksum-pinned private runtime and installed the recommended libraries. |
 | Fedora x86_64 RPM | Built. Installed and verified in a Fedora 44 container. See the test report for the release checks. |
+| App updates and removal | Desktop startup checks GitHub for a stable upgrade. Windows uses the verified setup executable and includes a dedicated uninstaller. Fedora uses DNF with desktop polkit authorization. |
 | GNOME Nautilus | Native MenuProvider implemented and packaged. Interactive verification pending. |
 | KDE Dolphin | Native MIME-specific service menus implemented. Interactive verification pending. |
 | Desktop notifications, actionable job details and tray | Implemented for Windows and supported Fedora desktop sessions. Interactive verification pending. |

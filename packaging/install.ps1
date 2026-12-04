@@ -4,7 +4,8 @@ param(
     [switch]$WithOffice,
     [switch]$WithMedia,
     [switch]$FilesOnly,
-    [switch]$Uninstall
+    [switch]$Uninstall,
+    [int]$WaitForUninstaller
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -13,9 +14,10 @@ $local = [Environment]::GetFolderPath('LocalApplicationData')
 $programs = [Environment]::GetFolderPath('Programs')
 $defaultPath = Join-Path $local 'Programs\Malafaty'
 $shortcutPath = Join-Path $programs 'Malafaty.lnk'
+$uninstallShortcut = Join-Path $programs 'Uninstall Malafaty.lnk'
 $systemPS = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $packageName = 'Malafaty.Desktop'
-$payloadNames = @('Malafaty.exe','MalafatyUI.exe','MalafatyShell.exe','MalafatyMenu.dll','Malafaty.ico','Malafaty.png',
+$payloadNames = @('Malafaty.exe','MalafatyUI.exe','MalafatyShell.exe','MalafatyUninstall.exe','MalafatyMenu.dll','Malafaty.ico','Malafaty.png',
     'desktop.ps1','README.md','PROJECT_STATUS.md',
     'CONVERSION_MATRIX.md','TEST_REPORT.md','LICENSE','GO-LICENSE.txt','THIRD_PARTY_NOTICES.md','install.ps1')
 $identityAssets = @('Malafaty-44.png','Malafaty-50.png','Malafaty-150.png')
@@ -214,8 +216,16 @@ function Close-Workbench([string]$Folder) {
     $old = Join-Path $Folder 'MalafatyUI.exe'
     if (Test-Path -LiteralPath $old -PathType Leaf) {
         [void](Run-Program $old @('--quit'))
-        Start-Sleep -Milliseconds 300
     }
+    $names = @('Malafaty','MalafatyUI','MalafatyShell')
+    $paths = @($names | ForEach-Object { Join-Path $Folder ($_+'.exe') })
+    $deadline = [DateTime]::UtcNow.AddSeconds(6)
+    do {
+        $active = @(Get-Process -Name $names -ErrorAction SilentlyContinue | Where-Object { $_.Path -in $paths })
+        if (!$active.Count) { return }
+        Start-Sleep -Milliseconds 150
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw 'Close the remaining Malafaty windows and let active conversions finish, then try again.'
 }
 
 function CertificateStore {
@@ -245,7 +255,8 @@ finally { $store.Dispose() }
 }
 
 function Remove-MenuIdentity([string]$Folder) {
-    if (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue) {
+    $legacyIdentity = Join-Path $Folder 'MalafatyIdentity.exe'
+    if ((Test-Path -LiteralPath $legacyIdentity -PathType Leaf) -and (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue)) {
         $package = Get-AppxPackage -Name $packageName
         if ($package) { Remove-AppxPackage -Package $package.PackageFullName -ErrorAction Stop }
     }
@@ -271,28 +282,57 @@ function Remove-MenuIdentity([string]$Folder) {
     }
 }
 
-if ($Uninstall) {
-    $folder = InstallationPath $PSScriptRoot
+function Remove-Installation([string]$Path) {
+    $folder = InstallationPath $Path
     if (!(Test-Path -LiteralPath (Join-Path $folder $markerName) -PathType Leaf)) {
         throw 'The Malafaty installation marker is missing.'
     }
-    $app = Join-Path $folder 'Malafaty.exe'
-    Close-Workbench $folder
-    if (Test-Path -LiteralPath $app) { [void](Run-Program $app @('unintegrate')) }
-    Remove-MenuIdentity $folder
-    Remove-Item -LiteralPath $shortcutPath -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $previous) { Remove-Item -LiteralPath $previous }
+    $registered = Read-RegistryValue $previous 'InstallLocation'
+    if (!$FilesOnly) {
+        if ($registered -ne $folder) { throw 'This folder does not match the registered Malafaty installation.' }
+        $prompt = 'Remove Malafaty from this Windows account? Your files, conversion history, and libraries will be kept.'
+        if ([Windows.Forms.MessageBox]::Show($prompt,'Uninstall Malafaty','YesNo','Question','Button2') -ne 'Yes') { return }
+        Close-Workbench $folder
+        $app = Join-Path $folder 'Malafaty.exe'
+        if (Test-Path -LiteralPath $app) { [void](Run-Program $app @('unintegrate')) }
+        Remove-MenuIdentity $folder
+    } elseif ($registered -eq $folder) {
+        throw 'The file-only option cannot remove a registered installation.'
+    }
     foreach ($name in $identityAssets) {
         $asset = Join-Path $folder ('Assets\'+$name)
         if (Test-Path -LiteralPath $asset) { Remove-Item -LiteralPath $asset }
     }
-    foreach ($name in $payloadNames + @($markerName,'MalafatyIdentity.exe','Malafaty-Desktop.msix','malafaty-signing.cer')) {
+    foreach ($name in $payloadNames + @('MalafatyIdentity.exe','Malafaty-Desktop.msix','malafaty-signing.cer',$markerName)) {
         $file = Join-Path $folder $name
         if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
     }
     foreach ($dir in @((Join-Path $folder 'Assets'),$folder)) {
         if ((Test-Path -LiteralPath $dir) -and !@(Get-ChildItem -LiteralPath $dir -Force).Count) {
             [IO.Directory]::Delete($dir)
+        }
+    }
+    if (!$FilesOnly) {
+        Remove-Item -LiteralPath $shortcutPath,$uninstallShortcut -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $previous) { Remove-Item -LiteralPath $previous }
+        [void][Windows.Forms.MessageBox]::Show('Malafaty was removed.','Uninstall Malafaty','OK','Information')
+    }
+}
+
+if ($Uninstall) {
+    if (!$FilesOnly) { Use-WindowsForms }
+    try {
+        if ($WaitForUninstaller) { Wait-Process -Id $WaitForUninstaller -Timeout 10 -ErrorAction SilentlyContinue }
+        $targetFolder = if ($Destination) { $Destination } else { $PSScriptRoot }
+        Remove-Installation $targetFolder
+    } catch {
+        if (!$FilesOnly) { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Uninstall Malafaty','OK','Error') }
+        throw
+    } finally {
+        if ($WaitForUninstaller -and (Split-Path -Leaf $PSScriptRoot) -like 'malafaty-uninstall-*') {
+            Set-Location -LiteralPath ([IO.Path]::GetTempPath())
+            Remove-Item -LiteralPath $PSCommandPath -ErrorAction SilentlyContinue
+            if (!@(Get-ChildItem -LiteralPath $PSScriptRoot -Force).Count) { [IO.Directory]::Delete($PSScriptRoot) }
         }
     }
     return
@@ -342,7 +382,7 @@ try {
     foreach ($name in $identityAssets) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $assets $name) -Force
     }
-    [IO.File]::WriteAllText((Join-Path $folder $markerName),'Malafaty 0.5.0')
+    [IO.File]::WriteAllText((Join-Path $folder $markerName),'Malafaty 0.6.0')
     if ($FilesOnly) { return }
 
     $app = Join-Path $folder 'Malafaty.exe'
@@ -371,10 +411,18 @@ try {
     $shortcut.Description = 'Open Malafaty'
     $shortcut.Save()
 
+    $uninstaller = Join-Path $folder 'MalafatyUninstall.exe'
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($uninstallShortcut)
+    $shortcut.TargetPath = $uninstaller
+    $shortcut.IconLocation = (Join-Path $folder 'Malafaty.ico')+',0'
+    $shortcut.WorkingDirectory = $folder
+    $shortcut.Description = 'Uninstall Malafaty'
+    $shortcut.Save()
+
     New-Item -Path $previous -Force | Out-Null
-    $uninstallCommand = '"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}" -Uninstall' -f $systemPS,(Join-Path $folder 'install.ps1')
+    $uninstallCommand = '"{0}"' -f $uninstaller
     foreach ($entry in @{
-        DisplayName='Malafaty'; DisplayVersion='0.5.0'; DisplayIcon=(Join-Path $folder 'Malafaty.ico')
+        DisplayName='Malafaty'; DisplayVersion='0.6.0'; DisplayIcon=(Join-Path $folder 'Malafaty.ico')
         InstallLocation=$folder; UninstallString=$uninstallCommand
     }.GetEnumerator()) { New-ItemProperty -LiteralPath $previous -Name $entry.Key -Value $entry.Value -Force | Out-Null }
 } finally {

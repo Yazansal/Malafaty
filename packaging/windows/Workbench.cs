@@ -64,6 +64,7 @@ internal static class Desktop
                     try
                     {
                         icon.Visible = true;
+                        app.Startup += async delegate { await desk.CheckForUpdate(); };
                         app.MainWindow = desk.Window;
                         if (!args.Contains("--tray")) desk.Show();
                         app.Run();
@@ -104,6 +105,8 @@ internal static class Desktop
         };
         var open = tray.ContextMenuStrip.Items.Add("Open Malafaty");
         open.Click += delegate { desk.Show(); };
+        var uninstall = tray.ContextMenuStrip.Items.Add("Uninstall Malafaty");
+        uninstall.Click += delegate { desk.OpenUninstaller(); };
         var quit = tray.ContextMenuStrip.Items.Add("Quit Malafaty");
         quit.Click += delegate { desk.Quit(); };
         tray.MouseClick += delegate(object sender, Forms.MouseEventArgs e) {
@@ -194,6 +197,7 @@ public sealed class EngineInfo
 
 public sealed class LibraryCatalog { public EngineInfo Availability { get; set; } }
 public sealed class AppSettings { public string language { get; set; } }
+public sealed class AppUpdate { public string version { get; set; } }
 
 public sealed class PDFToolCard
 {
@@ -314,6 +318,56 @@ internal sealed class Workbench
     {
         closing = true;
         Application.Current.Shutdown();
+    }
+
+    internal async Task CheckForUpdate()
+    {
+        AppUpdate update;
+        try
+        {
+            update = json.Deserialize<AppUpdate>(await Worker.Run("updates", "check"));
+        }
+        catch (Exception) { return; }
+        if (closing || update == null || String.IsNullOrEmpty(update.version)) return;
+        Show();
+        if (!ConfirmUpdate(update.version)) return;
+        await BusyAction(Text("Downloading the update…", "جارٍ تنزيل التحديث…"), async delegate {
+            await Worker.Run("updates", "apply", update.version);
+            SetStatus(Text("Finish the update in Malafaty Setup.", "أكمل التحديث في نافذة تثبيت ملفاتي."));
+        });
+    }
+
+    internal void OpenUninstaller()
+    {
+        try { Process.Start(Path.Combine(Desktop.Folder, "MalafatyUninstall.exe")); }
+        catch (Exception error) { ShowFailure(error, Text("Could not open the uninstaller.", "تعذّر فتح أداة إزالة التثبيت.")); }
+    }
+
+    internal bool ConfirmUpdate(string version)
+    {
+        var dialog = new Window {
+            Owner = Window, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize,
+            Width = 430, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            FlowDirection = Window.FlowDirection, FontFamily = Window.FontFamily, FontSize = Window.FontSize,
+            Background = Window.Background, Foreground = Window.Foreground, Icon = Window.Icon,
+            Title = Text("Malafaty update", "تحديث ملفاتي")
+        };
+        var panel = new StackPanel { Margin = new Thickness(22) };
+        dialog.Content = panel;
+        panel.Children.Add(new TextBlock { FontSize = 21, FontWeight = FontWeights.SemiBold, Text =
+            Text("Malafaty " + version + " is ready", "الإصدار " + version + " من ملفاتي متاح") });
+        panel.Children.Add(new TextBlock { Margin = new Thickness(0, 10, 0, 18), TextWrapping = TextWrapping.Wrap,
+            Text = Text("Download the update from GitHub and open setup?", "هل تريد تنزيل التحديث من GitHub وفتح نافذة التثبيت؟") });
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        panel.Children.Add(row);
+        var skip = new Button { Content = Text("Skip", "تخطٍ"), IsCancel = true, IsDefault = true,
+            Style = (Style)Window.Resources[typeof(Button)], Margin = new Thickness(0,0,8,0) };
+        var apply = new Button { Content = Text("Update", "تحديث"), Style = (Style)Window.Resources["Primary"] };
+        skip.Click += delegate { dialog.DialogResult = false; };
+        apply.Click += delegate { dialog.DialogResult = true; };
+        row.Children.Add(skip);
+        row.Children.Add(apply);
+        return dialog.ShowDialog() == true;
     }
 
     private async Task Initialize()

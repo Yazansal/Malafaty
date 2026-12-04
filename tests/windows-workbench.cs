@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 internal static class WorkbenchSmoke
 {
@@ -34,6 +35,9 @@ internal static class WorkbenchSmoke
         window.Left = -15000;
         window.Top = -15000;
         window.Show();
+        CheckUpdatePrompt(entry, false);
+        CheckUpdatePrompt(entry, true);
+        Console.WriteLine("The update prompt distinguished Update from Skip.");
 
         var timeout = DateTime.UtcNow.AddSeconds(12);
         while (entry.Formats.Length == 0 && DateTime.UtcNow < timeout) await Task.Delay(125);
@@ -71,6 +75,29 @@ internal static class WorkbenchSmoke
             await Task.Delay(200);
         }
         throw new Exception("The GUI conversion did not produce both HTML outputs.");
+    }
+
+    private static void CheckUpdatePrompt(Workbench entry, bool update)
+    {
+        Exception failure = null;
+        entry.Window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(delegate {
+            var prompt = Application.Current.Windows.Cast<Window>().FirstOrDefault(window => window.Owner == entry.Window);
+            if (prompt == null)
+            {
+                failure = new Exception("Could not find the update dialog.");
+                return;
+            }
+            try
+            {
+                var buttons = ((StackPanel)((StackPanel)prompt.Content).Children[2]).Children.OfType<Button>().ToArray();
+                var button = buttons.Single(candidate => (string)candidate.Content == (update ? "Update" : "Skip"));
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if (prompt.IsVisible) throw new Exception("The choice did not close the update dialog.");
+            }
+            catch (Exception error) { failure = error; prompt.Close(); }
+        }));
+        var selected = entry.ConfirmUpdate("9.0.0");
+        if (failure != null || selected != update) throw new Exception("Unexpected update prompt result.", failure);
     }
 
     private static async Task PreviewPDF(string folder, string file)
