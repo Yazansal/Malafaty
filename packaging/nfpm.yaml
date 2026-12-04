@@ -1,0 +1,58 @@
+name: malafaty
+arch: amd64
+platform: linux
+version: 0.4.1
+release: 1
+section: utils
+priority: optional
+maintainer: Malafaty contributors
+description: Offline file conversion worker and native desktop integration
+license: MIT
+depends:
+  - /usr/bin/python3
+recommends:
+  - libnotify
+  - zenity
+suggests:
+  - nautilus-python
+  - python3-gobject
+  - libayatana-appindicator-gtk3
+contents:
+  - src: build/offline-converter-linux
+    dst: /usr/bin/offline-converter
+    file_info:
+      mode: 0755
+  - src: /usr/bin/offline-converter
+    dst: /usr/bin/malafaty
+    type: symlink
+  - src: dist/Malafaty.png
+    dst: /usr/share/icons/hicolor/512x512/apps/malafaty.png
+  - src: nautilus_offline_converter.py
+    dst: /usr/share/nautilus-python/extensions/offline_converter.py
+  - src: packaging/tray.py
+    dst: /usr/share/offline-converter/tray.py
+  - src: packaging/org.offlineconverter.OfflineConverter.desktop
+    dst: /usr/share/applications/org.offlineconverter.OfflineConverter.desktop
+  - src: README.md
+    dst: /usr/share/doc/offline-converter/README.md
+    type: doc
+  - src: PROJECT_STATUS.md
+    dst: /usr/share/doc/offline-converter/PROJECT_STATUS.md
+    type: doc
+  - src: CONVERSION_MATRIX.md
+    dst: /usr/share/doc/offline-converter/CONVERSION_MATRIX.md
+    type: doc
+  - src: TEST_REPORT.md
+    dst: /usr/share/doc/offline-converter/TEST_REPORT.md
+    type: doc
+  - src: THIRD_PARTY_NOTICES.md
+    dst: /usr/share/licenses/offline-converter/THIRD_PARTY_NOTICES.md
+    type: license
+  - src: LICENSE
+    dst: /usr/share/licenses/offline-converter/LICENSE
+    type: license
+  - src: build/GO-LICENSE.txt
+    dst: /usr/share/licenses/offline-converter/GO-LICENSE.txt
+    type: license
+rpm:
+  compression: gzip

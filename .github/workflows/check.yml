@@ -1,0 +1,65 @@
+name: Build and test
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install fixture dependencies
+        shell: bash
+        run: python -m pip install --only-binary=:all: pypdf pypdfium2 python-docx python-pptx openpyxl Pillow pdfplumber reportlab
+      - name: Run tests
+        shell: bash
+        run: |
+          export OFFLINE_CONVERTER_TEST_PYTHON="$(python -c 'import sys; print(sys.executable)')"
+          go vet ./...
+          go test -v -timeout 8m ./...
+
+  packages:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Install pinned packaging tool
+        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
+      - name: Build Windows setup and Fedora RPM
+        run: ./packaging/build.ps1
+      - name: Test Windows setup payload and one-click launcher
+        run: ./tests/windows-smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-converter-release
+          path: dist/
+
+  fedora:
+    runs-on: ubuntu-latest
+    needs: packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: offline-converter-release
+          path: dist
+      - name: Create Fedora test environment
+        run: docker build -f packaging/Fedora.test.Dockerfile -t offline-converter-test packaging
+      - name: Test Fedora conversion and package lifecycle
+        run: |
+          docker run --rm --network none -v "$PWD:/project:ro" offline-converter-test /bin/bash /project/tests/fedora-smoke.sh

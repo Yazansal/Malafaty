@@ -1,0 +1,71 @@
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	_ "embed"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"syscall"
+	"unsafe"
+)
+
+//go:embed payload.zip
+var payload []byte
+
+func main() {
+	if err := run(); err != nil {
+		message(err.Error(), 0x10)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	if len(os.Args) == 3 && os.Args[1] == "--extract-only" {
+		if !filepath.IsAbs(os.Args[2]) { return errors.New("use an absolute extraction path") }
+		if err := os.Mkdir(os.Args[2], 0700); err != nil { return err }
+		return unpack(os.Args[2])
+	}
+	if len(os.Args) != 1 { return errors.New("unknown setup option") }
+	dir, err := os.MkdirTemp("", "malafaty-setup-")
+	if err != nil { return err }
+	defer os.RemoveAll(dir)
+	if err = unpack(dir); err != nil { return err }
+	system := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	cmd := exec.Command(system, "-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(dir, "install.ps1"))
+	// Suppress a console while letting the setup wizard show its first window.
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000}
+	if output, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("Installation did not finish: %v\n\n%s", err, output)
+	}
+	return nil
+}
+
+func unpack(dir string) error {
+	files, err := zip.NewReader(bytes.NewReader(payload), int64(len(payload)))
+	if err != nil { return err }
+	for _, entry := range files.File {
+		if filepath.Base(entry.Name) != entry.Name || !filepath.IsLocal(entry.Name) || !entry.Mode().IsRegular() {
+			return errors.New("invalid installer entry")
+		}
+		in, err := entry.Open()
+		if err != nil { return err }
+		out, err := os.OpenFile(filepath.Join(dir,entry.Name),os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600)
+		if err != nil { in.Close(); return err }
+		_, err = io.Copy(out,in)
+		if err = errors.Join(err,out.Close(),in.Close()); err != nil { return err }
+	}
+	return nil
+}
+
+func message(body string, flags uintptr) uintptr {
+	title,_ := syscall.UTF16PtrFromString("Malafaty Setup")
+	text,_ := syscall.UTF16PtrFromString(body)
+	proc:=syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW")
+	result,_,_ := proc.Call(0,uintptr(unsafe.Pointer(text)),uintptr(unsafe.Pointer(title)),flags)
+	return result
+}

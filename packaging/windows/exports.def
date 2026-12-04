@@ -1,0 +1,4 @@
+LIBRARY MalafatyMenu
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE
