@@ -83,17 +83,22 @@ var targets = func() map[string]Target {
 		result[id] = Target{Label: f.Label, Ext: id, Icon: f.Icon}
 	}
 	for id, target := range map[string]Target{
-		"docx-layout": {Label{"Word (.docx) · preserve page appearance", "وورد (.docx) · الحفاظ على شكل الصفحات"}, "docx", "x-office-document", true, 0, false},
-		"ocr-word":    {Label{"OCR to editable Word", "التعرف الضوئي إلى وورد قابل للتحرير"}, "docx", "x-office-document", true, 0, false},
-		"ocr-pdf":     {Label{"OCR to searchable PDF", "التعرف الضوئي إلى PDF قابل للبحث"}, "pdf", "application-pdf", true, 0, false},
-		"compress":    {Label{"Compress PDF", "ضغط PDF"}, "pdf", "application-pdf", true, 0, false},
-		"merge":       {Label{"Merge PDFs", "دمج ملفات PDF"}, "pdf", "application-pdf", true, 2, false},
-		"split":       {Label{"Split PDF", "تقسيم PDF"}, "", "application-pdf", true, 0, false},
-		"pages":       {Label{"Extract pages", "استخراج الصفحات"}, "pdf", "application-pdf", true, 0, true},
-		"images":      {Label{"Extract images", "استخراج الصور"}, "", "image-x-generic", true, 0, false},
-		"tables":      {Label{"Extract tables", "استخراج الجداول"}, "xlsx", "x-office-spreadsheet", true, 0, false},
-		"unzip":       {Label{"Extract archive", "فك الأرشيف"}, "", "package-x-generic", true, 0, false},
-		"zip-set":     {Label{"Create ZIP from selection", "إنشاء أرشيف ZIP من التحديد"}, "zip", "package-x-generic", true, 2, false},
+		"docx-layout":  {Label{"Word (.docx) · preserve page appearance", "وورد (.docx) · الحفاظ على شكل الصفحات"}, "docx", "x-office-document", true, 0, false},
+		"ocr-word":     {Label{"OCR to editable Word", "التعرف الضوئي إلى وورد قابل للتحرير"}, "docx", "x-office-document", true, 0, false},
+		"ocr-pdf":      {Label{"OCR to searchable PDF", "التعرف الضوئي إلى PDF قابل للبحث"}, "pdf", "application-pdf", true, 0, false},
+		"compress":     {Label{"Compress PDF", "ضغط PDF"}, "pdf", "application-pdf", true, 0, false},
+		"merge":        {Label{"Merge PDFs", "دمج ملفات PDF"}, "pdf", "application-pdf", true, 2, false},
+		"split":        {Label{"Split PDF", "تقسيم PDF"}, "", "application-pdf", true, 0, false},
+		"pages":        {Label{"Extract pages", "استخراج الصفحات"}, "pdf", "application-pdf", true, 0, true},
+		"rotate":       {Label{"Rotate pages", "تدوير الصفحات"}, "pdf", "application-pdf", true, 0, false},
+		"remove-pages": {Label{"Remove pages", "حذف الصفحات"}, "pdf", "application-pdf", true, 0, true},
+		"crop":         {Label{"Crop margins", "قص الهوامش"}, "pdf", "application-pdf", true, 0, false},
+		"page-numbers": {Label{"Add page numbers", "إضافة أرقام الصفحات"}, "pdf", "application-pdf", true, 0, false},
+		"watermark":    {Label{"Add text watermark", "إضافة علامة مائية نصية"}, "pdf", "application-pdf", true, 0, false},
+		"images":       {Label{"Extract images", "استخراج الصور"}, "", "image-x-generic", true, 0, false},
+		"tables":       {Label{"Extract tables", "استخراج الجداول"}, "xlsx", "x-office-spreadsheet", true, 0, false},
+		"unzip":        {Label{"Extract archive", "فك الأرشيف"}, "", "package-x-generic", true, 0, false},
+		"zip-set":      {Label{"Create ZIP from selection", "إنشاء أرشيف ZIP من التحديد"}, "zip", "package-x-generic", true, 2, false},
 	} {
 		result[id] = target
 	}
@@ -149,6 +154,11 @@ func registry() []Route {
 	add("pdf", "pptx", "python", "pypdfium2 PIL pptx", "pdf-slides", 85, 4, "Creates one slide image per page. Text, fonts, links and animations are not editable.", "dpi", "fixture", false)
 	add("pdf", "epub", "python", "pypdf", "epub", 63, 2, "Creates a reflowable text e-book. Layout, images and interactive content are omitted.", "", "fixture", false)
 	add("pdf", "compress split pages merge", "python", "pypdf", "pdf-tools", 90, 2, "Rewrites PDF objects. Document-level metadata and interactivity may change. Compression size varies.", "pages", "fixture", false)
+	add("pdf", "rotate", "python", "pypdf", "pdf-tools", 95, 2, "Rotates selected pages without rasterizing them. Leave pages blank to rotate the whole PDF.", "pages rotation", "fixture", false)
+	add("pdf", "remove-pages", "python", "pypdf", "pdf-tools", 95, 2, "Removes the selected pages. Bookmarks may be omitted.", "pages", "fixture", false)
+	add("pdf", "crop", "python", "pypdf", "pdf-tools", 95, 2, "Hides the margins equally on all sides. Content outside the crop is still stored in the PDF.", "pages margin", "fixture", false)
+	add("pdf", "page-numbers", "python", "pypdf reportlab", "pdf-tools", 95, 3, "Adds selectable numbers at the bottom center. The numbers may overlap existing footers.", "pages start", "fixture", false)
+	add("pdf", "watermark", "python", "pypdf reportlab", "pdf-tools", 95, 3, "Overlays semi-transparent text across each selected page. Supports Western European text.", "pages watermark", "fixture", false)
 	for i := range routes {
 		if routes[i].Dest == "split" {
 			routes[i].MultiOutput = true
@@ -342,10 +352,22 @@ func detect(path string) (string, error) {
 }
 
 type Settings struct {
-	DPI   int    `json:"dpi,omitempty"`
-	JPEG  int    `json:"jpeg_quality,omitempty"`
-	Pages string `json:"pages,omitempty"`
-	OCR   string `json:"ocr_language,omitempty"`
+	DPI       int    `json:"dpi,omitempty"`
+	JPEG      int    `json:"jpeg_quality,omitempty"`
+	Pages     string `json:"pages,omitempty"`
+	OCR       string `json:"ocr_language,omitempty"`
+	Rotation  int    `json:"rotation,omitempty"`
+	Margin    int    `json:"margin,omitempty"`
+	Start     int    `json:"start,omitempty"`
+	Watermark string `json:"watermark,omitempty"`
+}
+
+func isPDFTool(target string) bool {
+	switch target {
+	case "rotate", "remove-pages", "crop", "page-numbers", "watermark":
+		return true
+	}
+	return false
 }
 
 func (s Settings) normalized() (Settings, error) {

@@ -94,7 +94,51 @@ internal static class WorkbenchSmoke
         ((Expander)window.FindName("AdvancedPanel")).IsExpanded = true;
         Render(window, folder, "pdf-to-word");
         Console.WriteLine("The PDF picker distinguishes both Word modes and offers resolution control.");
+        ((Button)window.FindName("NavToolbox")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var cards = (ItemsControl)window.FindName("ToolCards");
+        window.UpdateLayout();
+        if (cards.Items.Count != 5) throw new Exception("The PDF Toolbox does not show five distinct tools.");
+        var available = entry.Formats.Select(format => format.id).ToArray();
+        if (!cards.Items.Cast<PDFToolCard>().All(card => available.Contains(card.Id)))
+            throw new Exception("A tool offered by the Toolbox is missing from the installed PDF libraries.");
+        Render(window, folder, "pdf-toolbox");
+        var first = cards.ItemContainerGenerator.ContainerFromIndex(0);
+        var rotate = FindButton(first);
+        if (rotate == null || (string)rotate.Tag != "rotate") throw new Exception("Rotate card is unavailable.");
+        rotate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        timeout = DateTime.UtcNow.AddSeconds(12);
+        var rotation = (ComboBox)window.FindName("RotationInput");
+        while ((!rotation.IsVisible || !((Button)window.FindName("ConvertButton")).IsEnabled) && DateTime.UtcNow < timeout)
+            await Task.Delay(125);
+        var choice = list.SelectedItem as FormatChoice;
+        if (!rotation.IsVisible || choice == null || choice.id != "rotate")
+            throw new Exception("The Toolbox did not open rotation controls. Current choice: " + (choice == null ? "none" : choice.id));
+        rotation.SelectedIndex = 1;
+        await entry.Convert();
+        timeout = DateTime.UtcNow.AddSeconds(15);
+        var serializer = new JavaScriptSerializer();
+        while (DateTime.UtcNow < timeout)
+        {
+            var jobs = serializer.Deserialize<ConversionJob[]>(await Worker.Run("history", "--json"));
+            var job = jobs == null ? null : jobs.FirstOrDefault(candidate => candidate.target == "rotate" && candidate.status == "completed");
+            if (job != null && job.outputs.Length == 1 && File.Exists(job.outputs[0])) break;
+            await Task.Delay(150);
+        }
+        var output=Path.Combine(folder, Path.GetFileNameWithoutExtension(file) + "-rotate.pdf");
+        if (!File.Exists(output)) throw new Exception("The Toolbox did not save the edited PDF.");
+        Console.WriteLine("The Toolbox displayed five cards and rotated the selected PDF through the queue.");
         window.Close();
+    }
+
+    private static Button FindButton(DependencyObject parent)
+    {
+        if (parent == null || parent is Button) return parent as Button;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var button = FindButton(VisualTreeHelper.GetChild(parent, i));
+            if (button != null) return button;
+        }
+        return null;
     }
 
     private static void Render(Window window, string folder, string name)

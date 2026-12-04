@@ -12,6 +12,8 @@
 | PDF | EPUB | pypdf | Windows fixture. Reflowable text. |
 | PDF | XLSX and Extract Tables | pdfplumber and openpyxl | Windows fixture. Best with ruled tables. |
 | PDF | Compress, Merge, Split, Extract pages, Extract images | pypdf and Pillow for images | Windows fixtures. Page selections are one-based. Compress may produce a larger file. Vector/inline graphics are omitted from image extraction. |
+| PDF | Rotate pages, Remove pages, Crop margins | pypdf | Works on all or selected pages where applicable. Cropping only adjusts visible margins. Removing pages can omit bookmarks. |
+| PDF | Add page numbers, Add text watermark | pypdf and ReportLab | Adds selectable text to the visible page. Watermarks accept Western European text. |
 | PDF | SVG | Poppler | Fedora fixture. First page only. |
 | PDF, PNG, JPEG | Searchable PDF, editable Word OCR | Tesseract, Python PDF and Office packages | Tested on Fedora with English and Arabic models. Arabic PDF text extraction order varies by reader. |
 | PNG, JPEG, GIF, WebP | PNG, JPEG, GIF, WebP, PDF | Go, Pillow | Windows image fixtures. Animated inputs use one frame. Image PDF contains an embedded raster page. |

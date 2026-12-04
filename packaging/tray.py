@@ -37,6 +37,7 @@ def main():
         menu = Gtk.Menu()
         actions = [
             ("Convert files", "تحويل الملفات", lambda: spawn("advanced")),
+            ("PDF toolbox", "أدوات PDF", lambda: spawn("toolbox")),
             ("Conversion history", "سجل التحويل", lambda: spawn("history-ui")),
             ("Conversion engines", "محركات التحويل", lambda: spawn("engines-ui")),
             ("Preferences", "التفضيلات", lambda: spawn("preferences-ui")),

@@ -7,7 +7,7 @@ $test = Join-Path $project "build\smoke-$stamp"
 $extract = Join-Path $test 'payload'
 $env:OFFLINE_CONVERTER_HOME = Join-Path $test 'state'
 New-Item -ItemType Directory -Path $test -Force | Out-Null
-$setup = Join-Path $project 'dist\Malafaty-Setup-0.4.1.exe'
+$setup = Join-Path $project 'dist\Malafaty-Setup-0.5.0.exe'
 $process = Start-Process -FilePath $setup -ArgumentList @('--extract-only',('"{0}"' -f $extract)) -WindowStyle Hidden -PassThru -Wait
 if ($process.ExitCode) { throw "Setup extraction failed ($($process.ExitCode))." }
 $custom = Join-Path $test 'Chosen install folder with spaces'
@@ -16,7 +16,7 @@ $windowsPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\
 $app = Join-Path $custom 'Malafaty.exe'
 $launcher = Join-Path $custom 'MalafatyShell.exe'
 $desktop = Join-Path $custom 'desktop.ps1'
-if ((& $app version) -ne '0.4.1') { throw 'Unexpected packaged application version.' }
+if ((& $app version) -ne '0.5.0') { throw 'Unexpected packaged application version.' }
 if (Get-ChildItem -LiteralPath $extract -File | Where-Object {$_.Extension -in @('.cer','.pfx','.msix')}) {
     throw 'The standard installer unexpectedly includes certificate or MSIX files.'
 }

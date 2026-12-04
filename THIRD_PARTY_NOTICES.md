@@ -9,6 +9,7 @@ These engines are discovered from the user's computer or installed independently
 | Python | [PSF License](https://docs.python.org/3/license.html) |
 | Windows Python runtime downloaded on demand | [Astral Python Build Standalone licensing notes](https://gregoryszorc.com/docs/python-build-standalone/20260929/licensing.html). The downloaded distribution retains its own license files. |
 | pypdf | [BSD-3-Clause](https://github.com/py-pdf/pypdf/blob/main/LICENSE) |
+| ReportLab Toolkit | [BSD license](https://docs.reportlab.com/developerfaqs/#13-licensing) |
 | pypdfium2 and PDFium | [Apache-2.0 or BSD-3-Clause for the bindings, BSD-style PDFium and additional dependency notices](https://pypdfium2.readthedocs.io/en/stable/readme.html) |
 | Pillow | [HPND and component notices](https://github.com/python-pillow/Pillow/blob/main/LICENSE) |
 | python-docx | [MIT](https://github.com/python-openxml/python-docx/blob/master/LICENSE) |

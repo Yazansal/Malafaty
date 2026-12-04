@@ -1,5 +1,9 @@
 # Implementation log
 
+## Malafaty 0.5.0
+
+- Added a PDF toolbox with rotation, page removal, margin cropping, page numbers and text watermarks. The Windows cards reuse the existing queue and history. Fedora exposes the same tools from the tray.
+
 ## Malafaty 0.4.1
 
 - Registered Malafaty in Explorer’s Open with list for supported extensions and added a classic menu action for unrecognized files.

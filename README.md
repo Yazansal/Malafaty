@@ -1,16 +1,22 @@
-# Malafaty 0.4.1
+# Malafaty 0.5.0
 
 Malafaty converts local files through native file-manager menus and a per-user background queue. [PROJECT_STATUS.md](PROJECT_STATUS.md) records platform and feature verification.
 
 ## Windows
 
-Run **Malafaty-Setup-0.4.1.exe**. Choose an installation folder and select your conversion libraries. The recommended profile adds PDF, Word, spreadsheet and WebP tools. Malafaty downloads and verifies a private Python runtime when needed. **Core only** skips Python and library downloads, and you can add them later from **Libraries** in the app.
+Run **Malafaty-Setup-0.5.0.exe**. Choose an installation folder and select your conversion libraries. The recommended profile adds PDF, Word, spreadsheet and WebP tools. Malafaty downloads and verifies a private Python runtime when needed. **Core only** skips Python and library downloads, and you can add them later from **Libraries** in the app.
 
 Setup installs for your Windows account and registers file conversions in Explorer without changing certificate trust or your default apps. This release is unsigned, so Windows may show an unrecognized publisher warning. Right-click a supported file and choose **Open with** → **Malafaty** to open the conversion picker. **Malafaty · Convert To** is in the classic menu for all regular files. On Windows 11, open it through **Show more options**. A standalone entry in the first Windows 11 menu requires a trusted signed app identity. [Microsoft’s Explorer integration documentation](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/integrate-packaged-app-with-file-explorer)
 
 Click the Malafaty tray icon or open **Malafaty** from Start to open the desktop window. Use **Convert** to add and convert files, **History** to follow jobs, and **Libraries** to add formats later. **More formats** in Explorer opens the format picker with the selected files already loaded. Exit the tray before updating an older release. Uninstall removes the menu registration and any certificate an older installer recorded as its own. Conversion history and separately installed engines stay on the computer.
 
 Malafaty uses the installed desktop editions of Word, Excel and PowerPoint for their respective DOCX, XLSX and PPTX exports to PDF. LibreOffice is optional and extends conversion to additional Office formats, with fallback support when a native export fails. The Windows installer offers it as a separate opt-in download. Fedora uses LibreOffice for Office exports.
+
+### PDF toolbox
+
+Choose **Toolbox** in the Windows app or **PDF toolbox** in Malafaty’s Fedora tray menu. Rotate pages, remove pages, crop equal margins, add page numbers, or stamp a text watermark. Choose one or more PDFs. Every edit saves a new file beside its original. Enter pages as `1,3-5`. Leave the range empty to edit all pages where applicable.
+
+Install the **Recommended** libraries for all five tools, including if you upgraded from 0.4.1. Cropping hides content beyond the visible margins, which can still be recovered from the PDF. Watermarks accept Western European text. Page numbers start at the number you enter and follow the selected pages in document order.
 
 ### PDF to Word
 
@@ -34,6 +40,8 @@ offline-converter engines updates --yes
 offline-converter convert --to docx --wait -- source.pdf
 offline-converter convert --to docx-layout --wait -- source.pdf
 offline-converter convert --to pages --pages 1,3-5 -- source.pdf
+offline-converter convert --to rotate --rotation 90 --pages 2-3 -- source.pdf
+offline-converter convert --to watermark --watermark "Draft" -- source.pdf
 offline-converter convert --to merge -- first.pdf second.pdf
 offline-converter settings language ar
 offline-converter settings favorites docx,pdf,xlsx,pptx,png,jpg,webp,txt

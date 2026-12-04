@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const version = "0.4.1"
+const version = "0.5.0"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -163,6 +163,8 @@ func run(args []string) error {
 		return desktopAdvanced(root, config, rest, args[0] == "advanced")
 	case "tray":
 		return desktopTray(root, config)
+	case "toolbox":
+		return desktopToolbox(root, config)
 	case "history-ui", "engines-ui", "preferences-ui":
 		return desktopUtility(root, config, args[0])
 	default:
@@ -180,10 +182,17 @@ func convertCLI(root string, config Config, args []string, shell bool) error {
 	lang := fs.String("language", "", "Tesseract language")
 	dpi := fs.Int("dpi", 0, "PDF rendering DPI")
 	jpeg := fs.Int("jpeg-quality", 0, "JPEG quality")
+	rotation := fs.Int("rotation", 90, "clockwise PDF rotation in degrees")
+	margin := fs.Int("margin", 12, "uniform PDF crop margin in points")
+	start := fs.Int("start", 1, "first PDF page number")
+	watermark := fs.String("watermark", "", "PDF watermark text")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	paths := fs.Args()
+	if shell && isPDFTool(*target) {
+		return desktopPDFTool(root, config, paths, *target)
+	}
 	if shell && *target == "pages" && *pages == "" {
 		var err error
 		*pages, err = promptPages(root, config)
@@ -204,7 +213,18 @@ func convertCLI(root string, config Config, args []string, shell bool) error {
 		}
 		*lang = defaultOCR(set)
 	}
-	j, err := makeJob(*target, paths, Settings{DPI: *dpi, JPEG: *jpeg, Pages: *pages, OCR: *lang}, *quiet)
+	settings := Settings{DPI: *dpi, JPEG: *jpeg, Pages: *pages, OCR: *lang}
+	switch *target {
+	case "rotate":
+		settings.Rotation = *rotation
+	case "crop":
+		settings.Margin = *margin
+	case "page-numbers":
+		settings.Start = *start
+	case "watermark":
+		settings.Watermark = *watermark
+	}
+	j, err := makeJob(*target, paths, settings, *quiet)
 	if err != nil {
 		return err
 	}
@@ -391,7 +411,7 @@ func refreshMenus(root string, c Config, refresh bool) error {
 }
 
 var pythonProfiles = map[string][]string{
-	"minimal":  {"pypdf", "pypdfium2", "python-docx", "python-pptx", "openpyxl", "Pillow", "pdfplumber"},
+	"minimal":  {"pypdf", "pypdfium2", "python-docx", "python-pptx", "openpyxl", "Pillow", "pdfplumber", "reportlab"},
 	"standard": {"pyarrow"},
 	"full":     {"fonttools", "trimesh", "cadquery-ocp-novtk"},
 }

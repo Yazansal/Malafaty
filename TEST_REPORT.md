@@ -1,5 +1,11 @@
 # Test report
 
+## Malafaty 0.5.0
+
+- Checked the five new PDF edits against generated documents. Tests verify page rotation, removal, visible crop bounds, selectable numbering and watermark text, and preservation of the original page images.
+- Exercised the packaged Windows Toolbox with a local PDF. Selecting the rotation card exposed its settings and completed the edit through the queue.
+- Installed the Fedora RPM, checked the desktop action registration, ran the conversion suite with networking disabled, and removed the RPM. Fedora graphical tray testing remains open.
+
 ## Malafaty 0.4.1
 
 - Queried the Windows Shell on the installed account. It returned the classic Malafaty menu for both a text file and an unrecognized file extension, and listed Malafaty in Open with for text files. The registration preserved the current text file default app.

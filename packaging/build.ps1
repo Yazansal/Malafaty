@@ -31,7 +31,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $stage 'GO-LICENSE.txt') -Destination 'build/GO-LICENSE.txt'
     Compress-Archive -Path (Join-Path $stage '*') -DestinationPath (Join-Path $setup 'payload.zip')
     Copy-Item -LiteralPath 'packaging/setup_windows.go.tmpl' -Destination (Join-Path $setup 'main.go')
-    $winSetup = Join-Path $project 'dist\Malafaty-Setup-0.4.1.exe'
+    $winSetup = Join-Path $project 'dist\Malafaty-Setup-0.5.0.exe'
     Push-Location -LiteralPath $setup
     try { & go build -trimpath -ldflags '-s -w -H windowsgui' -o $winSetup . }
     finally { Pop-Location }
@@ -43,7 +43,7 @@ try {
     & go build -trimpath -ldflags '-s -w' -o build/offline-converter-linux .
     if (!$SkipRpm) {
         if (!$Nfpm) { $Nfpm = (Get-Command nfpm -ErrorAction Stop).Source }
-        $rpm = Join-Path $project 'dist\malafaty-0.4.1-1.x86_64.rpm'
+        $rpm = Join-Path $project 'dist\malafaty-0.5.0-1.x86_64.rpm'
         & $Nfpm package --config packaging/nfpm.yaml --packager rpm --target $rpm
         $artifacts += $rpm
     }

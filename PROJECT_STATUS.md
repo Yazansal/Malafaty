@@ -1,6 +1,6 @@
 # Project status
 
-Malafaty 0.4.1. See [test report](TEST_REPORT.md) for verified results and [conversion matrix](CONVERSION_MATRIX.md) for individual format families.
+Malafaty 0.5.0. See [test report](TEST_REPORT.md) for verified results and [conversion matrix](CONVERSION_MATRIX.md) for individual format families.
 
 | Feature | Status |
 | --- | --- |
@@ -8,6 +8,7 @@ Malafaty 0.4.1. See [test report](TEST_REPORT.md) for verified results and [conv
 | Durable background queue, one-click launcher, batch, collision handling and history | Tested on Windows and headless Fedora. |
 | Windows x64 installer and Explorer menu | Setup installs the classic Explorer command for all file types and lists Malafaty in Open with for supported file extensions. The payload has no certificate or MSIX files. |
 | Windows desktop workbench | Glass styling for Convert, History and Libraries. The tray launches the window. Explorer’s More formats action loads selected files. |
+| PDF toolbox | Five new PDF editing tools in the Windows workbench and the Fedora tray workflow. Edits create copies and preserve the input files. |
 | Windows Python bootstrap | Tested with no Python on PATH and no standard installation directory. Malafaty downloaded a checksum-pinned private runtime and installed the recommended libraries. |
 | Fedora x86_64 RPM | Built. Installed and verified in a Fedora 44 container. See the test report for the release checks. |
 | GNOME Nautilus | Native MenuProvider implemented and packaged. Interactive verification pending. |

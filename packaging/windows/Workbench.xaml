@@ -67,6 +67,27 @@
       <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="3,0"/>
     </Style>
+    <Style x:Key="ToolCard" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Frost}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+      <Setter Property="Padding" Value="18,15"/>
+      <Setter Property="Margin" Value="0,0,12,12"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Tile" CornerRadius="18" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"
+                    BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#7BE6D6"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#E1F4FF"/><Setter TargetName="Tile" Property="BorderThickness" Value="2"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Opacity" Value=".75"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="TextBox">
       <Setter Property="Background" Value="{StaticResource Field}"/><Setter Property="Foreground" Value="#F0F3F8"/>
       <Setter Property="BorderBrush" Value="{StaticResource Edge}"/><Setter Property="BorderThickness" Value="1"/>
@@ -148,6 +169,7 @@
         <Border Grid.Column="1" CornerRadius="16" Padding="4" Background="#69233147" BorderThickness="1" BorderBrush="{StaticResource Edge}">
           <StackPanel Orientation="Horizontal">
             <Button x:Name="NavConvert" Content="Convert" Style="{StaticResource Nav}"/>
+            <Button x:Name="NavToolbox" Content="Toolbox" Style="{StaticResource Nav}"/>
             <Button x:Name="NavHistory" Content="History" Style="{StaticResource Nav}"/>
             <Button x:Name="NavLibraries" Content="Libraries" Style="{StaticResource Nav}"/>
           </StackPanel>
@@ -165,7 +187,7 @@
         <ProgressBar x:Name="BusyProgress" Grid.Column="1" Width="116" Height="4" IsIndeterminate="True" Visibility="Collapsed" Foreground="#C5DDF9" Margin="12,0,0,0"/>
       </Grid>
     </Border>
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <Grid MaxWidth="1160" Margin="30,23,30,26">
         <StackPanel x:Name="ConvertPage">
           <Border CornerRadius="27" BorderThickness="1" BorderBrush="#A687ABC7" Padding="26,20" Margin="0,0,0,19">
@@ -216,17 +238,28 @@
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}">
               <StackPanel>
-                <TextBlock x:Name="FormatTitle" Text="Output format" Style="{StaticResource SectionTitle}"/>
-                <TextBlock x:Name="SearchLabel" Text="Find a format" Style="{StaticResource MutedText}" Margin="0,0,0,5"/>
-                <TextBox x:Name="SearchFormats" Margin="0,0,0,7" AutomationProperties.Name="Find a format"/>
-                <Grid>
+                <DockPanel LastChildFill="True">
+                  <Button x:Name="AllFormats" DockPanel.Dock="Right" Content="All formats" Padding="10,5" Margin="8,0,0,7" Visibility="Collapsed"/>
+                  <TextBlock x:Name="FormatTitle" Text="Output format" Style="{StaticResource SectionTitle}"/>
+                </DockPanel>
+                <StackPanel x:Name="FormatSearch">
+                  <TextBlock x:Name="SearchLabel" Text="Find a format" Style="{StaticResource MutedText}" Margin="0,0,0,5"/>
+                  <TextBox x:Name="SearchFormats" Margin="0,0,0,7" AutomationProperties.Name="Find a format"/>
+                </StackPanel>
+                <Grid x:Name="FormatResults">
                   <ListBox x:Name="FormatsList" Height="142" DisplayMemberPath="Name" AutomationProperties.Name="Output formats"/>
                   <TextBlock x:Name="FormatEmpty" Text="Choose files to see available formats." Style="{StaticResource MutedText}" VerticalAlignment="Center" TextAlignment="Center" Margin="13" IsHitTestVisible="False"/>
                 </Grid>
+                <TextBlock x:Name="ToolUnavailable" Style="{StaticResource MutedText}" Visibility="Collapsed"/>
                 <TextBlock x:Name="FormatWarning" Style="{StaticResource MutedText}" Margin="0,9,0,0" Visibility="Collapsed"/>
                 <StackPanel x:Name="PagesPanel" Margin="0,10,0,0" Visibility="Collapsed">
                   <TextBlock x:Name="PagesLabel" Text="Pages to extract" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
                   <TextBox x:Name="PagesInput" AutomationProperties.Name="Pages to extract" ToolTip="For example 1,3-5"/>
+                </StackPanel>
+                <StackPanel x:Name="PdfToolOptions" Margin="0,10,0,0" Visibility="Collapsed">
+                  <TextBlock x:Name="PdfValueLabel" Style="{StaticResource MutedText}" Margin="0,0,0,4"/>
+                  <ComboBox x:Name="RotationInput" Width="190" HorizontalAlignment="Left"/>
+                  <TextBox x:Name="PdfValueInput" MaxLength="80"/>
                 </StackPanel>
                 <Grid Margin="0,12,0,0">
                   <Button x:Name="AddFormatsButton" Content="Add formats" HorizontalAlignment="Left"/>
@@ -242,6 +275,30 @@
               </StackPanel>
             </Border>
           </Grid>
+        </StackPanel>
+        <StackPanel x:Name="ToolboxPage" Visibility="Collapsed">
+          <TextBlock x:Name="ToolboxTitle" Text="PDF toolbox" FontFamily="Segoe UI Semibold" FontSize="36" Margin="0,6,0,6" />
+          <TextBlock x:Name="ToolboxIntro" Text="Choose an edit and save a new PDF beside the original." Style="{StaticResource MutedText}" FontSize="15" Margin="0,0,0,23"/>
+          <ItemsControl x:Name="ToolCards" Margin="0,0,-12,0">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Button Style="{StaticResource ToolCard}" Tag="{Binding Id}" AutomationProperties.Name="{Binding Title}">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Border Width="42" Height="48" Margin="0,0,14,0" VerticalAlignment="Top" Background="{Binding Accent}" CornerRadius="8,14,8,8">
+                      <TextBlock Text="{Binding Glyph}" Foreground="#162035" FontFamily="Segoe UI Symbol" FontWeight="SemiBold" FontSize="22"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                      <TextBlock Text="{Binding Description}" Style="{StaticResource MutedText}"/>
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
         <StackPanel x:Name="HistoryPage" Visibility="Collapsed">
           <TextBlock x:Name="HistoryTitle" Text="Conversion history" FontFamily="Segoe UI Light" FontSize="34" Margin="0,0,0,14"/>

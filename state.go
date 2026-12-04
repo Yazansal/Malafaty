@@ -155,8 +155,28 @@ func makeJob(dst string, inputs []string, s Settings, quiet bool) (Job, error) {
 	if err != nil {
 		return Job{}, err
 	}
-	if t.Parameter && (len(s.Pages) > 512 || !pageSelector.MatchString(s.Pages)) {
+	s.Pages = strings.TrimSpace(s.Pages)
+	if (t.Parameter || isPDFTool(dst) && s.Pages != "") && (len(s.Pages) > 512 || !pageSelector.MatchString(s.Pages)) {
 		return Job{}, errors.New("enter a one-based page range such as 1,3-5")
+	}
+	switch dst {
+	case "rotate":
+		if s.Rotation != 90 && s.Rotation != 180 && s.Rotation != 270 {
+			return Job{}, errors.New("select a rotation of 90, 180, or 270 degrees")
+		}
+	case "crop":
+		if s.Margin < 1 || s.Margin > 500 {
+			return Job{}, errors.New("enter a crop margin of 1–500 points")
+		}
+	case "page-numbers":
+		if s.Start < 1 || s.Start > 99999 {
+			return Job{}, errors.New("enter a starting page number of 1–99999")
+		}
+	case "watermark":
+		s.Watermark = strings.TrimSpace(s.Watermark)
+		if s.Watermark == "" || len([]rune(s.Watermark)) > 80 || strings.ContainsAny(s.Watermark, "\r\n\t") {
+			return Job{}, errors.New("enter one line of watermark text with 1–80 characters")
+		}
 	}
 	absolute := make([]string, 0, len(inputs))
 	for _, input := range inputs {

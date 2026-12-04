@@ -12,7 +12,7 @@ var moreTitle = Label{"More formats", "مزيد من الصيغ"}
 var advancedTitle = Label{"Advanced options", "خيارات متقدمة"}
 
 var formatOrder = strings.Fields("docx doc xlsx pptx pdf png jpg webp svg html md txt epub odt gif csv tsv json parquet mp3 wav flac mp4 webm zip 7z ttf woff obj stl ply")
-var toolOrder = strings.Fields("docx-layout ocr-word ocr-pdf compress merge split pages images tables unzip zip-set")
+var toolOrder = strings.Fields("docx-layout ocr-word ocr-pdf compress merge split pages images tables rotate remove-pages crop page-numbers watermark unzip zip-set")
 
 type MenuEntry struct {
 	ID string `json:"id"`

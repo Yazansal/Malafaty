@@ -6,6 +6,8 @@ import html
 import importlib
 import importlib.metadata
 import json
+from io import BytesIO
+import math
 import re
 import subprocess
 import sys
@@ -19,7 +21,7 @@ PACKAGE_NAMES = {
     "pypdf": "pypdf", "pypdfium2": "pypdfium2", "docx": "python-docx",
     "pptx": "python-pptx", "openpyxl": "openpyxl", "PIL": "Pillow",
     "pdfplumber": "pdfplumber", "fontTools": "fonttools", "pyarrow": "pyarrow",
-    "trimesh": "trimesh", "OCP": "cadquery-ocp-novtk",
+    "trimesh": "trimesh", "OCP": "cadquery-ocp-novtk", "reportlab": "reportlab",
 }
 
 
@@ -177,6 +179,98 @@ def write_pdf(writer, output):
         writer.write(stream)
 
 
+def selected_pages(expression, count):
+    if not expression:
+        return list(range(count))
+    result = []
+    for part in expression.split(","):
+        ends = [int(value) for value in part.split("-")]
+        first, last = ends[0], ends[-1]
+        if not 1 <= first <= last <= count:
+            raise ValueError(f"Range {part} must be within pages 1–{count}")
+        if len(result) + last - first + 1 > 500:
+            raise ValueError("Page selection exceeds 500 pages")
+        result.extend(range(first - 1, last))
+    return result
+
+
+def stamp_page(page, text, watermark):
+    from pypdf import PdfReader
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    from reportlab.pdfgen.canvas import Canvas
+
+    box = page.cropbox
+    left, bottom, width, height = map(float, (box.left, box.bottom, box.width, box.height))
+    if not all(math.isfinite(value) for value in (left, bottom, width, height)) or min(width, height) < 12:
+        raise ValueError("The visible page is too small to stamp")
+    rotation = page.rotation % 360
+    transforms = {
+        0: (1, 0, 0, 1, left, bottom),
+        90: (0, 1, -1, 0, left + width, bottom),
+        180: (-1, 0, 0, -1, left + width, bottom + height),
+        270: (0, -1, 1, 0, left, bottom + height),
+    }
+    if rotation not in transforms:
+        raise ValueError("Expected a page rotation in increments of 90 degrees")
+    if rotation in (90, 270):
+        width, height = height, width
+    buffer = BytesIO()
+    canvas = Canvas(buffer, pagesize=(width, height), invariant=True)
+    if watermark:
+        font = "Helvetica-Bold"
+        text_width = max(1, stringWidth(text, font, 1))
+        size = min(84, min(width, height) / 7, min(width, height) * 0.94 / text_width)
+        canvas.setFillColorRGB(0.18, 0.29, 0.40)
+        canvas.setFillAlpha(0.23)
+        canvas.translate(width / 2, height / 2)
+        canvas.rotate(35)
+        canvas.setFont(font, size)
+        canvas.drawCentredString(0, -size / 3, text)
+    else:
+        size = min(11, height / 12, width * 0.8 / stringWidth(text, "Helvetica", 1))
+        canvas.setFont("Helvetica", size)
+        canvas.drawCentredString(width / 2, min(21, height / 6), text)
+    canvas.save()
+    page.merge_transformed_page(PdfReader(buffer).pages[0], transforms[rotation])
+
+
+def edit_pdf(document, writer, target, settings):
+    indices = sorted(set(selected_pages(settings.get("pages"), len(document.pages))))
+    if target == "remove-pages":
+        if len(indices) == len(document.pages):
+            raise ValueError("Keep at least one page in the PDF")
+        keep = sorted(set(range(len(document.pages))) - set(indices))
+        writer.append(document, pages=keep, import_outline=False)
+        return
+    writer.clone_document_from_reader(document)
+    if target == "watermark":
+        text = settings["watermark"]
+        try:
+            text.encode("cp1252")
+        except UnicodeEncodeError as error:
+            raise ValueError("Watermarks support Western European text") from error
+        if writer.pdf_header < "%PDF-1.4":
+            writer.pdf_header = "%PDF-1.4"
+    for offset, index in enumerate(indices):
+        page = writer.pages[index]
+        if target == "rotate":
+            page.rotate(settings["rotation"])
+        elif target == "crop":
+            unit = float(page.user_unit)
+            if not math.isfinite(unit) or unit <= 0:
+                raise ValueError("The PDF uses an invalid page scale")
+            margin = settings["margin"] / unit
+            box = page.cropbox
+            if min(float(box.width), float(box.height)) <= 2 * margin:
+                raise ValueError(f"The crop margin is too large for page {index + 1}")
+            box.lower_left = (float(box.left) + margin, float(box.bottom) + margin)
+            box.upper_right = (float(box.right) - margin, float(box.top) - margin)
+        elif target == "page-numbers":
+            stamp_page(page, str(settings["start"] + offset), False)
+        else:
+            stamp_page(page, text, True)
+
+
 def pdf_tools(inputs, target, output, settings):
     from pypdf import PdfWriter
 
@@ -203,17 +297,10 @@ def pdf_tools(inputs, target, output, settings):
             write_pdf(part, output / f"page-{index:03d}.pdf")
         return
     elif target == "pages":
-        total = 0
-        for part in settings["pages"].split(","):
-            ends = [int(v) for v in part.split("-")]
-            first, last = ends[0], ends[-1]
-            if not 1 <= first <= last <= len(document.pages):
-                raise ValueError(f"Range {part} must be within pages 1–{len(document.pages)}")
-            total += last - first + 1
-            if total > 500:
-                raise ValueError("Page selection exceeds 500 pages")
-            for index in range(first - 1, last):
-                writer.add_page(document.pages[index])
+        for index in selected_pages(settings["pages"], len(document.pages)):
+            writer.add_page(document.pages[index])
+    else:
+        edit_pdf(document, writer, target, settings)
     write_pdf(writer, output)
 
 

@@ -279,7 +279,7 @@ func TestOptionalFixtures(t *testing.T) {
 			if r.Dest == "merge" {
 				inputs = append(inputs, filepath.Join(dir, "second.pdf"))
 			}
-			j, err := makeJob(r.Dest, inputs, Settings{Pages: "2", DPI: 100}, true)
+			j, err := makeJob(r.Dest, inputs, Settings{Pages: "2", DPI: 100, Rotation: 270, Margin: 24, Start: 10, Watermark: "Café fixture"}, true)
 			must(t, err)
 			output, _, err := convertGroup(ctx, j, inputs, set, registry())
 			must(t, err)

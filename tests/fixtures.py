@@ -150,6 +150,27 @@ def verify(src, target, output):
         assert len(parts) == 2
         assert "Offline conversion fixture" in PdfReader(parts[0]).pages[0].extract_text()
         assert "Second fixture page" in PdfReader(parts[1]).pages[0].extract_text()
+    elif target in ("rotate", "remove-pages", "crop", "page-numbers", "watermark"):
+        original = PdfReader(output.parent / "sample.pdf")
+        pages = PdfReader(output).pages
+        assert len(pages) == (1 if target == "remove-pages" else 2)
+        assert "Offline conversion fixture" in pages[0].extract_text()
+        assert len(pages[0].images) == len(original.pages[0].images) == 1
+        if target == "remove-pages":
+            return
+        assert "Second fixture page" in pages[1].extract_text()
+        assert tuple(pages[0].cropbox) == tuple(original.pages[0].cropbox)
+        assert pages[0].rotation == original.pages[0].rotation
+        if target == "rotate":
+            assert pages[1].rotation == 270
+        elif target == "crop":
+            assert tuple(pages[1].cropbox) == tuple(float(value) + offset for value, offset in zip(
+                original.pages[1].cropbox, (24, 24, -24, -24)))
+            assert tuple(pages[1].mediabox) == tuple(original.pages[1].mediabox)
+        else:
+            stamp = "Café fixture" if target == "watermark" else "10"
+            assert stamp in pages[1].extract_text().splitlines()
+            assert stamp not in pages[0].extract_text().splitlines()
     elif target in ("merge", "compress", "pages"):
         pages = PdfReader(output).pages
         assert len(pages) == {"merge": 3, "compress": 2, "pages": 1}[target]

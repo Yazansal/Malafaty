@@ -165,6 +165,73 @@ func promptPages(_ string, c Config) (string, error) {
 	return out, nil
 }
 
+func desktopPDFTool(root string, c Config, paths []string, target string) error {
+	title := targets[target].Label.Local(c.Language)
+	message := Label{"Pages, for example 1,3-5. Leave blank for all pages.", "أدخل الصفحات، مثلاً 1,3-5، أو اترك الحقل فارغاً لتحديد الكل."}
+	if target == "remove-pages" {
+		message = Label{"Pages to remove, for example 1,3-5", "الصفحات المطلوب حذفها، مثلاً 1,3-5"}
+	}
+	pages, err := zenity("--entry", "--title", title, "--text", message.Local(c.Language))
+	if err != nil {
+		return nil
+	}
+	options := []string{"--to", target, "--pages", pages}
+	var flag, value string
+	var hint Label
+	switch target {
+	case "rotate":
+		flag, value = "--rotation", "90"
+		hint = Label{"Clockwise rotation (90, 180, or 270 degrees)", "التدوير باتجاه عقارب الساعة (90 أو 180 أو 270 درجة)"}
+	case "crop":
+		flag, value = "--margin", "12"
+		hint = Label{"Margin to hide on each edge (1–500 points)", "الهامش المخفي من كل جانب (1–500 نقطة)"}
+	case "page-numbers":
+		flag, value = "--start", "1"
+		hint = Label{"First page number (1–99999)", "رقم الصفحة الأول (1–99999)"}
+	case "watermark":
+		flag = "--watermark"
+		hint = Label{"Watermark text (up to 80 Western European characters)", "نص العلامة المائية (حتى 80 حرفاً من لغات أوروبا الغربية)"}
+	}
+	if flag != "" {
+		value, err = zenity("--entry", "--title", title, "--text", hint.Local(c.Language), "--entry-text", value)
+		if err != nil {
+			return nil
+		}
+		options = append(options, flag, value)
+	}
+	if err = convertCLI(root, c, append(append(options, "--"), paths...), false); err != nil {
+		return showMessage(root, title, err.Error())
+	}
+	return nil
+}
+
+func desktopToolbox(root string, c Config) error {
+	set, err := loadEngineCache(root, c, false)
+	if err != nil {
+		return err
+	}
+	title := Label{"PDF toolbox", "أدوات PDF"}.Local(c.Language)
+	args := []string{"--list", "--width=590", "--height=360", "--title", title, "--column", "ID", "--hide-column=1", "--print-column=1", "--column", title}
+	base := len(args)
+	for _, entry := range menuEntries("pdf", 1, c, set) {
+		if isPDFTool(entry.ID) {
+			args = append(args, entry.ID, entry.Label.Local(c.Language))
+		}
+	}
+	if len(args) == base {
+		return showMessage(root, title, Label{"Install the Recommended libraries to use these PDF tools.", "ثبّت المكتبات الموصى بها لاستخدام أدوات PDF."}.Local(c.Language))
+	}
+	target, err := zenity(args...)
+	if err != nil || !isPDFTool(target) {
+		return nil
+	}
+	selected, err := zenity("--file-selection", "--multiple", "--separator", "\n", "--title", title, "--file-filter=PDF | *.pdf *.PDF")
+	if err != nil || selected == "" {
+		return nil
+	}
+	return desktopPDFTool(root, c, strings.Split(selected, "\n"), target)
+}
+
 func desktopAdvanced(root string, c Config, paths []string, _ bool) error {
 	if len(paths) == 0 {
 		out, err := zenity("--file-selection", "--multiple", "--separator", "\n")

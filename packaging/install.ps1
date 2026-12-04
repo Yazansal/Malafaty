@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Destination,
     [ValidateSet('core','minimal','standard','full')][string]$Profile = 'core',
     [switch]$WithOffice,
@@ -342,7 +342,7 @@ try {
     foreach ($name in $identityAssets) {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $assets $name) -Force
     }
-    [IO.File]::WriteAllText((Join-Path $folder $markerName),'Malafaty 0.4.1')
+    [IO.File]::WriteAllText((Join-Path $folder $markerName),'Malafaty 0.5.0')
     if ($FilesOnly) { return }
 
     $app = Join-Path $folder 'Malafaty.exe'
@@ -374,7 +374,7 @@ try {
     New-Item -Path $previous -Force | Out-Null
     $uninstallCommand = '"{0}" -NoProfile -ExecutionPolicy Bypass -File "{1}" -Uninstall' -f $systemPS,(Join-Path $folder 'install.ps1')
     foreach ($entry in @{
-        DisplayName='Malafaty'; DisplayVersion='0.4.1'; DisplayIcon=(Join-Path $folder 'Malafaty.ico')
+        DisplayName='Malafaty'; DisplayVersion='0.5.0'; DisplayIcon=(Join-Path $folder 'Malafaty.ico')
         InstallLocation=$folder; UninstallString=$uninstallCommand
     }.GetEnumerator()) { New-ItemProperty -LiteralPath $previous -Name $entry.Key -Value $entry.Value -Force | Out-Null }
 } finally {

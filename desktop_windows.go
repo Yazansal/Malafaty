@@ -111,6 +111,12 @@ func launchWorkbench(args ...string) error {
 	return cmd.Process.Release()
 }
 
+func desktopPDFTool(_ string, _ Config, paths []string, target string) error {
+	return launchWorkbench(append([]string{"--tool=" + target, "--"}, paths...)...)
+}
+
+func desktopToolbox(_ string, _ Config) error { return launchWorkbench("--toolbox") }
+
 func desktopAdvanced(root string, c Config, paths []string, advanced bool) error {
 	entry := "--formats"
 	if advanced {

@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
@@ -30,7 +31,9 @@ internal static class Desktop
         if (args.Length == 1 && args[0] == "--quit") { Signal(Exit); return 0; }
         var files = args.SkipWhile(arg => arg != "--").Skip(1).ToArray();
         var openOptions = args.Contains("--advanced");
-        var fromExplorer = args.Contains("--formats") || openOptions || files.Length > 0;
+        var toolArgument = args.TakeWhile(arg => arg != "--").FirstOrDefault(arg => arg.StartsWith("--tool=", StringComparison.Ordinal));
+        var openToolbox = args.Contains("--toolbox");
+        var fromExplorer = args.Contains("--formats") || openOptions || openToolbox || toolArgument != null || files.Length > 0;
         bool primary;
         using (var single = new Mutex(true, Session, out primary))
         {
@@ -40,7 +43,8 @@ internal static class Desktop
             Workbench desk = null;
             try
             {
-                desk = new Workbench(primary, files, fromExplorer);
+                desk = new Workbench(primary, files, fromExplorer, toolArgument == null ? null : toolArgument.Substring(7));
+                if (openToolbox) desk.SelectPage("toolbox");
                 if (openOptions) ((Expander)desk.Window.FindName("AdvancedPanel")).IsExpanded = true;
                 if (!primary)
                 {
@@ -191,6 +195,24 @@ public sealed class EngineInfo
 public sealed class LibraryCatalog { public EngineInfo Availability { get; set; } }
 public sealed class AppSettings { public string language { get; set; } }
 
+public sealed class PDFToolCard
+{
+    public string Id { get; private set; }
+    public string Glyph { get; private set; }
+    public Brush Accent { get; private set; }
+    public string Title { get; private set; }
+    public string Description { get; private set; }
+
+    internal PDFToolCard(string id, string glyph, Color accent, string title, string description)
+    {
+        Id = id;
+        Glyph = glyph;
+        Accent = new SolidColorBrush(accent);
+        Title = title;
+        Description = description;
+    }
+}
+
 internal sealed class Workbench
 {
     internal readonly Window Window;
@@ -199,14 +221,16 @@ internal sealed class Workbench
     private readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
     private readonly DispatcherTimer historyTimer;
     private FormatChoice[] choices = new FormatChoice[0];
+    private PDFToolCard[] pdfCards;
     private EngineInfo engineInfo;
     private string page = "convert";
-    private bool arabic, closing, busy, loadingJobs;
+    private string selectedTool, displayedToolOption;
+    private bool arabic, closing, busy, loadingJobs, checkingFormats;
     private int routeRevision;
     internal int FileCount { get { return files.Count; } }
     internal FormatChoice[] Formats { get { return choices; } }
 
-    internal Workbench(bool keepTray, IEnumerable<string> selected, bool fromExplorer)
+    internal Workbench(bool keepTray, IEnumerable<string> selected, bool fromExplorer, string initialTool = null)
     {
         this.keepTray = keepTray;
         using (var stream = typeof(Workbench).Assembly.GetManifestResourceStream("Workbench.xaml"))
@@ -216,6 +240,7 @@ internal sealed class Workbench
         Window.Icon = logo;
         Get<Image>("BrandIcon").Source = Get<Image>("HeroLogo").Source = logo;
         Button("NavConvert").Click += delegate { SelectPage("convert"); };
+        Button("NavToolbox").Click += delegate { SelectPage("toolbox"); };
         Button("NavHistory").Click += delegate { SelectPage("history"); };
         Button("NavLibraries").Click += delegate { SelectPage("libraries"); };
         Button("AddFormatsButton").Click += delegate { SelectPage("libraries"); };
@@ -227,6 +252,9 @@ internal sealed class Workbench
             });
         };
         Button("BrowseButton").Click += delegate { Browse(); };
+        Button("AllFormats").Click += delegate { selectedTool = null; FilterFormats(); };
+        Get<ItemsControl>("ToolCards").AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler(ChoosePDFTool));
+        Get<ComboBox>("RotationInput").ItemsSource = new[] { "90°", "180°", "270°" };
         Button("RemoveFileButton").Click += delegate {
             var selectedFile = List("FilesList").SelectedItem as SourceFile;
             if (selectedFile != null) { files.Remove(selectedFile); FilesChanged(); }
@@ -242,6 +270,7 @@ internal sealed class Workbench
         Box("SearchFormats").TextChanged += delegate { FilterFormats(); };
         List("FormatsList").SelectionChanged += delegate { FormatChanged(); };
         Box("PagesInput").TextChanged += delegate { FormatChanged(); };
+        Box("PdfValueInput").TextChanged += delegate { FormatChanged(); };
         Button("ConvertButton").Click += async delegate { await Convert(); };
 
         Button("HistoryRefresh").Click += async delegate { await ReloadHistory(); };
@@ -264,6 +293,8 @@ internal sealed class Workbench
             if (keepTray && !closing) { e.Cancel = true; Window.Hide(); }
         };
         Window.Closed += delegate { historyTimer.Stop(); };
+        ApplyLanguage();
+        selectedTool = pdfCards.Any(tool => tool.Id == initialTool) ? initialTool : null;
         AddFiles(selected, false);
         SetStatus(fromExplorer
             ? Text("Choose an output for the selected files.", "اختر صيغة للملفات المحددة.")
@@ -305,14 +336,16 @@ internal sealed class Workbench
     private void SetStatus(string message) { Label("Status").Text = message; }
     private void ShowElement(string name, bool on) { Get<FrameworkElement>(name).Visibility = on ? Visibility.Visible : Visibility.Collapsed; }
 
-    private void SelectPage(string next)
+    internal void SelectPage(string next)
     {
         var changed = page != next;
         page = next;
         ShowElement("ConvertPage", next == "convert");
+        ShowElement("ToolboxPage", next == "toolbox");
         ShowElement("HistoryPage", next == "history");
         ShowElement("LibrariesPage", next == "libraries");
-        var keys = new[] { "Convert", "History", "Libraries" };
+        var keys = new[] { "Convert", "Toolbox", "History", "Libraries" };
+        if (changed) Get<ScrollViewer>("PageScroll").ScrollToTop();
         foreach (var key in keys)
         {
             var active = next.Equals(key, StringComparison.OrdinalIgnoreCase);
@@ -321,12 +354,13 @@ internal sealed class Workbench
         }
         if (changed && SystemParameters.ClientAreaAnimation)
         {
-            var pane = next == "convert" ? "ConvertPage" : next == "history" ? "HistoryPage" : "LibrariesPage";
+            var pane = keys.Single(key => next.Equals(key, StringComparison.OrdinalIgnoreCase)) + "Page";
             Get<FrameworkElement>(pane).BeginAnimation(UIElement.OpacityProperty,
                 new DoubleAnimation(.8, 1, TimeSpan.FromMilliseconds(160)) { FillBehavior = FillBehavior.Stop });
         }
         if (next == "history") Watch(ReloadHistory());
         if (next == "libraries") Watch(ReloadLibraries(false));
+        if (next == "toolbox") SetStatus(Text("PDF edits run on this device.", "تُجرى تعديلات PDF على هذا الجهاز."));
     }
 
     private async void Watch(Task action)
@@ -338,7 +372,43 @@ internal sealed class Workbench
     private void Browse()
     {
         var picker = new Microsoft.Win32.OpenFileDialog { Multiselect = true, CheckFileExists = true };
+        if (selectedTool != null) picker.Filter = Text("PDF files|*.pdf", "ملفات PDF|*.pdf");
         if (picker.ShowDialog(Window) == true) AddFiles(picker.FileNames, true);
+    }
+
+    private PDFToolCard[] PDFCards()
+    {
+        return new[] {
+            new PDFToolCard("rotate", "↻", Color.FromRgb(140,232,222), Text("Rotate pages", "تدوير الصفحات"),
+                Text("Turn sideways or upside-down pages.", "عدّل اتجاه الصفحات الجانبية أو المقلوبة.")),
+            new PDFToolCard("remove-pages", "−", Color.FromRgb(250,181,172), Text("Remove pages", "حذف الصفحات"),
+                Text("Leave unwanted pages out of the copy.", "احذف الصفحات غير المطلوبة من النسخة.")),
+            new PDFToolCard("crop", "⌜", Color.FromRgb(153,194,253), Text("Crop margins", "قص الهوامش"),
+                Text("Trim the same amount from every edge.", "قص المقدار نفسه من كل جانب.")),
+            new PDFToolCard("page-numbers", "#", Color.FromRgb(221,196,255), Text("Add page numbers", "إضافة أرقام الصفحات"),
+                Text("Number the bottom of selected pages.", "أضف أرقاماً أسفل الصفحات المحددة.")),
+            new PDFToolCard("watermark", "Aa", Color.FromRgb(253,222,151), Text("Add text watermark", "إضافة علامة مائية نصية"),
+                Text("Stamp translucent text across the page.", "ضع نصاً شفافاً على الصفحة."))
+        };
+    }
+
+    private void ChoosePDFTool(object sender, RoutedEventArgs e)
+    {
+        var button = e.OriginalSource as Button;
+        var id = button == null ? null : button.Tag as string;
+        if (id == null || busy) return;
+        if (files.Count == 0 || files.Any(file => !Path.GetExtension(file.Path).Equals(".pdf", StringComparison.OrdinalIgnoreCase)))
+        {
+            var picker = new Microsoft.Win32.OpenFileDialog { Multiselect = true, CheckFileExists = true,
+                Filter = Text("PDF files|*.pdf", "ملفات PDF|*.pdf") };
+            if (picker.ShowDialog(Window) != true) return;
+            files.Clear();
+            AddFiles(picker.FileNames, false);
+        }
+        selectedTool = id;
+        Box("PagesInput").Clear();
+        SelectPage("convert");
+        Watch(ReloadFormats());
     }
 
     private void OnDrag(object sender, DragEventArgs e)
@@ -384,13 +454,14 @@ internal sealed class Workbench
         var revision = ++routeRevision;
         var paths = files.Select(file => file.Path).ToArray();
         choices = new FormatChoice[0];
+        checkingFormats = paths.Length > 0;
         FilterFormats();
         if (paths.Length == 0) return;
-        Label("FormatEmpty").Text = Text("Checking formats…", "جارٍ التحقق من الصيغ…");
         try
         {
             var result = await Worker.Run(new[] { "menu", "--" }.Concat(paths).ToArray());
             if (revision != routeRevision) return;
+            checkingFormats = false;
             choices = json.Deserialize<FormatChoice[]>(result) ?? new FormatChoice[0];
             foreach (var choice in choices) choice.Name = arabic ? choice.ar : choice.en;
             FilterFormats();
@@ -398,6 +469,7 @@ internal sealed class Workbench
         catch (Exception ex)
         {
             if (revision != routeRevision) return;
+            checkingFormats = false;
             FilterFormats();
             ShowFailure(ex, Text("Available formats could not be loaded.", "تعذّر تحميل الصيغ المتاحة."));
         }
@@ -407,7 +479,7 @@ internal sealed class Workbench
     {
         var query = Box("SearchFormats").Text.Trim();
         var selected = List("FormatsList").SelectedItem as FormatChoice;
-        var matches = choices.Where(item => String.IsNullOrEmpty(query)
+        var matches = choices.Where(item => selectedTool != null ? item.id == selectedTool : String.IsNullOrEmpty(query)
             || item.Name.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0
             || item.id.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0).ToArray();
         List("FormatsList").ItemsSource = matches;
@@ -417,9 +489,21 @@ internal sealed class Workbench
         }
         Label("FormatEmpty").Text = files.Count == 0
             ? Text("Choose files to see available formats.", "اختر ملفات لعرض الصيغ المتاحة.")
+            : checkingFormats ? Text("Checking formats…", "جارٍ التحقق من الصيغ…")
             : choices.Length == 0 ? Text("No shared formats. Check Libraries for more options.", "لا توجد صيغ مشتركة. راجع المكتبات للمزيد.")
             : Text("No matching formats.", "لا توجد صيغ مطابقة.");
         ShowElement("FormatEmpty", matches.Length == 0);
+        ShowElement("AllFormats", selectedTool != null);
+        ShowElement("FormatSearch", selectedTool == null);
+        ShowElement("FormatResults", selectedTool == null);
+        ShowElement("ToolUnavailable", selectedTool != null && matches.Length == 0);
+        Label("FormatTitle").Text = selectedTool == null ? Text("Output format", "صيغة الإخراج") : pdfCards.Single(tool => tool.Id == selectedTool).Title;
+        Label("ToolUnavailable").Text = files.Count == 0
+            ? Text("Choose a PDF to continue.", "اختر ملف PDF للمتابعة.")
+            : checkingFormats
+                ? Label("FormatEmpty").Text
+                : Text("Select only PDF files. If the tool is still unavailable, install the Recommended libraries.",
+                       "حدّد ملفات PDF فقط. إذا لم تتوفر الأداة، فثبّت المكتبات الموصى بها.");
         FormatChanged();
     }
 
@@ -437,19 +521,50 @@ internal sealed class Workbench
         ShowElement("OcrPanel", ocr);
         if (ocr && Get<ComboBox>("OcrInput").ItemsSource == null)
             Get<ComboBox>("OcrInput").ItemsSource = new[] { "eng", "ara", "eng+ara" };
-        ShowElement("PagesPanel", choice != null && choice.parameter);
+        var pdfEdit = pdfCards.Any(tool => tool.Id == id);
+        ShowElement("PagesPanel", choice != null && (choice.parameter || pdfEdit));
+        Label("PagesLabel").Text = id == "remove-pages" ? Text("Pages to remove (e.g. 1,3-5)", "الصفحات المطلوب حذفها (مثلاً 1,3-5)")
+            : pdfEdit ? Text("Pages (blank for all, e.g. 1,3-5)", "الصفحات (اترك الحقل فارغاً للكل، مثلاً 1,3-5)")
+            : Text("Pages to extract", "الصفحات المطلوب استخراجها");
+        var hasValue = id == "crop" || id == "page-numbers" || id == "watermark";
+        ShowElement("PdfToolOptions", hasValue || id == "rotate");
+        ShowElement("RotationInput", id == "rotate");
+        ShowElement("PdfValueInput", hasValue);
+        if (pdfEdit && displayedToolOption != id)
+        {
+            displayedToolOption = id;
+            Get<ComboBox>("RotationInput").SelectedIndex = 0;
+            Box("PdfValueInput").Text = id == "crop" ? "12" : id == "page-numbers" ? "1" : "";
+        }
+        Label("PdfValueLabel").Text = id == "rotate" ? Text("Clockwise rotation", "التدوير باتجاه عقارب الساعة")
+            : id == "crop" ? Text("Margin per edge (points)", "الهامش لكل جانب (بالنقاط)")
+            : id == "page-numbers" ? Text("Start numbering at", "ابدأ الترقيم من")
+            : Text("Watermark text (up to 80 Western European characters)", "نص العلامة المائية (حتى 80 حرفاً من لغات أوروبا الغربية)");
+        AutomationProperties.SetName(Box("PagesInput"), Label("PagesLabel").Text);
+        AutomationProperties.SetName(Box("PdfValueInput"), Label("PdfValueLabel").Text);
+        AutomationProperties.SetName(Get<ComboBox>("RotationInput"), Label("PdfValueLabel").Text);
         Label("FormatWarning").Text = choice == null ? "" : choice.warning;
         ShowElement("FormatWarning", choice != null && !String.IsNullOrWhiteSpace(choice.warning));
+        Button("ConvertButton").Content = pdfEdit ? Text("Save edited PDFs", "احفظ ملفات PDF المعدّلة") : Text("Convert files", "حوّل الملفات");
         Button("ConvertButton").IsEnabled = !busy && choice != null &&
-            (!choice.parameter || !String.IsNullOrWhiteSpace(Box("PagesInput").Text));
+            (!choice.parameter || !String.IsNullOrWhiteSpace(Box("PagesInput").Text)) &&
+            (!hasValue || !String.IsNullOrWhiteSpace(Box("PdfValueInput").Text));
     }
 
     internal async Task Convert()
     {
         var choice = List("FormatsList").SelectedItem as FormatChoice;
-        if (busy || choice == null || files.Count == 0) return;
+        if (!Button("ConvertButton").IsEnabled || choice == null || files.Count == 0) return;
         var args = new List<string> { "convert", "--to", choice.id };
-        if (choice.parameter) args.AddRange(new[] { "--pages", Box("PagesInput").Text.Trim() });
+        if (choice.parameter || pdfCards.Any(tool => tool.Id == choice.id))
+            args.AddRange(new[] { "--pages", Box("PagesInput").Text.Trim() });
+        switch (choice.id)
+        {
+            case "rotate": args.AddRange(new[] { "--rotation", ((Get<ComboBox>("RotationInput").SelectedIndex + 1) * 90).ToString() }); break;
+            case "crop": args.AddRange(new[] { "--margin", Box("PdfValueInput").Text.Trim() }); break;
+            case "page-numbers": args.AddRange(new[] { "--start", Box("PdfValueInput").Text.Trim() }); break;
+            case "watermark": args.AddRange(new[] { "--watermark", Box("PdfValueInput").Text.Trim() }); break;
+        }
         if (Get<Expander>("AdvancedPanel").IsExpanded)
         {
             if (Get<StackPanel>("DpiPanel").IsVisible) args.AddRange(new[] { "--dpi", Box("DpiInput").Text.Trim() });
@@ -554,10 +669,10 @@ internal sealed class Workbench
     {
         var packages = engineInfo == null ? null : engineInfo.python_packages;
         var installed = packages != null &&
-            new[] { "pypdf", "pypdfium2", "pdfplumber", "docx", "PIL" }.All(packages.ContainsKey);
+            new[] { "pypdf", "pypdfium2", "pdfplumber", "docx", "PIL", "reportlab" }.All(packages.ContainsKey);
         Label("LibraryStatus").Text = installed
-            ? Text("PDF and Word libraries are ready.", "مكتبات PDF ووورد جاهزة.")
-            : Text("Install Recommended to keep pictures and tables in Word exports.", "ثبّت الموصى بها للحفاظ على الصور والجداول في وورد.");
+            ? Text("PDF toolbox and Word libraries are ready.", "أدوات PDF ومكتبات وورد جاهزة.")
+            : Text("Install Recommended for all PDF tools and Word exports with pictures and tables.", "ثبّت الموصى بها لكل أدوات PDF وتصدير الصور والجداول إلى وورد.");
     }
 
     private async Task Install(string profile)
@@ -648,6 +763,7 @@ internal sealed class Workbench
         Window.FlowDirection = arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         foreach (var item in new[] {
             new[] {"NavConvert","Convert","تحويل"}, new[] {"NavHistory","History","السجل"},
+            new[] {"NavToolbox","Toolbox","الأدوات"}, new[] {"AllFormats","All formats","كل الصيغ"},
             new[] {"NavLibraries","Libraries","المكتبات"}, new[] {"LanguageButton","العربية","English"},
             new[] {"FavoritesButton","Favorites","المفضلة"}, new[] {"AddFormatsButton","Add formats","أضف صيغاً"},
             new[] {"BrowseButton","Choose files","اختر ملفات"}, new[] {"RemoveFileButton","Remove selected","إزالة المحدّد"},
@@ -661,6 +777,8 @@ internal sealed class Workbench
         }) Button(item[0]).Content = Text(item[1], item[2]);
         foreach (var item in new[] {
             new[] {"HeroTitle","Convert your files","حوّل ملفاتك"},
+            new[] {"ToolboxTitle","PDF toolbox","أدوات PDF"},
+            new[] {"ToolboxIntro","Choose an edit and save a new PDF beside the original.","اختر أداة واحفظ ملف PDF جديداً بجانب الملف الأصلي."},
             new[] {"HeroNote","Choose a format and save a copy beside the original.","اختر صيغة واحفظ نسخة بجانب الملف الأصلي."},
             new[] {"FilesTitle","Source files","الملفات الأصلية"},
             new[] {"DropHint","Drop files here or browse your folders.","أفلت الملفات هنا أو تصفّح مجلّداتك."},
@@ -678,6 +796,8 @@ internal sealed class Workbench
             new[] {"FullTitle","Full","الكاملة"}, new[] {"FullNote","Standard libraries, plus fonts, 3D meshes and CAD.","المكتبات القياسية مع الخطوط والنماذج ثلاثية الأبعاد وCAD."}
         }) Label(item[0]).Text = Text(item[1], item[2]);
         Get<Expander>("AdvancedPanel").Header = Text("Export options","خيارات التصدير");
+        pdfCards = PDFCards();
+        Get<ItemsControl>("ToolCards").ItemsSource = pdfCards;
         UpdateLibraryStatus();
         FilterFormats();
     }

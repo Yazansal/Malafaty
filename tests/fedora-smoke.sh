@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-package=/project/dist/malafaty-0.4.1-1.x86_64.rpm
+package=/project/dist/malafaty-0.5.0-1.x86_64.rpm
 rpm -qp --qf '%{NAME} %{VERSION} %{ARCH}\n' "$package"
 rpm -i "$package"
 rpm -V malafaty
@@ -15,7 +15,9 @@ offline-converter settings notifications off
 offline-converter integrate
 test -f /usr/share/nautilus-python/extensions/offline_converter.py
 desktop-file-validate /usr/share/applications/org.offlineconverter.OfflineConverter.desktop
+grep -Fx 'Exec=offline-converter toolbox' /usr/share/applications/org.offlineconverter.OfflineConverter.desktop
 test -f "$XDG_DATA_HOME/kio/servicemenus/offline-converter-pdf-favorite.desktop"
+grep -F 'submit-shell --to watermark' "$XDG_DATA_HOME/kio/servicemenus/offline-converter-pdf-tool.desktop"
 python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("/usr/share/nautilus-python/extensions/offline_converter.py").read_text())'
 python3 -c 'import ast, pathlib; ast.parse(pathlib.Path("/usr/share/offline-converter/tray.py").read_text())'
 
