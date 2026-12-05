@@ -77,7 +77,7 @@ jobs:
         run: |
           dnf -y install git tar gzip unzip curl wget file gcc gcc-c++ make \
             pkgconf-pkg-config webkit2gtk4.1-devel libxdo-devel openssl-devel \
-            librsvg2-devel libappindicator-gtk3-devel rpm-build rust cargo libx11-devel \
+            librsvg2-devel libappindicator-gtk3-devel rpm-build rust cargo libX11-devel \
             python3 python3-pip
       - uses: actions/checkout@v5
         with:
