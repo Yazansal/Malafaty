@@ -1,0 +1,227 @@
+name: Malafaty V2 packages
+
+on:
+  push:
+    branches: [main, release/v2]
+    paths:
+      - .github/workflows/malafaty-v2-fix.yml
+      - Malafaty-V2-2.0.1-Source.zip
+      - src/**
+      - src-tauri/**
+      - public/**
+      - scripts/**
+      - package.json
+      - tsconfig.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: malafaty-v2-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows installer and PDF tests
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Prepare the Windows PDF and OCR runtime
+        run: |
+          if (!(Test-Path -LiteralPath package.json)) {
+            Expand-Archive -LiteralPath Malafaty-V2-2.0.1-Source.zip -DestinationPath desktop-build
+          }
+          $project = if (Test-Path -LiteralPath package.json) { '.' } else { 'desktop-build' }
+          "MALAFATY_PROJECT=$project" >> $env:GITHUB_ENV
+          rustup toolchain install stable --profile minimal
+          $resources = Join-Path $project 'src-tauri/engine-runtime'
+          $runtime = New-Item -ItemType Directory -Path "$resources/python", "$resources/python/Lib" -Force
+          $python = Split-Path (Get-Command python).Source
+          Copy-Item -LiteralPath "$python/python.exe", "$python/python313.dll", "$python/python3.dll", "$python/DLLs", "$python/LICENSE.txt" -Destination "$resources/python" -Recurse
+          Get-ChildItem -Path "$python/vcruntime*.dll" | Copy-Item -Destination "$resources/python"
+          Get-ChildItem -LiteralPath "$python/Lib" | Where-Object { $_.Name -notin @('site-packages', 'test', 'tkinter', 'idlelib', 'ensurepip', '__pycache__') } | Copy-Item -Destination "$resources/python/Lib" -Recurse
+          python -m pip install --only-binary=:all: --target "$resources/site-packages" -r "$project/src-tauri/engine/requirements.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          choco install tesseract --version=5.5.3.20260724 --yes --no-progress
+          if ($LASTEXITCODE -notin @(0, 1641, 3010)) { exit $LASTEXITCODE }
+          $ocr = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          if (!(Test-Path -LiteralPath "$ocr/tesseract.exe")) { throw 'Tesseract installer did not provide the expected executable' }
+          New-Item -ItemType Directory -Path "$resources/tesseract/tessdata" -Force | Out-Null
+          Get-ChildItem -LiteralPath $ocr -File | Where-Object { $_.Extension -in @('.dll', '.txt', '.md', '.license') -or $_.Name -in @('tesseract.exe', 'LICENSE', 'COPYING') } |
+            Copy-Item -Destination "$resources/tesseract"
+          $base = 'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0'
+          foreach ($file in @('eng.traineddata', 'ara.traineddata', 'fra.traineddata', 'LICENSE')) {
+            Invoke-WebRequest -Uri "$base/$file" -OutFile "$resources/tesseract/tessdata/$file"
+          }
+      - name: Test the PDF and OCR helpers before packaging
+        working-directory: ${{ env.MALAFATY_PROJECT }}
+        run: |
+          $resources = (Resolve-Path src-tauri/engine-runtime).Path
+          $env:PYTHONPATH = "$resources/site-packages"
+          $env:PYTHONDONTWRITEBYTECODE = '1'
+          $fixture = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/malafaty-pdf-fixtures" -Force
+          @{operation='self-test';directory=$fixture.FullName} | ConvertTo-Json | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/pdf.json"
+          & "$resources/python/python.exe" src-tauri/engine/pdf_tools.py "$env:RUNNER_TEMP/pdf.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $languages = & "$resources/tesseract/tesseract.exe" --tessdata-dir "$resources/tesseract/tessdata" --list-langs
+          foreach ($lang in @('eng','ara','fra')) { if ($languages -notcontains $lang) { throw "Missing OCR language $lang" } }
+      - name: Verify the user interface and build the Windows installer
+        working-directory: ${{ env.MALAFATY_PROJECT }}
+        run: |
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --no-save --no-audit --no-fund playwright
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx playwright install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/check-ui.mjs "$env:RUNNER_TEMP/malafaty-pdf-fixtures/page.png"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run desktop:build -- --bundles nsis
+      - name: Install and verify the Windows package
+        working-directory: ${{ env.MALAFATY_PROJECT }}
+        run: |
+          $bundle = @(Get-ChildItem -LiteralPath src-tauri/target/release/bundle/nsis -Filter *.exe -File)
+          if ($bundle.Count -ne 1) { throw 'Expected exactly one NSIS installer' }
+          $out = Join-Path $env:RUNNER_TEMP 'malafaty-v2-smoke'
+          $install = Start-Process -FilePath $bundle[0].FullName -ArgumentList "/S /D=$out" -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "NSIS installation exited with $($install.ExitCode)" }
+          if (!(Test-Path "$out/engines/python/python.exe") -or !(Test-Path "$out/engines/tesseract/tesseract.exe")) { throw 'The packaged engine files are missing' }
+          $env:MALAFATY_SMOKE_FILE = Join-Path $env:RUNNER_TEMP 'malafaty-windows-ok'
+          $test = Start-Process -FilePath "$out/malafaty.exe" -ArgumentList '--self-test' -RedirectStandardError "$env:RUNNER_TEMP/malafaty-windows-error.txt" -PassThru -Wait
+          if ($test.ExitCode -ne 0 -or !(Test-Path $env:MALAFATY_SMOKE_FILE)) {
+            Get-Content "$env:RUNNER_TEMP/malafaty-windows-error.txt"
+            throw 'Installed Windows executable failed its PDF and OCR self-test'
+          }
+          New-Item -ItemType Directory -Path "$env:GITHUB_WORKSPACE/release-assets" -Force | Out-Null
+          Copy-Item -LiteralPath $bundle[0].FullName -Destination "$env:GITHUB_WORKSPACE/release-assets/Malafaty-Setup-2.0.1-x64.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malafaty-v201-windows
+          path: release-assets/*.exe
+          if-no-files-found: error
+
+  fedora:
+    name: Fedora RPM and PDF tests
+    runs-on: ubuntu-latest
+    container: fedora:44
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build tools and OCR language packs
+        run: |
+          dnf -y install git tar gzip unzip curl wget file gcc gcc-c++ make \
+            pkgconf-pkg-config webkit2gtk4.1-devel libxdo-devel openssl-devel \
+            librsvg2-devel libappindicator-gtk3-devel rpm-build rust cargo \
+            python3 python3-pip tesseract tesseract-langpack-eng tesseract-langpack-ara tesseract-langpack-fra
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare and verify Fedora’s PDF runtime
+        run: |
+          project=.
+          if [ ! -f package.json ]; then
+            unzip -q Malafaty-V2-2.0.1-Source.zip -d desktop-build
+            project=desktop-build
+          fi
+          printf 'MALAFATY_PROJECT=%s\n' "$project" >> "$GITHUB_ENV"
+          cd "$project"
+          python3 -m pip install --only-binary=:all: --target src-tauri/engine-runtime/site-packages -r src-tauri/engine/requirements.txt
+          fixture=$(mktemp -d)
+          printf '{"operation":"self-test","directory":"%s"}\n' "$fixture" > "$fixture/request.json"
+          PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src-tauri/engine-runtime/site-packages python3 src-tauri/engine/pdf_tools.py "$fixture/request.json"
+      - name: Verify TypeScript and build the Fedora package
+        working-directory: ${{ env.MALAFATY_PROJECT }}
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run desktop:build -- --bundles rpm
+      - name: Install and verify the Fedora package
+        working-directory: ${{ env.MALAFATY_PROJECT }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundles=(src-tauri/target/release/bundle/rpm/*.rpm)
+          test "${#bundles[@]}" -eq 1
+          test "$(rpm -qp --queryformat '%{VERSION} %{ARCH}' "${bundles[0]}")" = '2.0.1 x86_64'
+          dnf -y install "$PWD/${bundles[0]}"
+          export MALAFATY_SMOKE_FILE="$RUNNER_TEMP/malafaty-v2-fedora-ok"
+          malafaty --self-test
+          test -f "$MALAFATY_SMOKE_FILE"
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          cp "${bundles[0]}" "$GITHUB_WORKSPACE/release-assets/malafaty-2.0.1-1.x86_64.rpm"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malafaty-v201-fedora
+          path: release-assets/*.rpm
+          if-no-files-found: error
+
+  publish:
+    name: Promote V2 source and publish both installers
+    if: github.ref == 'refs/heads/release/v2'
+    needs: [windows, fedora]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: malafaty-v201-*
+          merge-multiple: true
+          path: release-assets
+      - name: Stage the V2-only source and publish the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          windows=Malafaty-Setup-2.0.1-x64.exe
+          fedora=malafaty-2.0.1-1.x86_64.rpm
+          test -s "release-assets/$windows"
+          test -s "release-assets/$fedora"
+          (cd release-assets && sha256sum "$windows" "$fedora" > SHA256SUMS.txt)
+          if [ ! -f package.json ]; then
+            staging=$(mktemp -d)
+            unzip -q Malafaty-V2-2.0.1-Source.zip -d "$staging"
+            test -f "$staging/src-tauri/tauri.conf.json"
+            test -f "$staging/src/app.ts"
+            git rm -r -- . ':(exclude,top).github/**'
+            cp -a "$staging/." .
+            git add -- . ':!release-assets'
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Replace the legacy code with Malafaty V2'
+            git push origin HEAD:refs/heads/release/v2
+          fi
+          if gh release view v2.0.1 --json tagName >/dev/null 2>&1; then
+            echo 'Preserving the existing v2.0.1 release and assets.'
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/malafaty-notes.md" <<'NOTES'
+          Malafaty 2.0.1 packages the PDF engine, viewer and OCR support so PDF tools do not require qpdf or Ghostscript on PATH. Only user-selected files appear in the OCR and converter previews. Recent Files adapts to smaller windows.
+
+          - Windows 10/11 x64 uses the unsigned per-user setup.
+          - Fedora 44 x86_64 uses the RPM and Fedora OCR packages.
+          - Office conversion still uses an installed LibreOffice.
+          NOTES
+          gh release create v2.0.1 "release-assets/$windows" "release-assets/$fedora" release-assets/SHA256SUMS.txt \
+            --title 'Malafaty 2.0.1' --notes-file "$RUNNER_TEMP/malafaty-notes.md" \
+            --target "$(git rev-parse HEAD)" --prerelease --latest=false
+

@@ -1,0 +1,418 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-6 overflow-y-auto">
+        <section aria-label="Welcome header" class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Welcome to Malafaty</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">All your file tools. One workspace.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-dark-surface-elevated border border-dark-outline-variant text-success">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline • Local Processing</span>
+            </span>
+          </div>
+        </section>
+        <section id="quick-import-zone" aria-label="Quick file import" data-origin-dragover="event.preventDefault(); this.classList.add(&#39;border-accent-violet&#39;,&#39;bg-dark-primary-container/20&#39;);" data-origin-dragleave="this.classList.remove(&#39;border-accent-violet&#39;,&#39;bg-dark-primary-container/20&#39;);" data-origin-drop="event.preventDefault(); this.classList.remove(&#39;border-accent-violet&#39;,&#39;bg-dark-primary-container/20&#39;); startInlineImport(&#39;Assignment_Final.pdf&#39;, &#39;2.4 MB&#39;);" class="rounded-xl bg-dark-surface-elevated/70 glass-card border border-dashed border-dark-outline hover:border-accent-violet/60 transition-colors duration-state-change p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-6">
+            <div class="flex items-center gap-5 min-w-0">
+              <div class="shrink-0 w-16 h-14 relative flex items-center justify-center" aria-hidden="true">
+                <svg width="64" height="56" viewBox="0 0 64 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="6" y="8" width="52" height="40" rx="6" fill="#1C1F28" stroke="#272A35" stroke-width="1.5"></rect>
+                  <rect x="14" y="4" width="36" height="24" rx="3" fill="#F4F4F5" fill-opacity="0.9"></rect>
+                  <rect x="18" y="9" width="18" height="2.5" rx="1.25" fill="#71717A"></rect>
+                  <rect x="18" y="14" width="26" height="2" rx="1" fill="#A1A1AA"></rect>
+                  <path d="M4 20C4 17.7909 5.79086 16 8 16H22.3431C23.404 16 24.4214 16.4214 25.1716 17.1716L28.8284 20.8284C29.5786 21.5786 30.596 22 31.6569 22H56C58.2091 22 60 23.7909 60 26V46C60 49.3137 57.3137 52 54 52H10C6.68629 52 4 49.3137 4 46V20Z" fill="#252833" stroke="#8B5CF6" stroke-opacity="0.35" stroke-width="1.5"></path>
+                  <circle cx="48" cy="40" r="6" fill="#7C3AED"></circle>
+                  <path d="M48 37V43M45 40H51" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"></path>
+                </svg>
+              </div>
+              <div class="flex flex-col gap-1 min-w-0">
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Drop your files here</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
+                  Select multiple files or an entire folder. Context-aware tools appear automatically.
+                </p>
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Suggested:</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-label-sm text-accent-highlight">Merge PDF</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-label-sm text-dark-on-surface-variant">PDF → Word</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-label-sm text-dark-on-surface-variant">Compress</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" data-origin-click="startInlineImport(&#39;Assignment_Final.pdf&#39;, &#39;2.4 MB&#39;)" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-dark-primary text-dark-on-primary hover:bg-accent-violet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-highlight transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Browse Files</span>
+              </button>
+              <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" data-origin-click="startInlineImport(&#39;Project_Assets_Folder&#39;, &#39;18.6 MB&#39;)" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded bg-dark-surface text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-highlight transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px] text-accent-highlight" aria-hidden="true">folder_open</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Import Folder</span>
+              </button>
+            </div>
+          </div>
+          <div id="inline-import-card" class="hidden relative overflow-hidden rounded-lg bg-dark-surface border border-dark-outline-variant p-3.5">
+            <div id="inline-import-wash" class="absolute inset-y-0 left-0 pointer-events-none" style="width: 0%; background: linear-gradient(90deg, rgba(99, 102, 241, 0.20) 0%, rgba(139, 92, 246, 0.26) 100%); border-right: 1px solid rgba(167, 139, 250, 0.35); transition: width 180ms ease-out;" aria-hidden="true"></div>
+            <div class="relative z-10 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded bg-format-pdf flex flex-col items-center justify-center text-dark-background shrink-0">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">picture_as_pdf</span>
+                  <span class="font-mono text-[9px] font-bold leading-none">PDF</span>
+                </div>
+                <div class="min-w-0">
+                  <div id="inline-import-name" class="font-title text-title-md text-dark-on-surface truncate">Assignment_Final.pdf</div>
+                  <div id="inline-import-meta" class="font-body text-body-sm text-accent-highlight tabular-nums">Importing 0% • 0.0 MB of 2.4 MB</div>
+                </div>
+              </div>
+              <div id="inline-import-actions" class="flex items-center gap-2 shrink-0">
+                <button type="button" data-origin-click="document.getElementById(&#39;inline-import-card&#39;).classList.add(&#39;hidden&#39;)" aria-label="Dismiss import" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section aria-label="Pinned conversions" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-4">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Pinned conversions</h2>
+            <div class="flex items-center gap-2">
+              <button type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Customize</span>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-3 items-stretch">
+            <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                  <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  <span class="material-symbols-outlined text-[18px] text-format-word" aria-hidden="true">description</span>
+                </div>
+                <button type="button" aria-label="Unpin PDF to Word" data-origin-click="event.stopPropagation(); togglePin(this)" class="opacity-60 group-hover:opacity-100 inline-flex items-center justify-center w-6 h-6 rounded text-accent-highlight hover:bg-dark-surface transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
+                </button>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">PDF → Word</span>
+            </div>
+            <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-word" aria-hidden="true">description</span>
+                  <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  <span class="material-symbols-outlined text-[18px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                </div>
+                <button type="button" aria-label="Unpin Word to PDF" data-origin-click="event.stopPropagation(); togglePin(this)" class="opacity-60 group-hover:opacity-100 inline-flex items-center justify-center w-6 h-6 rounded text-accent-highlight hover:bg-dark-surface transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
+                </button>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Word → PDF</span>
+            </div>
+            <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                  <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  <span class="material-symbols-outlined text-[18px] text-format-excel" aria-hidden="true">table_chart</span>
+                </div>
+                <button type="button" aria-label="Unpin PDF to Excel" data-origin-click="event.stopPropagation(); togglePin(this)" class="opacity-60 group-hover:opacity-100 inline-flex items-center justify-center w-6 h-6 rounded text-accent-highlight hover:bg-dark-surface transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
+                </button>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">PDF → Excel</span>
+            </div>
+            <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-image" aria-hidden="true">image</span>
+                  <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  <span class="material-symbols-outlined text-[18px] text-format-image" aria-hidden="true">photo_library</span>
+                </div>
+                <button type="button" aria-label="Unpin PNG to JPG" data-origin-click="event.stopPropagation(); togglePin(this)" class="opacity-60 group-hover:opacity-100 inline-flex items-center justify-center w-6 h-6 rounded text-accent-highlight hover:bg-dark-surface transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
+                </button>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">PNG → JPG</span>
+            </div>
+            <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-image" aria-hidden="true">collections</span>
+                  <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  <span class="material-symbols-outlined text-[18px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                </div>
+                <button type="button" aria-label="Unpin Images to PDF" data-origin-click="event.stopPropagation(); togglePin(this)" class="opacity-60 group-hover:opacity-100 inline-flex items-center justify-center w-6 h-6 rounded text-accent-highlight hover:bg-dark-surface transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
+                </button>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Images → PDF</span>
+            </div>
+            <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-image" aria-hidden="true">image</span>
+                  <span class="material-symbols-outlined text-[14px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  <span class="material-symbols-outlined text-[18px] text-accent-highlight" aria-hidden="true">auto_awesome_mosaic</span>
+                </div>
+                <button type="button" aria-label="Unpin JPG to WebP" data-origin-click="event.stopPropagation(); togglePin(this)" class="opacity-60 group-hover:opacity-100 inline-flex items-center justify-center w-6 h-6 rounded text-accent-highlight hover:bg-dark-surface transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
+                </button>
+              </div>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">JPG → WebP</span>
+            </div>
+            <button type="button" class="p-3.5 rounded-lg bg-dark-surface/60 border border-dashed border-dark-outline-variant hover:border-accent-violet/60 hover:bg-dark-surface-hover transition-colors duration-state-change flex items-center justify-center gap-2 text-dark-on-surface-variant hover:text-dark-on-surface">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Add Conversion</span>
+            </button>
+          </div>
+        </section>
+        <section aria-label="Pinned tools" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-4">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Pinned tools</h2>
+            <button type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">grid_view</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">All tools</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-4 gap-3 items-stretch">
+            <a href="#tool" class="group p-3 rounded-lg bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change flex items-center gap-3 text-left">
+              <span class="w-9 h-9 rounded bg-dark-primary-container/60 border border-accent-violet/25 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">call_merge</span>
+              </span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Merge PDF</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Combine files</div>
+              </div>
+            </a>
+            <a href="#tool" class="group p-3 rounded-lg bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change flex items-center gap-3 text-left">
+              <span class="w-9 h-9 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-format-pdf" aria-hidden="true">content_cut</span>
+              </span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Split PDF</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Extract ranges</div>
+              </div>
+            </a>
+            <a href="#tool" class="group p-3 rounded-lg bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change flex items-center gap-3 text-left">
+              <span class="w-9 h-9 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-info" aria-hidden="true">compress</span>
+              </span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Compress PDF</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Reduce size</div>
+              </div>
+            </a>
+            <a href="#tool" class="group p-3 rounded-lg bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change flex items-center gap-3 text-left">
+              <span class="w-9 h-9 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">edit_document</span>
+              </span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Edit PDF</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Annotate &amp; sign</div>
+              </div>
+            </a>
+            <a href="#tool" class="group p-3 rounded-lg bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change flex items-center gap-3 text-left">
+              <span class="w-9 h-9 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">document_scanner</span>
+              </span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">OCR</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Extract text</div>
+              </div>
+            </a>
+            <a href="#tool" class="group p-3 rounded-lg bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change flex items-center gap-3 text-left">
+              <span class="w-9 h-9 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-warning" aria-hidden="true">view_agenda</span>
+              </span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Organize Pages</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Reorder &amp; rotate</div>
+              </div>
+            </a>
+            <a href="#tool" class="group p-3 rounded-lg bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change flex items-center gap-3 text-left">
+              <span class="w-9 h-9 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-format-image" aria-hidden="true">photo_size_select_large</span>
+              </span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Resize Image</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Scale &amp; crop</div>
+              </div>
+            </a>
+            <a href="#tool" class="group p-3 rounded-lg bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change flex items-center gap-3 text-left">
+              <span class="w-9 h-9 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] text-accent-indigo" aria-hidden="true">layers</span>
+              </span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Batch Convert</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Multi-file queue</div>
+              </div>
+            </a>
+          </div>
+        </section>
+        <section aria-label="Recent files" class="flex flex-col gap-3">
+          <div class="recent-toolbar flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Recent files</h2>
+              <div class="flex items-center gap-1" role="tablist" aria-label="Filter recent files by type">
+                <button type="button" role="tab" aria-selected="true" data-origin-click="filterFiles(&#39;all&#39;, this)" class="filter-tab px-2.5 py-1 rounded text-label-sm font-label bg-dark-primary-container text-dark-on-primary-container border border-accent-violet/30 transition-colors duration-state-change">All</button>
+                <button type="button" role="tab" aria-selected="false" data-origin-click="filterFiles(&#39;pdf&#39;, this)" class="filter-tab px-2.5 py-1 rounded text-label-sm font-label text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">PDF</button>
+                <button type="button" role="tab" aria-selected="false" data-origin-click="filterFiles(&#39;doc&#39;, this)" class="filter-tab px-2.5 py-1 rounded text-label-sm font-label text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Documents</button>
+                <button type="button" role="tab" aria-selected="false" data-origin-click="filterFiles(&#39;image&#39;, this)" class="filter-tab px-2.5 py-1 rounded text-label-sm font-label text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Images</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-[16px] text-dark-on-surface-variant absolute left-2.5 pointer-events-none" aria-hidden="true">search</span>
+                <input id="recent-search" type="search" placeholder="Filter recent..." data-origin-input="searchRecentFiles(this.value)" class="w-48 h-8 pl-8 pr-2.5 rounded bg-dark-surface border border-dark-outline-variant text-body-sm text-dark-on-surface placeholder:text-dark-on-surface-variant focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+              </div>
+              <div class="flex items-center rounded bg-dark-surface border border-dark-outline-variant p-0.5" aria-label="View mode">
+                <button type="button" aria-label="List view" class="inline-flex items-center justify-center w-6 h-6 rounded-sm bg-dark-surface-elevated text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_list</span>
+                </button>
+                <button type="button" aria-label="Grid view" class="inline-flex items-center justify-center w-6 h-6 rounded-sm text-dark-on-surface-variant hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">grid_view</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full overflow-x-auto rounded-lg bg-dark-surface border border-dark-outline-variant">
+            <table class="recent-table w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-dark-outline-variant bg-dark-surface-elevated">
+                  <th scope="col" aria-sort="none" class="px-4 py-2.5 text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">File name</span>
+                  </th>
+                  <th scope="col" aria-sort="none" class="px-4 py-2.5 text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Format</span>
+                  </th>
+                  <th scope="col" aria-sort="none" class="px-4 py-2.5 text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Size</span>
+                  </th>
+                  <th scope="col" aria-sort="descending" class="px-4 py-2.5 text-dark-on-surface font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Last modified</span>
+                  </th>
+                  <th scope="col" aria-sort="none" class="px-4 py-2.5 text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Last action</span>
+                  </th>
+                  <th scope="col" class="w-12 px-4 py-2.5 text-right text-dark-on-surface-variant font-label">
+                    <span class="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="recent-files-body" class="divide-y divide-dark-outline-variant">
+                <tr data-type="pdf" class="recent-row hover:bg-dark-surface-hover transition-colors duration-state-change">
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[18px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Assignment.pdf</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface">
+                      <span class="w-1.5 h-1.5 rounded-full bg-format-pdf" aria-hidden="true"></span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">PDF</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">2.4 MB</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Today, 14:22</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Compressed (-42%)</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <button type="button" aria-label="More options for Assignment.pdf" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr data-type="doc" class="recent-row hover:bg-dark-surface-hover transition-colors duration-state-change">
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[18px] text-format-word" aria-hidden="true">description</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Report.docx</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface">
+                      <span class="w-1.5 h-1.5 rounded-full bg-format-word" aria-hidden="true"></span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">DOCX</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">1.1 MB</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Today, 11:05</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Converted from PDF</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <button type="button" aria-label="More options for Report.docx" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr data-type="doc" class="recent-row hover:bg-dark-surface-hover transition-colors duration-state-change">
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[18px] text-format-ppt" aria-hidden="true">slideshow</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Presentation.pptx</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface">
+                      <span class="w-1.5 h-1.5 rounded-full bg-format-ppt" aria-hidden="true"></span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">PPTX</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">8.7 MB</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Yesterday</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Exported to PDF</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <button type="button" aria-label="More options for Presentation.pptx" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr data-type="image" class="recent-row hover:bg-dark-surface-hover transition-colors duration-state-change">
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[18px] text-format-image" aria-hidden="true">image</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Architecture_Diagram.png</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface">
+                      <span class="w-1.5 h-1.5 rounded-full bg-format-image" aria-hidden="true"></span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">PNG</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">3.2 MB</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Dec 2, 18:40</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Converted to WebP</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <button type="button" aria-label="More options for Architecture_Diagram.png" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">more_horiz</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
