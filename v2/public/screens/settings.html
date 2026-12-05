@@ -1,0 +1,124 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-6 overflow-y-auto">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-0.5">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Settings &amp; Offline Engine</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
+              All conversions, OCR, and PDF edits execute locally on this workstation • Zero cloud dependencies
+            </p>
+          </div>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-dark-surface-elevated border border-dark-outline-variant text-success">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Local engines</span>
+          </span>
+        </section>
+        <section aria-label="Output and file handling" class="rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
+          <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">folder_copy</span>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Output &amp; File Handling</h2>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Default output folder</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <input type="text" value="C:\Users\Documents\Malafaty\Output" readonly class="flex-1 min-w-0 h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface-variant focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                <button type="button" class="shrink-0 h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant hover:bg-dark-surface-hover text-body-sm text-dark-on-surface">Browse</button>
+              </div>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Default naming template</span>
+              <input type="text" value="{filename}_converted" class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+            </label>
+          </div>
+          <div class="flex flex-col gap-3 pt-1">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Never overwrite original files</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Automatically append numeric suffixes when a destination file already exists</div>
+              </div>
+              <button type="button" role="switch" aria-checked="true" data-origin-click="toggleSwitch(this)" class="w-10 h-6 rounded-full bg-dark-primary p-0.5 flex items-center justify-end transition-colors duration-state-change">
+                <span class="w-5 h-5 rounded-full bg-dark-on-primary shadow"></span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Open output folder after batch completion</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Reveal converted files in File Explorer when all queued tasks finish</div>
+              </div>
+              <button type="button" role="switch" aria-checked="false" data-origin-click="toggleSwitch(this)" class="w-10 h-6 rounded-full bg-dark-surface border border-dark-outline-variant p-0.5 flex items-center justify-start transition-colors duration-state-change">
+                <span class="w-5 h-5 rounded-full bg-dark-on-surface-variant shadow"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+        <section aria-label="Local processing engine" class="rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
+          <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">memory</span>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Local Processing Engine</h2>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Concurrent CPU worker threads</span>
+              <select class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                <option selected>Auto (6 of 8 threads)</option>
+                <option>Balanced (4 threads)</option>
+                <option>Maximum Performance (8 threads)</option>
+                <option>Low Background Impact (2 threads)</option>
+              </select>
+            </label>
+            <div class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Local OCR language packs</span>
+              <div class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-between gap-2">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface truncate">Available languages depend on your Tesseract installation</span>
+                <button type="button" class="text-label-sm font-label text-accent-highlight hover:underline shrink-0">Manage</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-4 pt-1">
+            <div>
+              <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Hardware GPU acceleration</div>
+              <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Availability depends on the installed image engine</div>
+            </div>
+            <button type="button" role="switch" aria-checked="true" data-origin-click="toggleSwitch(this)" class="w-10 h-6 rounded-full bg-dark-primary p-0.5 flex items-center justify-end transition-colors duration-state-change">
+              <span class="w-5 h-5 rounded-full bg-dark-on-primary shadow"></span>
+            </button>
+          </div>
+        </section>
+        <section aria-label="Appearance and materials" class="rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
+          <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">palette</span>
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Appearance &amp; Surface Material</h2>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Theme mode</span>
+              <select class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                <option selected>Dark (Primary)</option>
+                <option>Light</option>
+                <option>Match system</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Window backdrop material</span>
+              <select class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                <option selected>Mica &amp; Frosted Glass (Recommended)</option>
+                <option>Opaque High-Contrast</option>
+              </select>
+            </label>
+          </div>
+        </section>
+        <section aria-label="Storage and reset" class="rounded-xl bg-dark-surface border border-dark-outline-variant p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Temporary conversion cache</div>
+            <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Manage temporary conversion files</div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-origin-click="this.querySelector(&#39;span&#39;).textContent=&#39;Cache Cleared (0 MB)&#39;" class="px-3.5 py-2 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Clear Cache</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-dark-surface-elevated border border-error/50 hover:bg-error/15 text-dark-on-surface">
+              <span class="material-symbols-outlined text-[17px] text-error" aria-hidden="true">restart_alt</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Reset to Defaults</span>
+            </button>
+          </div>
+        </section>
+      </main>

@@ -1,0 +1,70 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-6 overflow-y-auto">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px] text-success" aria-hidden="true">lock</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Protect &amp; Unlock PDF</h1>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
+                Legal_Agreement_2026.pdf • Encrypt with AES-256 or remove existing restrictions locally
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="px-3 py-1.5 rounded bg-dark-primary-container border border-accent-violet/45 text-dark-on-primary-container text-label-sm font-label">Protect PDF</button>
+            <button type="button" class="px-3 py-1.5 rounded bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface text-label-sm font-label">Unlock PDF</button>
+          </div>
+        </section>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section aria-label="Password and encryption" class="lg:col-span-6 rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">AES-256 Password Protection</h2>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Document open password</span>
+              <input type="password" value="••••••••••••" class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Confirm open password</span>
+              <input type="password" value="••••••••••••" class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Encryption standard</span>
+              <select class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                <option selected>256-bit AES (Acrobat X &amp; newer)</option>
+                <option>128-bit AES (Legacy compatibility)</option>
+              </select>
+            </label>
+          </section>
+          <section aria-label="Document permissions" class="lg:col-span-6 rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Permissions &amp; Restrictions</h2>
+            <div class="flex flex-col gap-3">
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Allow high-resolution printing</span>
+                <input type="checkbox" checked class="w-4 h-4 rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-highlight">
+              </label>
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Allow copying text and images</span>
+                <input type="checkbox" class="w-4 h-4 rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-highlight">
+              </label>
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Allow annotations and form filling</span>
+                <input type="checkbox" checked class="w-4 h-4 rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-highlight">
+              </label>
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Allow screen reader accessibility</span>
+                <input type="checkbox" checked class="w-4 h-4 rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-highlight">
+              </label>
+            </div>
+            <div class="pt-2 flex items-center justify-end gap-2">
+              <button type="button" data-origin-click="document.getElementById(&#39;protect-status&#39;).classList.remove(&#39;hidden&#39;)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-dark-primary hover:bg-accent-violet text-dark-on-primary">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">enhanced_encryption</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Encrypt &amp; Save PDF</span>
+              </button>
+            </div>
+            <div id="protect-status" class="hidden rounded-lg bg-dark-surface border border-dark-outline-variant p-3 flex items-center gap-2 text-success">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Encrypted locally with AES-256</span>
+            </div>
+          </section>
+        </div>
+      </main>

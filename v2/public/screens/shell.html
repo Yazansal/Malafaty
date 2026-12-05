@@ -1,0 +1,267 @@
+<div id="app-shell" class="flex flex-col bg-dark-background ambient-bg"><header class="sticky top-0 z-30 h-11 px-3 flex items-center justify-between gap-4 bg-dark-background/85 glass-chrome border-b border-dark-outline-variant">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex items-center gap-2.5 pl-1">
+          <img src="./art/malafaty-logo.png" alt="Malafaty logo" class="w-6 h-6 object-contain shrink-0">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface tracking-tight whitespace-nowrap">
+            Malafaty <span class="text-dark-on-surface-variant font-normal mx-1">|</span> <span dir="rtl" lang="ar" class="font-medium">ملفاتي</span>
+          </span>
+        </div>
+        <div class="h-4 w-px bg-dark-outline-variant mx-1" aria-hidden="true"></div>
+        <nav aria-label="History navigation" class="flex items-center gap-0.5">
+          <button type="button" aria-label="Back" disabled class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant opacity-40 cursor-not-allowed">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          </button>
+          <button type="button" aria-label="Forward" disabled class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant opacity-40 cursor-not-allowed">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </nav>
+      </div>
+      <div class="flex-1 max-w-md">
+        <button id="command-palette-trigger" type="button" data-origin-click="toggleCommandPalette(true)" class="w-full h-7 px-3 rounded bg-dark-surface-elevated/90 border border-dark-outline-variant hover:border-accent-violet/40 hover:bg-dark-surface-hover flex items-center justify-between gap-2 text-dark-on-surface-variant transition-colors duration-state-change">
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm truncate">Search tools, conversions, or recent files...</span>
+          </span>
+          <kbd data-design-text-token="mono-sm" class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-dark-on-surface-variant shrink-0">Ctrl + K</kbd>
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" aria-label="Conversion queue: 2 active tasks" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px] text-accent-highlight" aria-hidden="true">sync</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Queue</span>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-primary text-dark-on-primary tabular-nums">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">2</span>
+          </span>
+        </button>
+        <button type="button" aria-label="Settings" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+        </button>
+        <div class="h-4 w-px bg-dark-outline-variant mx-1" aria-hidden="true"></div>
+        <div class="flex items-center gap-0.5" aria-label="Window controls">
+          <button type="button" aria-label="Minimize" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
+          </button>
+          <button type="button" aria-label="Maximize" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">crop_square</span>
+          </button>
+          <button type="button" aria-label="Close" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-primary hover:bg-error transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+    </header><div class="workspace-shell flex flex-1 min-h-0"><div id="workspace" class="flex flex-1 min-w-0 min-h-0"></div><aside id="right-sidebar" aria-label="Tools navigation" class="w-[300px] shrink-0 bg-dark-surface-sidebar/90 glass-chrome border-l border-dark-outline-variant flex flex-col justify-between transition-all duration-surface-enter ease-surface-enter">
+        <div id="sidebar-expanded" class="flex-1 flex flex-col min-h-0">
+          <div class="px-4 pt-4 pb-3 flex items-center justify-between gap-2">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Tools</h2>
+            <button type="button" data-origin-click="setSidebarCollapsed(true)" aria-label="Collapse tools sidebar" title="Collapse sidebar" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+            </button>
+          </div>
+          <div class="px-3 pb-3">
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[16px] text-dark-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+              <input id="tool-search" type="search" placeholder="Find a tool..." data-origin-input="filterSidebarTools(this.value)" class="w-full h-8 pl-8 pr-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm text-dark-on-surface placeholder:text-dark-on-surface-variant focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+            </div>
+          </div>
+          <nav aria-label="Tool categories" class="flex-1 overflow-y-auto px-3 pb-4 flex flex-col gap-1.5">
+            <a href="#home" class="flex items-center gap-2.5 px-3 py-2 rounded bg-dark-primary-container/60 border border-accent-violet/35 text-dark-on-surface">
+              <span class="material-symbols-outlined text-[18px] text-accent-highlight" aria-hidden="true">home</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Home</span>
+            </a>
+            <div class="mt-2">
+              <button type="button" data-origin-click="toggleCategory(&#39;cat-pdf&#39;, this)" aria-expanded="true" class="w-full flex items-center justify-between px-3 py-2 rounded text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <span class="flex items-center gap-2.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                  <span data-design-text-token="title-md" class="font-title text-title-md">PDF tools</span>
+                </span>
+                <span class="material-symbols-outlined text-[16px] text-dark-on-surface-variant" aria-hidden="true">expand_less</span>
+              </button>
+              <ul id="cat-pdf" class="mt-1 pl-7 pr-1 flex flex-col gap-0.5">
+                <li>
+                  <a href="#pdf-viewer" class="tool-item flex items-center gap-2 px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px] text-format-pdf" aria-hidden="true">menu_book</span>
+                    <span>PDF Viewer</span>
+                  </a>
+                </li>
+                <li><a href="#merge-pdf" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Merge PDF</a></li>
+                <li><a href="#split-pdf" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Split PDF</a></li>
+                <li><a href="#compress-pdf" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Compress PDF</a></li>
+                <li><a href="#edit-pdf" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Edit PDF</a></li>
+                <li><a href="#organize-pages" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Organize Pages</a></li>
+                <li><a href="#ocr-pdf" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">OCR PDF</a></li>
+                <li><a href="#protect-pdf" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Protect &amp; Unlock</a></li>
+              </ul>
+            </div>
+            <div>
+              <button type="button" data-origin-click="toggleCategory(&#39;cat-docs&#39;, this)" aria-expanded="false" class="w-full flex items-center justify-between px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <span class="flex items-center gap-2.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-word" aria-hidden="true">description</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Documents</span>
+                </span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              </button>
+              <ul id="cat-docs" class="hidden mt-1 pl-7 pr-1 flex-col gap-0.5"><li><a class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:bg-dark-surface-hover" href="#convert">File Converter</a></li>
+                <li><a href="#pdf-to-word" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">PDF to Word</a></li>
+                <li><a class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:bg-dark-surface-hover" href="#pdf-to-excel">PDF to Excel</a></li><li><a href="#word-to-pdf" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">Word to PDF</a></li>
+                <li><a href="#markdown" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">Markdown &amp; HTML</a></li>
+              </ul>
+            </div>
+            <div>
+              <button type="button" data-origin-click="toggleCategory(&#39;cat-images&#39;, this)" aria-expanded="false" class="w-full flex items-center justify-between px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <span class="flex items-center gap-2.5">
+                  <span class="material-symbols-outlined text-[18px] text-format-image" aria-hidden="true">image</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Images</span>
+                </span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+              </button>
+              <ul id="cat-images" class="hidden mt-1 pl-7 pr-1 flex-col gap-0.5">
+                <li><a href="#img-convert" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">Image Conversion</a></li>
+                <li><a href="#img-resize" class="tool-item block px-2.5 py-1.5 rounded text-body-md text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">Resize &amp; Crop</a></li>
+              </ul>
+            </div>
+            <a href="#batch" class="flex items-center gap-2.5 px-3 py-2 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-accent-indigo" aria-hidden="true">layers</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Batch tools</span>
+            </a>
+          </nav>
+          <div class="p-3 border-t border-dark-outline-variant flex flex-col gap-1">
+            <div class="flex items-center justify-between px-2 py-1">
+              <button type="button" class="inline-flex items-center gap-2 text-body-sm text-dark-on-surface-variant hover:text-dark-on-surface">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">settings</span>
+                <span data-design-text-token="body-sm">Settings</span>
+              </button>
+              <button type="button" aria-label="About Malafaty" class="inline-flex items-center gap-1 text-body-sm text-dark-on-surface-variant hover:text-dark-on-surface">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">info</span>
+                <span data-design-text-token="body-sm">About</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 px-2 py-1.5 rounded bg-dark-surface/70 border border-dark-outline-variant text-success">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified_user</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline mode</span>
+            </div>
+          </div>
+        </div>
+        <div id="sidebar-collapsed" class="hidden flex-1 flex-col items-center justify-between py-3">
+          <div class="flex flex-col items-center gap-2">
+            <button type="button" data-origin-click="setSidebarCollapsed(false)" aria-label="Expand tools sidebar" title="Expand sidebar" class="w-10 h-10 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dock_to_left</span>
+            </button>
+            <div class="w-6 h-px bg-dark-outline-variant my-1"></div>
+            <a href="#home" title="Home" aria-label="Home" class="w-10 h-10 rounded flex items-center justify-center bg-dark-primary-container/60 border border-accent-violet/35 text-accent-highlight">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+            </a>
+            <button type="button" title="PDF Tools" aria-label="PDF Tools" class="w-10 h-10 rounded flex items-center justify-center text-format-pdf hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">picture_as_pdf</span>
+            </button>
+            <button type="button" title="Documents" aria-label="Documents" class="w-10 h-10 rounded flex items-center justify-center text-format-word hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+            </button>
+            <button type="button" title="Images" aria-label="Images" class="w-10 h-10 rounded flex items-center justify-center text-format-image hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">image</span>
+            </button>
+            <button type="button" title="Batch Tools" aria-label="Batch Tools" class="w-10 h-10 rounded flex items-center justify-center text-accent-indigo hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+            </button>
+          </div>
+          <div class="flex flex-col items-center gap-2">
+            <button type="button" title="Settings" aria-label="Settings" class="w-10 h-10 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            </button>
+            <span title="Offline mode" aria-label="Offline mode" class="w-10 h-10 rounded flex items-center justify-center text-success">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified_user</span>
+            </span>
+          </div>
+        </div>
+      </aside></div></div><div id="command-palette" role="dialog" aria-modal="true" aria-label="Command palette" class="hidden fixed inset-0 z-50 bg-dark-background/70 backdrop-blur-sm flex items-start justify-center pt-20 px-4" data-origin-click="if(event.target===this) toggleCommandPalette(false)">
+    <div class="w-full max-w-xl rounded-xl bg-dark-surface-elevated/95 glass-chrome border border-dark-outline-variant shadow-2xl overflow-hidden">
+      <div class="flex items-center gap-3 px-4 py-3.5 border-b border-dark-outline-variant">
+        <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">search</span>
+        <input id="palette-input" type="text"  data-origin-input="filterPalette(this.value)" placeholder="Type a tool, conversion (e.g. PDF to Word), or file..." class="flex-1 bg-transparent border-none text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:ring-0 focus-visible:outline-none p-0">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-dark-surface border border-dark-outline-variant text-success shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Local</span>
+        </span>
+        <button type="button" data-origin-click="toggleCommandPalette(false)" class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface shrink-0">ESC</button>
+      </div>
+      <div id="palette-results" class="p-2.5 flex flex-col gap-3">
+        <div class="flex flex-col gap-1">
+          <div data-design-text-token="label-sm" class="px-2.5 py-1 text-label-sm font-label text-dark-on-surface-variant">Quick Actions</div>
+          <button type="button" class="palette-item w-full flex items-center justify-between px-3 py-2 rounded-lg bg-dark-primary-container/75 border border-accent-violet/40 text-left">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded bg-dark-surface/90 border border-accent-violet/30 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[17px] text-accent-highlight" aria-hidden="true">call_merge</span>
+              </span>
+              <span class="min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface block truncate">Merge PDF</span>
+              </span>
+            </span>
+            <span class="flex items-center gap-2 shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-primary-container">PDF Tools</span>
+              <kbd data-design-text-token="mono-sm" class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-dark-on-surface">↵</kbd>
+            </span>
+          </button>
+          <button type="button" class="palette-item w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-dark-surface-hover text-left transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[17px] text-format-word" aria-hidden="true">description</span>
+              </span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface truncate">PDF → Word (DOCX)</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant shrink-0">Universal Conversion</span>
+          </button>
+          <button type="button" class="palette-item w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-dark-surface-hover text-left transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[17px] text-success" aria-hidden="true">document_scanner</span>
+              </span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface truncate">OCR PDF (Arabic + English)</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant shrink-0">Extract Text</span>
+          </button>
+          <button type="button" class="palette-item w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-dark-surface-hover text-left transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[17px] text-format-pdf" aria-hidden="true">edit_document</span>
+              </span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface truncate">Open Advanced PDF Editor</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant shrink-0">Annotate &amp; Sign</span>
+          </button>
+        </div>
+        <div class="flex flex-col gap-1 border-t border-dark-outline-variant pt-2">
+          <div data-design-text-token="label-sm" class="px-2.5 py-1 text-label-sm font-label text-dark-on-surface-variant">Recent Local Files</div>
+          <button type="button" class="palette-item w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-dark-surface-hover text-left transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[18px] text-format-pdf shrink-0" aria-hidden="true">picture_as_pdf</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface truncate">Assignment.pdf</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums shrink-0">2.4 MB • Today, 14:22</span>
+          </button>
+          <button type="button" class="palette-item w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-dark-surface-hover text-left transition-colors duration-state-change">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[18px] text-format-pdf shrink-0" aria-hidden="true">picture_as_pdf</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface truncate">Contract_Addendum_2026.pdf</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums shrink-0">1.1 MB • Local Draft</span>
+          </button>
+        </div>
+      </div>
+      <div class="px-4 py-2.5 bg-dark-surface/90 border-t border-dark-outline-variant flex items-center justify-between text-body-sm text-dark-on-surface-variant">
+        <div class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant">↑↓</kbd>
+            <span>Navigate</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant">↵</kbd>
+            <span>Run tool</span>
+          </span>
+        </div>
+        <span class="inline-flex items-center gap-1.5">
+          <kbd class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant">Ctrl + K</kbd>
+          <span>Toggle palette</span>
+        </span>
+      </div>
+    </div>
+  </div>
+  

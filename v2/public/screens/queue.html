@@ -1,0 +1,275 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-6 overflow-y-auto">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-0.5">
+            <div class="flex items-center gap-3">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Conversion Queue &amp; History</h1>
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-dark-surface-elevated border border-dark-outline-variant text-success">
+                <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline • Local Processing</span>
+              </span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">
+              2 active local jobs • 1 paused • 5 completed today
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="pause-all-btn" type="button" data-origin-click="togglePauseAll(this)" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-highlight transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-accent-highlight" aria-hidden="true">pause_circle</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Pause All</span>
+            </button>
+            <button type="button" data-origin-click="clearCompleted()" class="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded bg-dark-surface border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-highlight transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">cleaning_services</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Clear Completed</span>
+            </button>
+          </div>
+        </section>
+        <section aria-label="Active conversion queue" class="flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Active queue</h2>
+              <span class="px-2 py-0.5 rounded-full bg-dark-primary-container border border-accent-violet/30 text-dark-on-primary-container font-label text-label-sm tabular-nums">3 jobs</span>
+            </div>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">
+              Local CPU threads: 6 / 8 active
+            </span>
+          </div>
+          <div class="flex flex-col gap-2.5">
+            <div id="job-1" class="queue-job relative overflow-hidden rounded-xl bg-dark-surface-elevated/90 border border-accent-violet/45 p-4">
+              <div id="job-1-wash" class="progress-wash absolute inset-y-0 left-0 pointer-events-none" style="width: 64%;" aria-hidden="true"></div>
+              <div class="relative z-10 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-10 h-10 rounded-lg bg-format-pdf flex flex-col items-center justify-center text-dark-background shrink-0">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+                    <span class="font-mono text-[9px] font-bold leading-none">PDF</span>
+                  </div>
+                  <div class="min-w-0 flex flex-col gap-0.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Q4_Financial_Summary.pdf</span>
+                      <span class="px-2 py-0.5 rounded-sm bg-dark-surface/90 border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface shrink-0">PDF → DOCX</span>
+                    </div>
+                    <div id="job-1-status" data-design-text-token="body-sm" class="font-body text-body-sm text-accent-highlight tabular-nums">
+                      Converting locally • 64% • 14 pages • 2.4 MB • 1.8s remaining
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-origin-click="toggleJobPause(&#39;job-1&#39;, this)" aria-label="Pause Q4_Financial_Summary.pdf" class="w-8 h-8 rounded bg-dark-surface/80 border border-dark-outline-variant hover:bg-dark-surface-hover flex items-center justify-center text-dark-on-surface transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pause</span>
+                  </button>
+                  <button type="button" data-origin-click="cancelJob(&#39;job-1&#39;)" aria-label="Cancel Q4_Financial_Summary.pdf" class="w-8 h-8 rounded bg-dark-surface/80 border border-dark-outline-variant hover:bg-dark-surface-hover flex items-center justify-center text-dark-on-surface-variant hover:text-error transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="job-3" class="queue-job relative overflow-hidden rounded-xl bg-dark-surface-elevated/70 border border-dark-outline-variant p-4">
+              <div id="job-3-wash" class="progress-wash-paused absolute inset-y-0 left-0 pointer-events-none" style="width: 45%;" aria-hidden="true"></div>
+              <div class="relative z-10 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-10 h-10 rounded-lg bg-format-pdf flex flex-col items-center justify-center text-dark-background shrink-0">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">document_scanner</span>
+                    <span class="font-mono text-[9px] font-bold leading-none">OCR</span>
+                  </div>
+                  <div class="min-w-0 flex flex-col gap-0.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Scanned_Archive_2025.pdf</span>
+                      <span class="px-2 py-0.5 rounded-sm bg-dark-surface/90 border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface-variant shrink-0">OCR (AR + EN)</span>
+                    </div>
+                    <div id="job-3-status" data-design-text-token="body-sm" class="font-body text-body-sm text-warning tabular-nums">
+                      Paused at 45% • 38 pages • 18.4 MB
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" data-origin-click="toggleJobPause(&#39;job-3&#39;, this)" aria-label="Resume Scanned_Archive_2025.pdf" class="w-8 h-8 rounded bg-dark-primary text-dark-on-primary hover:bg-accent-violet flex items-center justify-center transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <button type="button" data-origin-click="cancelJob(&#39;job-3&#39;)" aria-label="Cancel Scanned_Archive_2025.pdf" class="w-8 h-8 rounded bg-dark-surface/80 border border-dark-outline-variant hover:bg-dark-surface-hover flex items-center justify-center text-dark-on-surface-variant hover:text-error transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section aria-label="Conversion history" class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">History</h2>
+              <div class="flex items-center gap-1" role="tablist" aria-label="Filter conversion history">
+                <button type="button" role="tab" aria-selected="true" data-origin-click="filterHistory(&#39;all&#39;, this)" class="hist-tab px-2.5 py-1 rounded text-label-sm font-label bg-dark-primary-container text-dark-on-primary-container border border-accent-violet/30 transition-colors duration-state-change">All</button>
+                <button type="button" role="tab" aria-selected="false" data-origin-click="filterHistory(&#39;completed&#39;, this)" class="hist-tab px-2.5 py-1 rounded text-label-sm font-label text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Completed</button>
+                <button type="button" role="tab" aria-selected="false" data-origin-click="filterHistory(&#39;failed&#39;, this)" class="hist-tab px-2.5 py-1 rounded text-label-sm font-label text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">Failed</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-[16px] text-dark-on-surface-variant absolute left-2.5 pointer-events-none" aria-hidden="true">search</span>
+                <input id="history-search" type="search" placeholder="Filter history..." data-origin-input="searchHistory(this.value)" class="w-48 h-8 pl-8 pr-2.5 rounded bg-dark-surface border border-dark-outline-variant text-body-sm text-dark-on-surface placeholder:text-dark-on-surface-variant focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+              </div>
+              <button type="button" class="inline-flex items-center gap-1.5 h-8 px-3 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px] text-accent-highlight" aria-hidden="true">folder_open</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Open Output Folder</span>
+              </button>
+            </div>
+          </div>
+          <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="w-full overflow-x-auto rounded-lg bg-dark-surface border border-dark-outline-variant">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-dark-outline-variant bg-dark-surface-elevated">
+                  <th scope="col" class="px-4 py-2.5 text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">File name</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Conversion</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Output size</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Status</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-dark-on-surface font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Timestamp</span>
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 text-right text-dark-on-surface-variant font-label">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="history-body" class="divide-y divide-dark-outline-variant">
+                <tr data-status="completed" class="history-row hover:bg-dark-surface-hover transition-colors duration-state-change">
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[18px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Assignment.pdf</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface">PDF → Compress</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">1.4 MB (-42%)</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-success">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Completed</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Today, 14:22</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" aria-label="Open file location for Assignment.pdf" title="Open file location" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">folder_open</span>
+                      </button>
+                      <button type="button" aria-label="Re-run Assignment.pdf" title="Re-run conversion" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-accent-highlight hover:bg-dark-surface-elevated">
+                        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">replay</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="completed" class="history-row hover:bg-dark-surface-hover transition-colors duration-state-change">
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[18px] text-format-word" aria-hidden="true">description</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Report_Final.docx</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface">DOCX → PDF</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">1.1 MB</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-success">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Completed</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Today, 13:48</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" aria-label="Open file location for Report_Final.docx" title="Open file location" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">folder_open</span>
+                      </button>
+                      <button type="button" aria-label="Re-run Report_Final.docx" title="Re-run conversion" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-accent-highlight hover:bg-dark-surface-elevated">
+                        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">replay</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="completed" class="history-row hover:bg-dark-surface-hover transition-colors duration-state-change">
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[18px] text-format-image" aria-hidden="true">image</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Architecture_Diagram.png</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface">PNG → WebP</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">640 KB (-80%)</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-success">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Completed</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Today, 11:15</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" aria-label="Open file location for Architecture_Diagram.png" title="Open file location" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">folder_open</span>
+                      </button>
+                      <button type="button" aria-label="Re-run Architecture_Diagram.png" title="Re-run conversion" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-accent-highlight hover:bg-dark-surface-elevated">
+                        <span class="material-symbols-outlined text-[17px]" aria-hidden="true">replay</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="failed" class="history-row hover:bg-dark-surface-hover transition-colors duration-state-change">
+                  <td class="px-4 py-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="material-symbols-outlined text-[18px] text-error" aria-hidden="true">broken_image</span>
+                      <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Legacy_Scan_04.tiff</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface">TIFF → PDF</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">—</span>
+                  </td>
+                  <td class="px-4 py-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface whitespace-nowrap">
+                      <span class="w-1.5 h-1.5 rounded-full bg-error shrink-0" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">Corrupt Header</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-dark-on-surface-variant tabular-nums">
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Today, 10:04</span>
+                  </td>
+                  <td class="px-4 py-2.5 text-right">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" aria-label="Retry Legacy_Scan_04.tiff" title="Retry conversion" class="inline-flex items-center gap-1 px-2 py-1 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface text-label-sm font-label">
+                        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">refresh</span>
+                        <span>Retry</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
