@@ -1,0 +1,462 @@
+use super::*;
+use std::{ffi::{OsStr, OsString}, process::{Command, Stdio}, time::Duration};
+
+fn args(list: &[&str]) -> Vec<OsString> { list.iter().map(OsString::from).collect() }
+fn path_arg(path: &Path) -> OsString { path.as_os_str().to_owned() }
+static ENGINE_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+pub fn set_resource_dir(dir: PathBuf) {
+    let _ = ENGINE_DIR.set(clean_windows_path(&dir).join("engines"));
+}
+
+fn engine_root() -> Option<&'static Path> {
+    ENGINE_DIR.get().map(PathBuf::as_path)
+}
+
+fn python() -> &'static str { if cfg!(windows) { "python" } else { "python3" } }
+
+fn program(name: &str) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let bundled = engine_root().and_then(|root| match name {
+            "python" => Some(root.join("python").join("python.exe")),
+            "tesseract" => Some(root.join("tesseract").join("tesseract.exe")),
+            _ => None,
+        });
+        if let Some(path) = bundled.filter(|file| file.is_file()) { return path; }
+        if name == "soffice" || name == "tesseract" {
+            let relative = if name == "soffice" { "LibreOffice\\program\\soffice.exe" } else { "Tesseract-OCR\\tesseract.exe" };
+            for prefix in ["ProgramFiles", "ProgramFiles(x86)"] {
+                if let Some(root) = std::env::var_os(prefix) {
+                    let path = PathBuf::from(root).join(relative);
+                    if path.is_file() { return path; }
+                }
+            }
+        }
+        if name == "python" {
+            if let Some(root) = std::env::var_os("LOCALAPPDATA") {
+                let path = PathBuf::from(root).join("Python").join("bin").join("python.exe");
+                if path.is_file() { return path; }
+            }
+        }
+    }
+    PathBuf::from(name)
+}
+
+fn command(name: &str) -> Command {
+    let mut cmd = Command::new(program(name));
+    if name == python() {
+        cmd.env_remove("PYTHONHOME").env_remove("PYTHONPATH")
+            .env("PYTHONNOUSERSITE", "1").env("PYTHONDONTWRITEBYTECODE", "1")
+            .env("PYTHONIOENCODING", "utf-8");
+        if let Some(libs) = engine_root().map(|root| root.join("site-packages")).filter(|path| path.is_dir()) {
+            cmd.env("PYTHONPATH", libs);
+        }
+    }
+    if name == "tesseract" {
+        if let Some(data) = engine_root().map(|root| root.join("tesseract").join("tessdata")).filter(|path| path.is_dir()) {
+            cmd.env("TESSDATA_PREFIX", data);
+        }
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    cmd
+}
+
+fn capture(name: &str, arguments: &[OsString], cancel: &AtomicBool) -> Result<Vec<u8>, String> {
+    if cancel.load(Ordering::Acquire) { return Err("Cancelled".into()); }
+    let result = tempfile::tempfile().map_err(err)?;
+    let errors = tempfile::tempfile().map_err(err)?;
+    let mut process = command(name)
+        .args(arguments)
+        .stdin(Stdio::null())
+        .stdout(result.try_clone().map_err(err)?)
+        .stderr(errors.try_clone().map_err(err)?)
+        .spawn().map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                match name {
+                    "python" | "python3" | "tesseract" => "A bundled PDF or OCR engine is missing. Reinstall this version of Malafaty.".into(),
+                    "soffice" => "This Office conversion needs LibreOffice. Install LibreOffice and retry.".into(),
+                    _ => format!("{name} is required for this conversion. Install it locally and retry.")
+                }
+            }
+            else { format!("{name}: {e}") }
+        })?;
+    let status = loop {
+        if cancel.load(Ordering::Acquire) {
+            let _ = process.kill(); let _ = process.wait();
+            return Err("Cancelled".into());
+        }
+        if let Some(status) = process.try_wait().map_err(err)? { break status; }
+        std::thread::sleep(Duration::from_millis(35));
+    };
+    use std::io::{Read, Seek, SeekFrom};
+    let mut data = Vec::new();
+    if !status.success() {
+        let mut errors = errors;
+        errors.seek(SeekFrom::Start(0)).map_err(err)?;
+        errors.take(1200).read_to_end(&mut data).map_err(err)?;
+        let details = String::from_utf8_lossy(&data);
+        let details = details.trim();
+        if name == python() && details.contains("No module named") {
+            return Err("The PDF engine is incomplete. Reinstall Malafaty to restore its bundled libraries.".into());
+        }
+        return Err(if details.is_empty() { format!("{name} exited with {status}.") } else { details.to_owned() });
+    }
+    let mut result = result;
+    result.seek(SeekFrom::Start(0)).map_err(err)?;
+    result.read_to_end(&mut data).map_err(err)?;
+    Ok(data)
+}
+
+fn once(name: &str, args: &[OsString]) -> Result<Vec<u8>, String> { capture(name, args, &AtomicBool::new(false)) }
+
+const PDF_ENGINE: &str = include_str!("../engine/pdf_tools.py");
+
+fn pdf_task(request: serde_json::Value, cancel: &AtomicBool) -> Result<Vec<u8>, String> {
+    let dir = tempfile::tempdir().map_err(err)?;
+    let script = dir.path().join("pdf_tools.py");
+    let config = dir.path().join("request.json");
+    fs::write(&script, PDF_ENGINE).map_err(err)?;
+    serde_json::to_writer(fs::File::create(&config).map_err(err)?, &request).map_err(err)?;
+    capture(python(), &[path_arg(&script), path_arg(&config)], cancel)
+}
+
+pub fn detect() -> Vec<String> {
+    let mut engines = Vec::new();
+    if once(python(), &args(&["-c", "import pypdf, pypdfium2"])).is_ok() { engines.push("PDF tools and PDFium viewer".into()); }
+    let checks = [
+        ("soffice","--version","LibreOffice"),("pandoc","--version","Pandoc"),
+        ("magick","-version","ImageMagick"),("tesseract","--version","Tesseract OCR"),
+    ];
+    engines.extend(checks.iter().filter(|(name, arg, _)| once(name,&args(&[arg])).is_ok()).map(|(_,_,label)| (*label).to_string()));
+    engines
+}
+
+fn pdf(path: &Path) -> Result<(), String> {
+    if extension(path) != "pdf" { return Err("Choose a PDF file.".into()); }
+    Ok(())
+}
+
+pub fn pdf_pages(path: &Path) -> Result<u32, String> {
+    pdf(path)?;
+    let value = pdf_task(serde_json::json!({"operation":"count","input":path}), &AtomicBool::new(false))?;
+    let count: u32 = String::from_utf8_lossy(&value).trim().parse().map_err(err)?;
+    if !(1..=10000).contains(&count) { return Err("This PDF contains an unsupported number of pages.".into()); }
+    Ok(count)
+}
+
+fn render_pdf(input:&Path, output:&Path, page:u32, rotation:u32, limit:u32, cancel:&AtomicBool) -> Result<(),String> {
+    pdf(input)?;
+    if !(1..=10000).contains(&page) || ![0,90,180,270].contains(&rotation) { return Err("Invalid page or rotation.".into()); }
+    pdf_task(serde_json::json!({"operation":"render","input":input,"output":output,"page":page,"rotation":rotation,"limit":limit}),cancel).map(drop)
+}
+
+pub fn pdf_page_image(path: &Path, page: u32, rotation: u32) -> Result<String, String> {
+    let dir = tempfile::tempdir().map_err(err)?;
+    let output = dir.path().join("page.png");
+    render_pdf(path,&output,page,rotation,1500,&AtomicBool::new(false))?;
+    Ok(format!("data:image/png;base64,{}", STANDARD.encode(fs::read(output).map_err(err)?)))
+}
+
+fn extract_pdf_text(path:&Path, output:&Path, cancel:&AtomicBool) -> Result<(),String> {
+    pdf(path)?;
+    pdf_task(serde_json::json!({"operation":"text","input":path,"output":output}),cancel).map(drop)
+}
+
+pub fn find_pdf_text(path: &Path, query: &str) -> Result<Option<usize>, String> {
+    let directory = tempfile::tempdir().map_err(err)?;
+    let output = directory.path().join("text.txt");
+    extract_pdf_text(path,&output,&AtomicBool::new(false))?;
+    let text = fs::read_to_string(output).map_err(err)?;
+    Ok(text.split('\x0c').position(|text|text.to_lowercase().contains(&query.to_lowercase())).map(|index|index+1))
+}
+
+fn office(in_path: &Path, out_dir: &Path, target: &str, cancel: &AtomicBool) -> Result<PathBuf, String> {
+    let profile = tempfile::tempdir().map_err(err)?;
+    let profile = tauri::Url::from_directory_path(profile.path()).map_err(|_| "Cannot configure the office engine.")?;
+    let args = [OsString::from(format!("-env:UserInstallation={profile}")),"--headless".into(),"--convert-to".into(),target.into(),
+        "--outdir".into(),path_arg(out_dir),path_arg(in_path)];
+    capture("soffice",&args,cancel)?;
+    let output = out_dir.join(in_path.file_name().ok_or("Unknown input file name.")?).with_extension(target);
+    if !output.is_file() { return Err("LibreOffice could not convert this file to the selected format.".into()); }
+    Ok(output)
+}
+
+fn built_in_image(input: &Path, output: &Path, task: &Task) -> Result<(), String> {
+    let mut bitmap = image::ImageReader::open(input).map_err(err)?
+        .with_guessed_format().map_err(err)?.decode().map_err(err)?;
+    let width = task.width.filter(|w| (1..=16000).contains(w)).or_else(|| {
+        let percent = task.preset.as_deref()?.strip_suffix('%')?.parse::<u32>().ok()?;
+        if !(1..=100).contains(&percent) {
+            return None;
+        }
+        Some((u64::from(bitmap.width()) * u64::from(percent) / 100).max(1) as u32)
+    });
+    if let Some(width) = width {
+        let height = (u64::from(bitmap.height()) * u64::from(width) / u64::from(bitmap.width())).max(1);
+        if u64::from(width) * height > 80_000_000 || height > 32000 {
+            return Err("The resized image would be too large.".into());
+        }
+        bitmap = bitmap.resize_exact(width, height as u32, image::imageops::FilterType::Lanczos3);
+    }
+    if extension(output) == "jpg" {
+        let mut rgb = bitmap.to_rgb8();
+        if let Some(alpha) = bitmap.as_rgba8() {
+            for (dst, src) in rgb.pixels_mut().zip(alpha.pixels()) {
+                let opacity = u32::from(src[3]);
+                for channel in 0..3 {
+                    dst[channel] = ((u32::from(src[channel]) * opacity + 255 * (255 - opacity) + 127) / 255) as u8;
+                }
+            }
+        }
+        let file = fs::File::create(output).map_err(err)?;
+        let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(file, task.quality.unwrap_or(85).clamp(1, 100));
+        return encoder.encode_image(&rgb).map_err(err);
+    }
+    bitmap.save(output).map_err(err)
+}
+
+pub fn self_test() -> Result<(), String> {
+    let directory = tempfile::tempdir().map_err(err)?;
+    let input = directory.path().join("test.png");
+    let processed = directory.path().join("test.jpg");
+    image::RgbImage::from_pixel(4, 4, image::Rgb([60u8, 100u8, 140u8]))
+        .save(&input).map_err(err)?;
+    let task = serde_json::from_value(serde_json::json!({
+        "id": "smoke", "operation": "convert", "files": [&input], "target": "jpg", "width": 2
+    })).map_err(err)?;
+    built_in_image(&input, &processed, &task)?;
+    let bitmap = image::open(&processed).map_err(err)?;
+    if bitmap.width() != 2 || bitmap.height() != 2 {
+        return Err("Converted dimensions did not match.".into());
+    }
+    let one = save_output(&processed, directory.path(), "copy", "jpg")?;
+    let two = save_output(&processed, directory.path(), "copy", "jpg")?;
+    if one == two || !input.is_file() || !one.is_file() || !two.is_file() {
+        return Err("Output creation did not preserve existing files.".into());
+    }
+    let cancel = AtomicBool::new(false);
+    pdf_task(serde_json::json!({"operation":"self-test","directory":directory.path()}),&cancel)?;
+    let recognized = recognize(&directory.path().join("page.png"),"eng",&cancel)?;
+    if !recognized.to_lowercase().contains("ocr test 12345") {
+        return Err(format!("OCR self-test returned unexpected text: {recognized}"));
+    }
+    Ok(())
+}
+
+fn simple_convert(task:&Task, input:&Path, dir:&Path, index:usize, cancel:&AtomicBool) -> Result<PathBuf,String> {
+    let target = task.target.as_deref().ok_or("Select an output format.")?;
+    let ext = extension(input);
+    let allowed = ["pdf","docx","odt","xlsx","ods","csv","pptx","odp","jpg","png","webp","md","html","txt"];
+    if !allowed.contains(&target) || ((ext == target || (ext=="jpeg" && target=="jpg")) && task.operation=="convert") {
+        return Err("Choose a different supported output format.".into());
+    }
+    let out = dir.join(format!("output_{index}.{target}"));
+    if ["png","jpg","jpeg","webp","gif","bmp","tif","tiff"].contains(&ext.as_str())
+        && ["jpg","png","webp"].contains(&target)
+    {
+        built_in_image(input, &out, task)?;
+        return Ok(out);
+    }
+    if IMAGES.contains(&ext.as_str()) && ["jpg","png","webp"].contains(&target) {
+        let mut command = vec![path_arg(input)];
+        if let Some(width) = task.width.filter(|w|(1..=16000).contains(w)) {
+            command.extend(["-resize".into(), format!("{width}x").into()]);
+        } else if let Some(percent) = task.preset.as_deref().and_then(|s|s.strip_suffix('%')).and_then(|n|n.parse::<u32>().ok()).filter(|n|(1..=100).contains(n)) {
+            command.extend(["-resize".into(), format!("{percent}%").into()]);
+        }
+        command.extend(["-quality".into(), task.quality.unwrap_or(85).min(100).to_string().into(), path_arg(&out)]);
+        capture("magick", &command, cancel)?;
+        return Ok(out);
+    }
+    if ext == "pdf" && target == "txt" {
+        extract_pdf_text(input,&out,cancel)?;
+        return Ok(out);
+    }
+    if ext == "pdf" && ["jpg","png"].contains(&target) {
+        render_pdf(input,&out,1,0,2200,cancel)?;
+        return Ok(out);
+    }
+    if IMAGES.contains(&ext.as_str()) && target == "pdf" {
+        pdf_task(serde_json::json!({"operation":"image-pdf","input":input,"output":out}),cancel)?;
+        return Ok(out);
+    }
+
+    if ext == "pdf" && ["docx","xlsx"].contains(&target) {
+        let script = dir.join(if target=="docx" {"pdf_word.py"} else {"pdf_tables.py"});
+        let code = if target=="docx" {include_str!("../engine/pdf_word.py")} else {include_str!("../engine/pdf_tables.py")};
+        fs::write(&script, code).map_err(err)?;
+        let arguments = if target=="docx" {
+            let mut parameters = vec!["-c".into(), "import sys; sys.path.insert(0,sys.argv[1]); from pdf_word import convert_pdf_word; convert_pdf_word(sys.argv[2],sys.argv[3],int(sys.argv[4]),sys.argv[5]=='true')".into(),path_arg(dir),path_arg(input),path_arg(&out)];
+            parameters.extend(["144".into(), (task.quality.unwrap_or(85)==95).to_string().into()]);
+            parameters
+        } else {vec![path_arg(&script),path_arg(input),path_arg(&out)]};
+        capture(python(),&arguments,cancel)?;
+        return Ok(out);
+    }
+    if ext == "pdf" {
+        return Err("This PDF-to-format conversion is unavailable. Choose Word, Excel, text or an image.".into());
+    }
+    if ["md","markdown","html","htm","txt","docx"].contains(&ext.as_str()) && ["md","html","txt"].contains(&target) {
+        let from = match ext.as_str(){ "md"|"markdown"|"txt"=>"markdown","htm"|"html"=>"html",_=>"docx" };
+        let to = match target { "md"=>"gfm", "txt"=>"plain", _=>"html" };
+        capture("pandoc", &["--from".into(),from.into(),"--to".into(),to.into(), "--standalone".into(),path_arg(input), "-o".into(),path_arg(&out)], cancel)?;
+        return Ok(out);
+    }
+    if IMAGES.contains(&ext.as_str()) { return Err("Choose PNG, JPEG, WebP or PDF output for images.".into()); }
+    if ["pdf","docx","odt","xlsx","ods","csv","pptx","odp","html","txt"].contains(&target) {
+        let profile = tempfile::tempdir_in(dir).map_err(err)?;
+        return office(input,profile.path(),target,cancel).and_then(|file| {
+            fs::rename(file,&out).map_err(err)?;
+            Ok(out)
+        });
+    }
+    Err("No local engine supports this input/output combination.".into())
+}
+
+fn valid_range(text:&str) -> bool {
+    !text.is_empty() && text.split(',').all(|part| {
+        let chunk:Vec<_> = part.trim().split('-').collect();
+        (1..=2).contains(&chunk.len()) && chunk.iter().all(|n| n.trim().parse::<u32>().map(|v|v>0).unwrap_or(false))
+    })
+}
+fn page_command(items: &[(&Path,String)], output: &Path, cancel: &AtomicBool) -> Result<(), String> {
+    pdf_task(serde_json::json!({"operation":"merge","inputs":items,"output":output}),cancel).map(drop)
+}
+
+fn apply_pages(input:&Path,output:&Path,pages:&[u32],rotations:&[u32],overlays:HashMap<u32,String>,cancel:&AtomicBool) -> Result<(),String> {
+    pdf(input)?;
+    if pages.is_empty() || pages.len()!=rotations.len() || rotations.iter().any(|r| ![0,90,180,270].contains(r)) {
+        return Err("Choose at least one page and valid rotations.".into());
+    }
+    pdf_task(serde_json::json!({"operation":"organize","input":input,"output":output,
+        "pages":pages,"rotations":rotations,"overlays":overlays}),cancel).map(drop)
+}
+
+pub fn save_annotated(input:&Path,output:&Path,pages:&[u32],rotations:&[u32],overlays:Vec<Overlay>) -> Result<(),String> {
+    if !output.is_absolute() || extension(output)!="pdf" || output.exists() {return Err("Choose a new PDF filename to protect your existing files.".into());}
+    let dir = tempfile::tempdir().map_err(err)?;
+    let ready = dir.path().join("edited.pdf");
+    apply_pages(input,&ready,pages,rotations,overlays.into_iter().map(|o|(o.page,o.data)).collect(),&AtomicBool::new(false))?;
+    let folder = output.parent().ok_or("Select an output folder.")?;
+    let name = output.file_name().and_then(OsStr::to_str).ok_or("Invalid output name.")?;
+    save_output(&ready,folder,name,"pdf").map(drop)
+}
+
+fn protect(task:&Task,input:&Path,output:&Path,cancel:&AtomicBool) -> Result<(),String> {
+    let mut random = [0u8; 24];
+    getrandom::fill(&mut random).map_err(err)?;
+    pdf_task(serde_json::json!({"operation":"protect","mode":task.operation,"input":input,"output":output,
+        "password":task.password,"owner":STANDARD.encode(random),
+        "bits":task.encryption,"permissions":task.permissions}),cancel).map(drop)
+}
+
+fn compress(input:&Path,output:&Path,preset:&str,cancel:&AtomicBool) -> Result<(),String> {
+    pdf_task(serde_json::json!({"operation":"compress","input":input,"output":output,"preset":preset}),cancel).map(drop)
+}
+
+fn recognize(input:&Path,language:&str,cancel:&AtomicBool) -> Result<String,String> {
+    if !["eng","ara","eng+ara","fra"].contains(&language) { return Err("Choose a supported OCR language.".into()); }
+    let dir = tempfile::tempdir().map_err(err)?;
+    let picture = dir.path().join("scan.png");
+    let mut output = Vec::new();
+    let count = if extension(input)=="pdf" {pdf_pages(input)?} else {0};
+    for number in 0..count.max(1) {
+        let path = if count > 0 {
+            render_pdf(input,&picture,number+1,0,2400,cancel)?;
+            &picture
+        } else { input };
+        let data = capture("tesseract",&[path_arg(path),"stdout".into(),"-l".into(),language.into()],cancel)?;
+        output.push(String::from_utf8_lossy(&data).trim().to_string());
+    }
+    Ok(output.join("\n\n"))
+}
+
+pub fn export_markdown_pdf(app:&AppHandle,html:&str,folder:Option<PathBuf>) -> Result<(),String> {
+    let dir=tempfile::tempdir().map_err(err)?;
+    let input=dir.path().join("malafaty-export.html");
+    fs::write(&input,html).map_err(err)?;
+    let output=office(&input,dir.path(),"pdf",&AtomicBool::new(false))?;
+    save_output(&output,&output_folder(app,folder)?,"malafaty-export","pdf").map(drop)
+}
+
+pub fn run(app:&AppHandle,task:Task,cancel:&AtomicBool) -> Result<ResultFiles,String> {
+    let files=task.files.iter().map(|path|validate_input(path)).collect::<Result<Vec<_>,_>>()?;
+    let input=files.first().ok_or("Add at least one input file.")?;
+    if task.operation=="ocr-pdf" {
+        if extension(input)!="pdf" && !IMAGES.contains(&extension(input).as_str()) { return Err("Choose a PDF or an image for OCR.".into()); }
+        let text=recognize(input,task.language.as_deref().unwrap_or("eng"),cancel)?;
+        return Ok(ResultFiles{outputs:Vec::new(),text:Some(text)});
+    }
+    let folder=output_folder(app,task.folder.clone())?;
+    let dir=tempfile::tempdir().map_err(err)?;
+    let single=dir.path().join("result.pdf");
+    let file_stem=|path:&Path|path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let mut converted:Vec<(PathBuf,String,String)>=Vec::new();
+    match task.operation.as_str() {
+        "convert"|"batch" => {
+            let target=task.target.as_deref().ok_or("Select an output format.")?;
+            for (index,file) in files.iter().enumerate() {
+                let out=simple_convert(&task,file,dir.path(),index,cancel)?;
+                let name=task.name.as_deref().filter(|s|!s.trim().is_empty()).unwrap_or("{filename}_converted").replace("{filename}",&file_stem(file));
+                converted.push((out,name,target.to_string()));
+            }
+        }
+        "merge-pdf" => {
+            if files.len()<2 {return Err("Add at least two PDFs.".into());}
+            let ranges=task.ranges.as_deref().unwrap_or(&[]);
+            let ordered=files.iter().enumerate().map(|(i,path)| {
+                pdf(path)?;
+                let range=ranges.get(i).map(|v|v.trim()).unwrap_or("");
+                if !range.is_empty()&&!valid_range(range) {return Err("Use a valid page range, such as 1-3.".to_string());}
+                Ok((path.as_path(),range.to_string()))
+            }).collect::<Result<Vec<_>,_>>()?;
+            page_command(&ordered,&single,cancel)?;
+            converted.push((single,task.name.unwrap_or("Merged.pdf".into()),"pdf".into()));
+        }
+        "split-pdf" => {
+            pdf(input)?;
+            let ranges=task.ranges.unwrap_or_default();
+            if ranges.is_empty() || ranges.len()>1000 || ranges.iter().any(|range| !valid_range(range)) {return Err("Enter up to 1,000 valid page ranges.".into());}
+            for (index,range) in ranges.into_iter().enumerate() {
+                let out=dir.path().join(format!("split-{index}.pdf"));
+                page_command(&[(input,range)],&out,cancel)?;
+                converted.push((out,format!("{}_part_{}",file_stem(input),index+1),"pdf".into()));
+            }
+        }
+        "compress-pdf" => {
+            for (index,path) in files.iter().enumerate() {
+                pdf(path)?;
+                let out=dir.path().join(format!("compressed-{index}.pdf"));
+                compress(path,&out,task.preset.as_deref().unwrap_or("recommended"),cancel)?;
+                converted.push((out,format!("{}_compressed",file_stem(path)),"pdf".into()));
+            }
+        }
+        "organize-pages" => {
+            apply_pages(input,&single,task.pages.as_deref().unwrap_or(&[]),task.rotations.as_deref().unwrap_or(&[]),HashMap::new(),cancel)?;
+            converted.push((single,format!("{}_edited",file_stem(input)),"pdf".into()));
+        }
+        "protect"|"unlock" => {
+            pdf(input)?;
+            protect(&task,input,&single,cancel)?;
+            converted.push((single,format!("{}_{}",file_stem(input),if task.operation=="unlock" {"unlocked"}else{"protected"}),"pdf".into()));
+        }
+        _=>return Err("Unknown operation.".into())
+    }
+    if cancel.load(Ordering::Acquire) {return Err("Cancelled".into());}
+    let mut result=ResultFiles::default();
+    for (temp,name,ext) in converted {
+        match save_output(&temp,&folder,&name,&ext) {
+            Ok(path)=>result.outputs.push(path),
+            Err(e)=>{
+                for output in result.outputs {let _=fs::remove_file(output);}
+                return Err(e);
+            }
+        }
+    }
+    Ok(result)
+}

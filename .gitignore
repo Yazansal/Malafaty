@@ -1,5 +1,8 @@
 /dist/
-/build/
-/.build-module-cache/
-/.test-state/
-__pycache__/
+/node_modules/
+/src-tauri/target/
+
+/src-tauri/engine-runtime/*
+!/src-tauri/engine-runtime/NOTICE.txt
+/desktop-build/
+/release-assets/

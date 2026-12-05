@@ -1,0 +1,149 @@
+<main class="flex-1 min-w-0 px-6 py-4 flex flex-col gap-3 overflow-hidden">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-lg bg-format-pdf flex flex-col items-center justify-center text-dark-background shrink-0">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">picture_as_pdf</span>
+              <span class="font-mono text-[9px] font-bold leading-none">PDF</span>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2.5">
+                <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface truncate">PDF Editor</h1>
+                <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-dark-surface-elevated border border-dark-outline-variant text-success shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline • Local</span>
+                </span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">
+                6 pages • 1.1 MB • Local draft • 2 annotations added
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">save_as</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Save Copy</span>
+            </button>
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" data-origin-click="showSaveNotice()" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded bg-dark-primary text-dark-on-primary hover:bg-accent-violet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-highlight transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">download_done</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Export PDF</span>
+            </button>
+          </div>
+        </section>
+        <section aria-label="PDF editing toolbar" class="rounded-lg bg-dark-surface-elevated/90 glass-card border border-dark-outline-variant px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1">
+            <button type="button" data-origin-click="selectTool(this)" class="pdf-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_selector_tool</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Select</span>
+            </button>
+            <button type="button" data-origin-click="selectTool(this)" aria-pressed="true" class="pdf-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-dark-primary-container border border-accent-violet/40 text-dark-on-primary-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px] text-accent-highlight" aria-hidden="true">ink_highlighter</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Highlight</span>
+            </button>
+            <button type="button" data-origin-click="selectTool(this)" class="pdf-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">title</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Add Text</span>
+            </button>
+            <button type="button" data-origin-click="selectTool(this)" class="pdf-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">draw</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Draw</span>
+            </button>
+            <button type="button" data-origin-click="selectTool(this)" class="pdf-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">signature</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Sign</span>
+            </button>
+            <button type="button" data-origin-click="selectTool(this)" class="pdf-tool inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">ink_eraser</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">Redact</span>
+            </button>
+          </div>
+          <div class="h-5 w-px bg-dark-outline-variant" aria-hidden="true"></div>
+          <div class="flex items-center gap-1">
+            <button type="button" aria-label="Rotate page left" title="Rotate left" class="inline-flex items-center justify-center w-8 h-8 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rotate_left</span>
+            </button>
+            <button type="button" aria-label="Rotate page right" title="Rotate right" class="inline-flex items-center justify-center w-8 h-8 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rotate_right</span>
+            </button>
+            <button type="button" aria-label="Insert blank or PDF page" title="Insert page" class="inline-flex items-center justify-center w-8 h-8 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">note_add</span>
+            </button>
+            <button type="button" aria-label="Delete selected page" title="Delete page" class="inline-flex items-center justify-center w-8 h-8 rounded text-dark-on-surface-variant hover:text-error hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-dark-surface border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface">
+              <span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">document_scanner</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">OCR Page</span>
+            </button>
+            <div class="h-5 w-px bg-dark-outline-variant mx-1" aria-hidden="true"></div>
+            <button type="button" data-origin-click="adjustZoom(-10)" aria-label="Zoom out" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">zoom_out</span>
+            </button>
+            <span id="zoom-label" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface tabular-nums w-10 text-center">100%</span>
+            <button type="button" data-origin-click="adjustZoom(10)" aria-label="Zoom in" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">zoom_in</span>
+            </button>
+          </div>
+        </section>
+        <section class="flex-1 grid grid-cols-12 gap-4 min-h-0">
+          <aside aria-label="Page thumbnails" class="col-span-3 rounded-xl bg-dark-surface-elevated/70 border border-dark-outline-variant p-3 flex flex-col gap-2.5 overflow-y-auto">
+            <div class="flex items-center justify-between px-1">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Pages (6)</span>
+              <button type="button" class="text-label-sm font-label text-accent-highlight hover:underline">Reorder</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-origin-click="selectPage(1, this)" class="page-thumb group flex flex-col items-center gap-1.5 p-2 rounded-lg bg-dark-surface border border-dark-outline-variant hover:border-accent-violet/50 transition-colors duration-state-change">
+                <div class="w-full aspect-[3/4] rounded bg-light-surface p-2 flex flex-col gap-1 text-left">
+                  <div class="h-1.5 w-3/4 bg-light-on-surface/80 rounded-sm"></div>
+                  <div class="h-1 w-full bg-light-outline/40 rounded-sm"></div>
+                  <div class="h-1 w-5/6 bg-light-outline/40 rounded-sm"></div>
+                  <div class="h-1 w-2/3 bg-light-outline/40 rounded-sm"></div>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">1</span>
+              </button>
+              <button type="button" data-origin-click="selectPage(2, this)" aria-current="page" class="page-thumb group flex flex-col items-center gap-1.5 p-2 rounded-lg bg-dark-primary-container/50 border-2 border-accent-violet transition-colors duration-state-change">
+                <div class="w-full aspect-[3/4] rounded bg-light-surface p-2 flex flex-col gap-1 text-left">
+                  <div class="h-1.5 w-2/3 bg-light-on-surface/80 rounded-sm"></div>
+                  <div class="h-1 w-full bg-light-outline/40 rounded-sm"></div>
+                  <div class="h-1.5 w-5/6 bg-warning/50 rounded-sm"></div>
+                  <div class="h-1 w-4/5 bg-light-outline/40 rounded-sm"></div>
+                  <div class="mt-auto h-2 w-1/2 border-b border-light-primary/60"></div>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface tabular-nums">2</span>
+              </button>
+              <button type="button" data-origin-click="selectPage(3, this)" class="page-thumb group flex flex-col items-center gap-1.5 p-2 rounded-lg bg-dark-surface border border-dark-outline-variant hover:border-accent-violet/50 transition-colors duration-state-change">
+                <div class="w-full aspect-[3/4] rounded bg-light-surface p-2 flex flex-col gap-1 text-left">
+                  <div class="h-1.5 w-1/2 bg-light-on-surface/80 rounded-sm"></div>
+                  <div class="h-1 w-full bg-light-outline/40 rounded-sm"></div>
+                  <div class="h-1 w-full bg-light-outline/40 rounded-sm"></div>
+                  <div class="h-1 w-3/4 bg-light-outline/40 rounded-sm"></div>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">3</span>
+              </button>
+              <button type="button" data-origin-click="selectPage(4, this)" class="page-thumb group flex flex-col items-center gap-1.5 p-2 rounded-lg bg-dark-surface border border-dark-outline-variant hover:border-accent-violet/50 transition-colors duration-state-change">
+                <div class="w-full aspect-[3/4] rounded bg-light-surface p-2 flex flex-col gap-1 text-left">
+                  <div class="h-1.5 w-3/4 bg-light-on-surface/80 rounded-sm"></div>
+                  <div class="h-1 w-5/6 bg-light-outline/40 rounded-sm"></div>
+                  <div class="h-1 w-full bg-light-outline/40 rounded-sm"></div>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">4</span>
+              </button>
+            </div>
+          </aside>
+          <div class="col-span-9 rounded-xl bg-dark-surface border border-dark-outline-variant p-5 flex flex-col items-center justify-between gap-4 overflow-y-auto">
+            <div class="document-media" data-reader-preview></div>
+            <div id="editor-status" class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-dark-surface-elevated border border-dark-outline-variant text-body-sm text-dark-on-surface-variant">
+              <span class="tabular-nums">Page 2 of 6 • PDF 1.7 • 2 local annotations</span>
+              <div class="flex items-center gap-2">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">undo</span>
+                  <span>Undo</span>
+                </button>
+                <button type="button" class="inline-flex items-center gap-1 hover:text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">redo</span>
+                  <span>Redo</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>

@@ -1,0 +1,18 @@
+{
+  "name": "malafaty-v2",
+  "version": "2.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node scripts/frontend.mjs",
+    "dev": "node scripts/frontend.mjs --serve",
+    "desktop": "tauri dev",
+    "desktop:build": "tauri build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "typescript": "^5.9"
+  }
+}

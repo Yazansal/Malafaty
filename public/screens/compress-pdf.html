@@ -1,0 +1,74 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-6 overflow-y-auto">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px] text-info" aria-hidden="true">compress</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Compress PDF</h1>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
+                Shrink PDF file size offline by downsampling embedded images and stripping unused object streams
+              </p>
+            </div>
+          </div>
+          <button type="button" data-origin-click="compressNow()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-dark-primary hover:bg-accent-violet text-dark-on-primary">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">compress</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Compress 2 Files</span>
+          </button>
+        </section>
+        <section aria-label="Compression presets" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+          <article data-origin-click="selectPreset(&#39;extreme&#39;, &#39;14.2 MB → 3.8 MB (-73%)&#39;, this)" class="preset-card cursor-pointer rounded-xl bg-dark-surface-elevated border border-dark-outline-variant hover:border-accent-violet/45 p-4 flex flex-col gap-1.5 h-full">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Extreme Compression</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Smaller images</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Smallest file size for email attachments and quick sharing.</p>
+          </article>
+          <article data-origin-click="selectPreset(&#39;recommended&#39;, &#39;14.2 MB → 6.4 MB (-55%)&#39;, this)" class="preset-card cursor-pointer rounded-xl bg-dark-primary-container/50 border border-accent-violet/50 p-4 flex flex-col gap-1.5 h-full">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Recommended</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent-highlight">Balanced images</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Balanced clarity and size reduction for everyday documents.</p>
+          </article>
+          <article data-origin-click="selectPreset(&#39;lossless&#39;, &#39;14.2 MB → 11.9 MB (-16%)&#39;, this)" class="preset-card cursor-pointer rounded-xl bg-dark-surface-elevated border border-dark-outline-variant hover:border-accent-violet/45 p-4 flex flex-col gap-1.5 h-full">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Lossless Structure</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Structural compression</span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Recompresses streams without altering image pixels or fonts.</p>
+          </article>
+        </section>
+        <section aria-label="Queued PDF files" class="rounded-xl bg-dark-surface border border-dark-outline-variant overflow-hidden">
+          <div class="px-4 py-3 bg-dark-surface-elevated border-b border-dark-outline-variant flex items-center justify-between gap-4">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Files to Compress</span>
+            <span id="estimate-badge" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success tabular-nums">Estimated: 14.2 MB → 6.4 MB (-55%)</span>
+          </div>
+          <div class="divide-y divide-dark-outline-variant">
+            <div class="px-4 py-3 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                <div class="min-w-0">
+                  <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Architecture_Portfolio_2026.pdf</div>
+                  <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">9.8 MB • 42 embedded images</div>
+                </div>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">~4.1 MB</span>
+            </div>
+            <div class="px-4 py-3 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="material-symbols-outlined text-[20px] text-format-pdf" aria-hidden="true">picture_as_pdf</span>
+                <div class="min-w-0">
+                  <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Scanned_Contract_Bundle.pdf</div>
+                  <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">4.4 MB • 16 pages</div>
+                </div>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">~2.3 MB</span>
+            </div>
+          </div>
+        </section>
+        <div id="compress-status" class="hidden rounded-xl bg-dark-surface-elevated border border-dark-outline-variant p-4 flex items-center gap-2.5 text-success">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Compression complete • Saved 7.8 MB locally</span>
+        </div>
+      </main>

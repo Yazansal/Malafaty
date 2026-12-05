@@ -1,0 +1,1 @@
+Malafaty packages its PDF and OCR engines for offline use. Python packages include their distribution metadata and license files. Tesseract and language data carry their respective license notices.
