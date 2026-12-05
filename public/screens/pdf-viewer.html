@@ -58,7 +58,7 @@
             </button>
           </div>
         </section>
-        <section class="flex-1 grid grid-cols-12 gap-4 min-h-0">
+        <section class="flex-1 grid grid-cols-12 gap-4 min-h-0 reader-grid">
           <aside aria-label="Document outline" class="col-span-3 rounded-xl bg-dark-surface-elevated/70 border border-dark-outline-variant p-3 flex flex-col gap-2 overflow-y-auto">
             <div class="flex items-center justify-between px-1 pb-1 border-b border-dark-outline-variant">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Outline</span>
@@ -87,7 +87,7 @@
               </button>
             </nav>
           </aside>
-          <div class="col-span-9 rounded-xl bg-dark-surface border border-dark-outline-variant p-6 flex flex-col items-center justify-start overflow-y-auto">
+          <div class="col-span-9 rounded-xl bg-dark-surface border border-dark-outline-variant" data-reader-scroll tabindex="0" aria-label="Scrollable PDF pages">
             <div class="document-media" data-reader-preview></div>
           </div>
         </section>

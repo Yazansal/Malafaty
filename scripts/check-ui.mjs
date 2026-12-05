@@ -28,8 +28,10 @@ try {
       core:{invoke:async (command,args)=>{
         await window.recordFixtureCall([command,args]);
         if(command==='choose_input') return [file];
-        if(command==='pdf_pages') return 2;
-        if(command==='pdf_page_image') return png;
+        if(command==='take_launches') return [];
+        if(command==='check_update') return null;
+        if(command==='pdf_reader_sizes') return [[595,842],[595,842]];
+        if(command==='pdf_reader_preview'||command==='pdf_page_image') return png;
         if(command==='run_task') return {outputs:[],text:'Real fixture OCR result'};
         throw new Error('Unexpected desktop command: '+command);
       }},
@@ -70,7 +72,7 @@ try {
   await page.locator('[data-reader-preview] img[alt="Page 1"]').waitFor();
   await page.getByRole('button',{name:'Next page'}).click();
   await page.locator('[data-reader-preview] img[alt="Page 2"]').waitFor();
-  assert(calls.some(([name,args])=>name==='pdf_page_image'&&args.page===2));
+  assert(calls.some(([name,args])=>name==='pdf_reader_preview'&&args.page===2));
   assert.deepEqual(errors,[]);
   console.log('Passed: responsive Recent Files, empty and real-file previews, OCR, and PDF navigation.');
 } finally {

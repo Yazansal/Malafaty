@@ -20,19 +20,55 @@ def save_pdf(writer, output):
         writer.write(handle)
 
 
+def page_bitmap(document, page_number, rotation, limit):
+    if not 1 <= page_number <= len(document):
+        raise ValueError("Page number is outside the document.")
+    with closing(document[page_number - 1]) as page:
+        size = max(page.get_size())
+        if size <= 0:
+            raise ValueError("This PDF has an invalid page size.")
+        with closing(page.render(scale=min(6, limit / size), rotation=rotation)) as bitmap:
+            return bitmap.to_pil().convert("RGB")
+
+
 def render(path, page_number, rotation, output, limit=1500):
     with pdfium.PdfDocument(path) as document:
-        if not 1 <= page_number <= len(document):
-            raise ValueError("Page number is outside the document.")
-        with closing(document[page_number - 1]) as page:
-            size = max(page.get_size())
-            if size <= 0:
-                raise ValueError("This PDF has an invalid page size.")
-            with closing(page.render(scale=min(4, limit / size), rotation=rotation)) as bitmap:
-                image = bitmap.to_pil()
-                if Path(output).suffix.lower() in (".jpeg", ".jpg"):
-                    image = image.convert("RGB")
-                image.save(output)
+        page_bitmap(document, page_number, rotation, limit).save(output)
+
+
+def serve_reader():
+    opened = None
+    document = None
+    try:
+        for line in sys.stdin:
+            try:
+                request = json.loads(line)
+                path = Path(request["input"])
+                stat = path.stat()
+                signature = (path, stat.st_mtime_ns, stat.st_size)
+                if signature != opened:
+                    if document is not None:
+                        document.close()
+                        document = None
+                    opened = None
+                    document = pdfium.PdfDocument(path)
+                    opened = signature
+                if request["operation"] == "info":
+                    sizes = []
+                    for index in range(len(document)):
+                        sizes.append(document.get_page_size(index))
+                    response = sizes
+                else:
+                    image = page_bitmap(document, request["page"], request["rotation"], request["limit"])
+                    output = io.BytesIO()
+                    image.save(output, format="JPEG", quality=88, subsampling=0)
+                    response = "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
+                print(json.dumps({"value": response}), flush=True)
+            except Exception as error:
+                print(json.dumps({"error": str(error)}), flush=True)
+    finally:
+        if document is not None:
+            document.close()
 
 
 def page_range(value, total):
@@ -69,6 +105,64 @@ def annotate(page, image):
     pdf.save()
     layer.seek(0)
     page.merge_translated_page(PdfReader(layer).pages[0], float(box.left), float(box.bottom))
+
+
+def edit_document(config):
+    sources = {}
+    pdfs = {}
+    writer = PdfWriter()
+    excluded = ("/Annots", "/AA", "/B", "/Metadata", "/PieceInfo", "/StructParents", "/Thumb") \
+        if any(item.get("redact") for item in config["edits"]) else ()
+    try:
+        for item in config["edits"]:
+            source, number, rotation = item.get("source"), item["number"], item["rotation"]
+            overlay = item.get("overlay")
+            if source and source not in sources:
+                sources[source] = PdfReader(source)
+                if sources[source].is_encrypted:
+                    raise ValueError("Unlock the PDF before editing its pages.")
+            if item.get("redact"):
+                # Paint redactions into a new page. No original text, images,
+                # annotations, form objects, or links are copied from this page.
+                if source:
+                    if source not in pdfs:
+                        pdfs[source] = pdfium.PdfDocument(source)
+                    image = page_bitmap(pdfs[source], number, rotation, 3508)
+                    original = sources[source].pages[number - 1]
+                    width, height = float(original.cropbox.width), float(original.cropbox.height)
+                    if (original.rotation + rotation) % 180:
+                        width, height = height, width
+                else:
+                    width, height = item["width"], item["height"]
+                    if rotation % 180:
+                        width, height = height, width
+                    image = Image.new("RGB", (round(width * 3), round(height * 3)), "white")
+                with Image.open(io.BytesIO(base64.b64decode(overlay, validate=True))) as layer:
+                    layer = layer.convert("RGBA").resize(image.size, Image.Resampling.NEAREST)
+                    image.paste(layer, mask=layer.getchannel("A"))
+                buffer = io.BytesIO()
+                pdf = canvas.Canvas(buffer, pagesize=(width, height))
+                pdf.drawImage(ImageReader(image), 0, 0, width=width, height=height)
+                pdf.save()
+                buffer.seek(0)
+                writer.add_page(PdfReader(buffer).pages[0])
+                continue
+            if source:
+                reader = sources[source]
+                if not 1 <= number <= len(reader.pages):
+                    raise ValueError("Page number is outside the document.")
+                writer.reset_translation(reader)
+                page = writer.add_page(reader.pages[number - 1], excluded_keys=excluded)
+            else:
+                page = writer.add_blank_page(width=item["width"], height=item["height"])
+            if rotation:
+                page.rotate(rotation)
+            if overlay:
+                annotate(page, overlay)
+        save_pdf(writer, config["output"])
+    finally:
+        for pdf in pdfs.values():
+            pdf.close()
 
 
 def organize(config):
@@ -231,6 +325,8 @@ def main(config):
         merge(config["inputs"], config["output"])
     elif operation == "organize":
         organize(config)
+    elif operation == "edit":
+        edit_document(config)
     elif operation == "protect":
         protect(config)
     elif operation == "compress":
@@ -247,7 +343,10 @@ def main(config):
 
 if __name__ == "__main__":
     try:
-        with Path(sys.argv[1]).open(encoding="utf-8") as request:
-            main(json.load(request))
+        if sys.argv[1] == "--reader":
+            serve_reader()
+        else:
+            with Path(sys.argv[1]).open(encoding="utf-8") as request:
+                main(json.load(request))
     except Exception as error:
         raise SystemExit(str(error))

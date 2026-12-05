@@ -3,11 +3,13 @@ import { createServer } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateShellMenus } from './shell-menus.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = resolve(root, 'dist');
 
 function build() {
+  generateShellMenus(root);
   cpSync(join(root,'public'), out, { recursive:true });
   const output = join(out,'js');
   mkdirSync(output, { recursive:true });

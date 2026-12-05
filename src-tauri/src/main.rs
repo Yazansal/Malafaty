@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod engines;
+mod integration;
 
 use std::{collections::HashMap, fs, io::Write, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -204,6 +205,16 @@ async fn pdf_page_image(path: PathBuf, page:u32, rotation:u32) -> Result<String,
 }
 
 #[tauri::command]
+async fn pdf_reader_sizes(path: PathBuf) -> Result<Vec<(f64, f64)>, String> {
+    tauri::async_runtime::spawn_blocking(move || engines::reader_sizes(&validate_input(&path)?)).await.map_err(err)?
+}
+
+#[tauri::command]
+async fn pdf_reader_preview(path: PathBuf, page: u32, rotation: u32, limit: u32) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || engines::reader_preview(&validate_input(&path)?, page, rotation, limit)).await.map_err(err)?
+}
+
+#[tauri::command]
 async fn find_pdf_text(path: PathBuf, query: String) -> Result<Option<usize>, String> {
     tauri::async_runtime::spawn_blocking(move || engines::find_pdf_text(&validate_input(&path)?, &query)).await.map_err(err)?
 }
@@ -220,6 +231,28 @@ async fn export_markdown_pdf(app: AppHandle, html: String, folder: Option<PathBu
 
 #[derive(Deserialize)]
 struct Overlay { page: u32, data: String }
+
+#[derive(Deserialize, Serialize)]
+struct PdfEdit {
+    source: Option<PathBuf>,
+    number: u32,
+    rotation: u32,
+    width: f64,
+    height: f64,
+    overlay: Option<String>,
+    redact: bool,
+}
+
+#[tauri::command]
+async fn pick_pdf_pages(app: AppHandle) -> Option<PathBuf> {
+    tauri::async_runtime::spawn_blocking(move || app.dialog().file().add_filter("PDF", &["pdf"])
+        .blocking_pick_file().and_then(dialog_path)).await.ok().flatten()
+}
+
+#[tauri::command]
+async fn save_pdf_edits(output: PathBuf, mut edits: Vec<PdfEdit>) -> Result<PathBuf, String> {
+    tauri::async_runtime::spawn_blocking(move || engines::save_pdf_edits(&output, &mut edits)).await.map_err(err)?
+}
 
 #[tauri::command]
 async fn save_annotated_pdf(path: PathBuf, output: PathBuf, pages: Vec<u32>, rotations: Vec<u32>, overlays: Vec<Overlay>) -> Result<(), String> {
@@ -246,15 +279,24 @@ fn main() {
         return;
     }
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            integration::receive_launch(app, args.into_iter().skip(1).map(Into::into), Path::new(&cwd));
+        }))
         .plugin(tauri_plugin_dialog::init())
         .manage(Jobs::default())
+        .manage(integration::Launches::default())
         .setup(|app| {
             if let Ok(path) = app.path().resource_dir() { engines::set_resource_dir(path); }
+            if let Ok(cwd) = std::env::current_dir() {
+                integration::receive_launch(app.handle(), std::env::args_os().skip(1), &cwd);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             choose_input, choose_folder, choose_save, save_text, read_text, preview_data, open_result,
-            run_task, cancel_task, pdf_pages, pdf_page_image, find_pdf_text, detect_engines, export_markdown_pdf, save_annotated_pdf
+            run_task, cancel_task, pdf_pages, pdf_page_image, pdf_reader_sizes, pdf_reader_preview, find_pdf_text,
+            detect_engines, export_markdown_pdf, save_annotated_pdf, pick_pdf_pages, save_pdf_edits,
+            integration::take_launches, integration::check_update, integration::open_update
         ])
         .run(context)
         .expect("error while running Malafaty");

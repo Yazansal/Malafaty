@@ -6,3 +6,4 @@
 !/src-tauri/engine-runtime/NOTICE.txt
 /desktop-build/
 /release-assets/
+/src-tauri/integration/generated/

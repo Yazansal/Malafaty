@@ -1,0 +1,129 @@
+name: Publish Malafaty installers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: malafaty-installer-release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Package Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Prepare the bundled PDF and OCR runtime
+        shell: pwsh
+        run: |
+          $resources = 'src-tauri/engine-runtime'
+          New-Item -ItemType Directory -Path "$resources/python", "$resources/python/Lib" -Force | Out-Null
+          $python = Split-Path (Get-Command python).Source
+          Copy-Item -LiteralPath "$python/python.exe", "$python/python313.dll", "$python/python3.dll", "$python/DLLs", "$python/LICENSE.txt" -Destination "$resources/python" -Recurse
+          Get-ChildItem -Path "$python/vcruntime*.dll" | Copy-Item -Destination "$resources/python"
+          Get-ChildItem -LiteralPath "$python/Lib" | Where-Object { $_.Name -notin @('site-packages', 'test', 'tkinter', 'idlelib', 'ensurepip', '__pycache__') } | Copy-Item -Destination "$resources/python/Lib" -Recurse
+          python -m pip install --only-binary=:all: --target "$resources/site-packages" -r src-tauri/engine/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          choco install tesseract --version=5.5.3.20260724 --yes --no-progress
+          if ($LASTEXITCODE -notin @(0, 1641, 3010)) { exit $LASTEXITCODE }
+          $ocr = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          New-Item -ItemType Directory -Path "$resources/tesseract/tessdata" -Force | Out-Null
+          Get-ChildItem -LiteralPath $ocr -File | Where-Object { $_.Extension -in @('.dll', '.txt', '.md', '.license') -or $_.Name -in @('tesseract.exe', 'LICENSE', 'COPYING') } | Copy-Item -Destination "$resources/tesseract"
+          $base = 'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0'
+          foreach ($file in @('eng.traineddata', 'ara.traineddata', 'fra.traineddata', 'LICENSE')) {
+            Invoke-WebRequest -Uri "$base/$file" -OutFile "$resources/tesseract/tessdata/$file"
+          }
+      - name: Build the NSIS installer
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run desktop:build -- --bundles nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = Get-ChildItem -LiteralPath src-tauri/target/release/bundle/nsis -Filter *.exe -File | Select-Object -First 1
+          New-Item -ItemType Directory -Path release-assets -Force | Out-Null
+          Copy-Item -LiteralPath $installer.FullName -Destination "release-assets/Malafaty-Setup-$version-x64.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malafaty-release-windows
+          path: release-assets/*.exe
+          if-no-files-found: error
+
+  fedora:
+    name: Package Fedora x86_64
+    runs-on: ubuntu-latest
+    container: fedora:44
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install Fedora build dependencies
+        run: |
+          dnf -y install git tar gzip unzip curl wget file gcc gcc-c++ make \
+            pkgconf-pkg-config webkit2gtk4.1-devel libxdo-devel openssl-devel \
+            librsvg2-devel libappindicator-gtk3-devel rpm-build rust cargo libx11-devel \
+            python3 python3-pip
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build the RPM
+        run: |
+          set -euo pipefail
+          python3 -m pip install --only-binary=:all: --target src-tauri/engine-runtime/site-packages -r src-tauri/engine/requirements.txt
+          npm install --no-audit --no-fund
+          npm run desktop:build -- --bundles rpm
+          mkdir -p release-assets
+          version=$(node -p 'require("./package.json").version')
+          cp src-tauri/target/release/bundle/rpm/*.rpm "release-assets/malafaty-$version-1.x86_64.rpm"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malafaty-release-fedora
+          path: release-assets/*.rpm
+          if-no-files-found: error
+
+  publish:
+    name: Publish both installers
+    if: github.ref == 'refs/heads/main'
+    needs: [windows, fedora]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: malafaty-release-*
+          merge-multiple: true
+          path: release-assets
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          tag="v$version"
+          (cd release-assets && sha256sum *.exe *.rpm > SHA256SUMS.txt)
+          gh release create "$tag" release-assets/*.exe release-assets/*.rpm release-assets/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "Malafaty $version" --latest --generate-notes

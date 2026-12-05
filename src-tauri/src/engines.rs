@@ -1,5 +1,5 @@
 use super::*;
-use std::{ffi::{OsStr, OsString}, process::{Command, Stdio}, time::Duration};
+use std::{ffi::{OsStr, OsString}, io::{BufRead, BufReader}, process::{Child, ChildStdout, Command, Stdio}, time::Duration};
 
 fn args(list: &[&str]) -> Vec<OsString> { list.iter().map(OsString::from).collect() }
 fn path_arg(path: &Path) -> OsString { path.as_os_str().to_owned() }
@@ -49,11 +49,12 @@ fn command(name: &str) -> Command {
         cmd.env_remove("PYTHONHOME").env_remove("PYTHONPATH")
             .env("PYTHONNOUSERSITE", "1").env("PYTHONDONTWRITEBYTECODE", "1")
             .env("PYTHONIOENCODING", "utf-8");
+        cmd.env("MALAFATY_TESSERACT", program("tesseract"));
         if let Some(libs) = engine_root().map(|root| root.join("site-packages")).filter(|path| path.is_dir()) {
             cmd.env("PYTHONPATH", libs);
         }
     }
-    if name == "tesseract" {
+    if name == "tesseract" || name == python() {
         if let Some(data) = engine_root().map(|root| root.join("tesseract").join("tessdata")).filter(|path| path.is_dir()) {
             cmd.env("TESSDATA_PREFIX", data);
         }
@@ -115,6 +116,81 @@ fn capture(name: &str, arguments: &[OsString], cancel: &AtomicBool) -> Result<Ve
 fn once(name: &str, args: &[OsString]) -> Result<Vec<u8>, String> { capture(name, args, &AtomicBool::new(false)) }
 
 const PDF_ENGINE: &str = include_str!("../engine/pdf_tools.py");
+
+struct PdfReaderWorker {
+    child: Child,
+    output: BufReader<ChildStdout>,
+    _directory: tempfile::TempDir,
+}
+
+impl PdfReaderWorker {
+    fn start() -> Result<Self, String> {
+        let directory = tempfile::tempdir().map_err(err)?;
+        let script = directory.path().join("reader.py");
+        fs::write(&script, PDF_ENGINE).map_err(err)?;
+        let mut child = command(python()).arg(script).arg("--reader")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
+            .spawn().map_err(err)?;
+        let output = BufReader::new(child.stdout.take().ok_or("PDF reader output is unavailable.")?);
+        Ok(Self { child, output, _directory: directory })
+    }
+
+    fn call(&mut self, request: &serde_json::Value) -> Result<ReaderResponse, String> {
+        let input = self.child.stdin.as_mut().ok_or("PDF reader input is unavailable.")?;
+        serde_json::to_writer(&mut *input, request).map_err(err)?;
+        input.write_all(b"\n").and_then(|_| input.flush()).map_err(err)?;
+        let mut line = String::new();
+        if self.output.read_line(&mut line).map_err(err)? == 0 {
+            return Err("The PDF reader stopped. Check the installed PDF runtime.".into());
+        }
+        serde_json::from_str(&line).map_err(err)
+    }
+}
+
+impl Drop for PdfReaderWorker {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[derive(Deserialize)]
+struct ReaderResponse {
+    value: Option<serde_json::Value>,
+    error: Option<String>,
+}
+
+static PDF_READER: Mutex<Option<PdfReaderWorker>> = Mutex::new(None);
+
+fn reader_request<T: serde::de::DeserializeOwned>(request: serde_json::Value) -> Result<T, String> {
+    let mut worker = PDF_READER.lock().map_err(err)?;
+    if worker.is_none() {
+        *worker = Some(PdfReaderWorker::start()?);
+    }
+    let response = worker.as_mut().expect("PDF worker started").call(&request);
+    match response {
+        Ok(ReaderResponse { value: Some(value), .. }) => serde_json::from_value(value).map_err(err),
+        Ok(response) => Err(response.error.unwrap_or_else(|| "The PDF reader returned no data.".into())),
+        Err(error) => {
+            *worker = None;
+            Err(error)
+        }
+    }
+}
+
+pub fn reader_sizes(path: &Path) -> Result<Vec<(f64, f64)>, String> {
+    pdf(path)?;
+    reader_request(serde_json::json!({"operation":"info", "input":path}))
+}
+
+pub fn reader_preview(path: &Path, page: u32, rotation: u32, limit: u32) -> Result<String, String> {
+    pdf(path)?;
+    if ![0, 90, 180, 270].contains(&rotation) {
+        return Err("Invalid PDF page rotation.".into());
+    }
+    reader_request(serde_json::json!({"operation":"preview", "input":path, "page":page,
+        "rotation":rotation, "limit":limit.clamp(320, 2400)}))
+}
 
 fn pdf_task(request: serde_json::Value, cancel: &AtomicBool) -> Result<Vec<u8>, String> {
     let dir = tempfile::tempdir().map_err(err)?;
@@ -241,7 +317,7 @@ pub fn self_test() -> Result<(), String> {
     }
     let cancel = AtomicBool::new(false);
     pdf_task(serde_json::json!({"operation":"self-test","directory":directory.path()}),&cancel)?;
-    let recognized = recognize(&directory.path().join("page.png"),"eng",&cancel)?;
+    let recognized = recognize(&directory.path().join("page.png"),"eng",None,0,&cancel)?;
     if !recognized.to_lowercase().contains("ocr test 12345") {
         return Err(format!("OCR self-test returned unexpected text: {recognized}"));
     }
@@ -292,7 +368,8 @@ fn simple_convert(task:&Task, input:&Path, dir:&Path, index:usize, cancel:&Atomi
         fs::write(&script, code).map_err(err)?;
         let arguments = if target=="docx" {
             let mut parameters = vec!["-c".into(), "import sys; sys.path.insert(0,sys.argv[1]); from pdf_word import convert_pdf_word; convert_pdf_word(sys.argv[2],sys.argv[3],int(sys.argv[4]),sys.argv[5]=='true')".into(),path_arg(dir),path_arg(input),path_arg(&out)];
-            parameters.extend(["144".into(), (task.quality.unwrap_or(85)==95).to_string().into()]);
+            parameters.extend(["144".into(), task.preset.as_deref().map(|preset| preset == "word-layout")
+                .unwrap_or(task.quality == Some(95)).to_string().into()]);
             parameters
         } else {vec![path_arg(&script),path_arg(input),path_arg(&out)]};
         capture(python(),&arguments,cancel)?;
@@ -337,6 +414,36 @@ fn apply_pages(input:&Path,output:&Path,pages:&[u32],rotations:&[u32],overlays:H
         "pages":pages,"rotations":rotations,"overlays":overlays}),cancel).map(drop)
 }
 
+pub fn save_pdf_edits(output: &Path, edits: &mut [PdfEdit]) -> Result<PathBuf, String> {
+    if !output.is_absolute() || extension(output) != "pdf" || output.exists() {
+        return Err("Choose a new PDF filename to protect your existing files.".into());
+    }
+    if edits.is_empty() {
+        return Err("Keep at least one page.".into());
+    }
+    let mut sources = HashMap::new();
+    for edit in edits.iter_mut() {
+        if ![0, 90, 180, 270].contains(&edit.rotation) || !(1.0..=200_000.0).contains(&edit.width)
+            || !(1.0..=200_000.0).contains(&edit.height) || (edit.redact && edit.overlay.is_none()) {
+            return Err("Invalid PDF page edit.".into());
+        }
+        if let Some(source) = &mut edit.source {
+            if !sources.contains_key(source) {
+                let validated = validate_input(source)?;
+                pdf(&validated)?;
+                sources.insert(source.clone(), validated);
+            }
+            *source = sources[source].clone();
+        }
+    }
+    let temporary = tempfile::tempdir().map_err(err)?;
+    let ready = temporary.path().join("edited.pdf");
+    pdf_task(serde_json::json!({"operation":"edit","output":ready,"edits":edits}), &AtomicBool::new(false))?;
+    let folder = output.parent().ok_or("Select an output folder.")?;
+    let name = output.file_name().and_then(OsStr::to_str).ok_or("Invalid output name.")?;
+    save_output(&ready, folder, name, "pdf")
+}
+
 pub fn save_annotated(input:&Path,output:&Path,pages:&[u32],rotations:&[u32],overlays:Vec<Overlay>) -> Result<(),String> {
     if !output.is_absolute() || extension(output)!="pdf" || output.exists() {return Err("Choose a new PDF filename to protect your existing files.".into());}
     let dir = tempfile::tempdir().map_err(err)?;
@@ -359,15 +466,20 @@ fn compress(input:&Path,output:&Path,preset:&str,cancel:&AtomicBool) -> Result<(
     pdf_task(serde_json::json!({"operation":"compress","input":input,"output":output,"preset":preset}),cancel).map(drop)
 }
 
-fn recognize(input:&Path,language:&str,cancel:&AtomicBool) -> Result<String,String> {
+fn recognize(input:&Path,language:&str,page:Option<u32>,rotation:u32,cancel:&AtomicBool) -> Result<String,String> {
     if !["eng","ara","eng+ara","fra"].contains(&language) { return Err("Choose a supported OCR language.".into()); }
     let dir = tempfile::tempdir().map_err(err)?;
     let picture = dir.path().join("scan.png");
     let mut output = Vec::new();
     let count = if extension(input)=="pdf" {pdf_pages(input)?} else {0};
-    for number in 0..count.max(1) {
+    let selection = match page {
+        Some(page) if (1..=count).contains(&page) => page..=page,
+        Some(_) => return Err("OCR page is outside the PDF.".into()),
+        None => 1..=count.max(1),
+    };
+    for number in selection {
         let path = if count > 0 {
-            render_pdf(input,&picture,number+1,0,2400,cancel)?;
+            render_pdf(input,&picture,number,rotation,2400,cancel)?;
             &picture
         } else { input };
         let data = capture("tesseract",&[path_arg(path),"stdout".into(),"-l".into(),language.into()],cancel)?;
@@ -389,7 +501,8 @@ pub fn run(app:&AppHandle,task:Task,cancel:&AtomicBool) -> Result<ResultFiles,St
     let input=files.first().ok_or("Add at least one input file.")?;
     if task.operation=="ocr-pdf" {
         if extension(input)!="pdf" && !IMAGES.contains(&extension(input).as_str()) { return Err("Choose a PDF or an image for OCR.".into()); }
-        let text=recognize(input,task.language.as_deref().unwrap_or("eng"),cancel)?;
+        let text=recognize(input,task.language.as_deref().unwrap_or("eng"),task.pages.as_ref().and_then(|pages| pages.first()).copied(),
+            task.rotations.as_ref().and_then(|rotations| rotations.first()).copied().unwrap_or(0),cancel)?;
         return Ok(ResultFiles{outputs:Vec::new(),text:Some(text)});
     }
     let folder=output_folder(app,task.folder.clone())?;
