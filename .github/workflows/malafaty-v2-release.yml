@@ -5,7 +5,7 @@ on:
     branches: [release/v2]
     paths:
       - .github/workflows/malafaty-v2-release.yml
-      - Malafaty-V2-Source.zip
+      - Malafaty-V2-Source-r2.zip
       - v2/**
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
         shell: pwsh
         run: |
           if (!(Test-Path -LiteralPath v2/package.json)) {
-            Expand-Archive -LiteralPath Malafaty-V2-Source.zip -DestinationPath v2
+            Expand-Archive -LiteralPath Malafaty-V2-Source-r2.zip -DestinationPath v2
           }
           rustup toolchain install stable --profile minimal
       - name: Check TypeScript and build the installer
@@ -87,7 +87,7 @@ jobs:
       - name: Prepare build inputs
         run: |
           if [ ! -f v2/package.json ]; then
-            unzip -q Malafaty-V2-Source.zip -d v2
+            unzip -q Malafaty-V2-Source-r2.zip -d v2
           fi
       - name: Check TypeScript and build the RPM
         working-directory: v2
@@ -143,7 +143,7 @@ jobs:
             exit 0
           fi
           if [ ! -f v2/package.json ]; then
-            unzip -q Malafaty-V2-Source.zip -d v2
+            unzip -q Malafaty-V2-Source-r2.zip -d v2
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git add v2
@@ -163,4 +163,3 @@ jobs:
             "release-assets/$windows" "release-assets/$fedora" release-assets/SHA256SUMS.txt \
             --title "Malafaty 2.0.0" --notes-file release-notes.md \
             --target "$(git rev-parse HEAD)" --prerelease --latest=false
-
