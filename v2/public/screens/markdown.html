@@ -1,0 +1,53 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-5 overflow-y-auto">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px] text-format-word" aria-hidden="true">code</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Markdown &amp; HTML</h1>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
+                Release_Notes_v2.4.md • Convert Markdown, HTML, and clean PDF/DOCX exports offline
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="px-3.5 py-2 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface text-label-lg font-label">Export HTML</button>
+            <button type="button" class="px-4 py-2 rounded bg-dark-primary hover:bg-accent-violet text-dark-on-primary text-label-lg font-label">Export PDF</button>
+          </div>
+        </section>
+        <section aria-label="Markdown editor and preview" class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
+          <div class="rounded-xl bg-dark-surface border border-dark-outline-variant overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 bg-dark-surface-elevated border-b border-dark-outline-variant flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Markdown Source</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">GFM • UTF-8</span>
+            </div>
+            <textarea aria-label="Markdown source" rows="16" class="flex-1 w-full p-4 bg-dark-surface border-none font-mono text-body-sm text-dark-on-surface focus:outline-none focus:ring-0 resize-none"># Malafaty v2.4 Release Notes
+Offline-first desktop suite for local file conversion.
+## Highlights
+- **Batch PDF Merge &amp; Split** with bookmark preservation
+- **Bilingual OCR** supporting Arabic (`العربية`) and English
+- **Batch image conversion
+&gt; All conversions execute locally with zero telemetry.</textarea>
+          </div>
+          <div class="rounded-xl bg-dark-surface border border-dark-outline-variant overflow-hidden flex flex-col">
+            <div class="px-4 py-2.5 bg-dark-surface-elevated border-b border-dark-outline-variant flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Rendered HTML Preview</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">Synced</span>
+            </div>
+            <div class="p-5 flex flex-col gap-3">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Malafaty v2.4 Release Notes</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">Offline-first desktop suite for local file conversion.</p>
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface pt-1">Highlights</h3>
+              <ul class="list-disc pl-5 flex flex-col gap-1.5 text-body-md text-dark-on-surface-variant">
+                <li><strong class="text-dark-on-surface">Batch PDF Merge &amp; Split</strong> with bookmark preservation</li>
+                <li><strong class="text-dark-on-surface">Bilingual OCR</strong> supporting Arabic (العربية) and English</li>
+                <li><strong class="text-dark-on-surface">Batch image conversion</li>
+              </ul>
+              <blockquote class="mt-1 pl-3 border-l-2 border-accent-violet text-body-sm text-dark-on-surface-variant">
+                All conversions execute locally with zero telemetry.
+              </blockquote>
+            </div>
+          </div>
+        </section>
+      </main>

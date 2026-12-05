@@ -1,0 +1,165 @@
+name: Malafaty V2 installers
+
+on:
+  push:
+    branches: [release/v2]
+    paths:
+      - .github/workflows/malafaty-v2-release.yml
+      - Malafaty-V2-Source-r2.zip
+      - v2/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: malafaty-v2-release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows x64 NSIS
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare build inputs
+        shell: pwsh
+        run: |
+          if (!(Test-Path -LiteralPath v2/package.json)) {
+            Expand-Archive -LiteralPath Malafaty-V2-Source-r2.zip -DestinationPath v2
+          }
+          rustup toolchain install stable --profile minimal
+      - name: Check TypeScript and build the installer
+        working-directory: v2
+        run: |
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run desktop:build -- --bundles nsis
+      - name: Smoke-test the installed executable
+        run: |
+          $bundle = @(Get-ChildItem -LiteralPath v2/src-tauri/target/release/bundle/nsis -Filter *.exe -File)
+          if ($bundle.Count -ne 1) { throw "Expected exactly one Windows installer" }
+          $out = Join-Path $env:RUNNER_TEMP 'malafaty-v2-smoke'
+          $install = Start-Process -FilePath $bundle[0].FullName -ArgumentList "/S /D=$out" -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "NSIS installation exited with $($install.ExitCode)" }
+          $app = @(Get-ChildItem -LiteralPath $out -File -Filter malafaty.exe)
+          if ($app.Count -ne 1) { throw "Installed Malafaty.exe was not found" }
+          $env:MALAFATY_SMOKE_FILE = Join-Path $env:RUNNER_TEMP 'malafaty-v2-windows-ok'
+          $test = Start-Process -FilePath $app[0].FullName -ArgumentList '--self-test' -PassThru -Wait
+          if ($test.ExitCode -ne 0 -or !(Test-Path -LiteralPath $env:MALAFATY_SMOKE_FILE)) {
+            throw 'Installed Windows executable failed its conversion self-test'
+          }
+          New-Item -ItemType Directory -Path release-assets | Out-Null
+          Copy-Item -LiteralPath $bundle[0].FullName -Destination release-assets/Malafaty-Setup-2.0.0-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malafaty-v2-windows
+          path: release-assets/*.exe
+          if-no-files-found: error
+
+  fedora:
+    name: Fedora 44 x86_64 RPM
+    runs-on: ubuntu-latest
+    container: fedora:44
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install Fedora build dependencies
+        run: |
+          dnf -y install git tar gzip unzip curl wget file gcc gcc-c++ make \
+            pkgconf-pkg-config webkit2gtk4.1-devel libxdo-devel openssl-devel \
+            librsvg2-devel libappindicator-gtk3-devel rpm-build rust cargo
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare build inputs
+        run: |
+          if [ ! -f v2/package.json ]; then
+            unzip -q Malafaty-V2-Source-r2.zip -d v2
+          fi
+      - name: Check TypeScript and build the RPM
+        working-directory: v2
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run desktop:build -- --bundles rpm
+      - name: Smoke-test the Fedora installation
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          bundles=(v2/src-tauri/target/release/bundle/rpm/*.rpm)
+          test "${#bundles[@]}" -eq 1
+          test "$(rpm -qp --queryformat '%{VERSION} %{ARCH}' "${bundles[0]}")" = '2.0.0 x86_64'
+          dnf -y install "$PWD/${bundles[0]}"
+          export MALAFATY_SMOKE_FILE="$RUNNER_TEMP/malafaty-v2-fedora-ok"
+          malafaty --self-test
+          test -f "$MALAFATY_SMOKE_FILE"
+          mkdir release-assets
+          cp "${bundles[0]}" release-assets/malafaty-2.0.0-1.x86_64.rpm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malafaty-v2-fedora
+          path: release-assets/*.rpm
+          if-no-files-found: error
+
+  publish:
+    name: Publish both installers
+    needs: [windows, fedora]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: malafaty-v2-*
+          merge-multiple: true
+          path: release-assets
+      - name: Verify assets and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          windows=Malafaty-Setup-2.0.0-x64.exe
+          fedora=malafaty-2.0.0-1.x86_64.rpm
+          test -s "release-assets/$windows"
+          test -s "release-assets/$fedora"
+          (cd release-assets && sha256sum "$windows" "$fedora" > SHA256SUMS.txt)
+          if gh release view v2.0.0 --json tagName > /dev/null 2>&1; then
+            echo 'Release v2.0.0 already exists. Existing release assets were preserved.'
+            exit 0
+          fi
+          if [ ! -f v2/package.json ]; then
+            unzip -q Malafaty-V2-Source-r2.zip -d v2
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add v2
+            git commit -m "Add the Malafaty V2 desktop source"
+            git push origin HEAD:refs/heads/release/v2
+          fi
+          cat > release-notes.md <<'NOTES'
+          Malafaty V2 brings the new desktop interface, right-hand tools sidebar, Ctrl+K command palette, PDF Toolbox, and offline document and image conversion.
+
+          - Windows 10/11 x64 uses the per-user NSIS setup. The installer is unsigned. WebView2 is required.
+          - Fedora 44 x86_64 uses the RPM. Install it with sudo dnf install ./malafaty-2.0.0-1.x86_64.rpm.
+          - SHA256SUMS.txt contains the checksums for both installers.
+
+          This prerelease installs separately from the 0.6 distribution. Some PDF and Office operations require locally installed engines. See v2/README.md for dependencies and feature coverage.
+          NOTES
+          gh release create v2.0.0 \
+            "release-assets/$windows" "release-assets/$fedora" release-assets/SHA256SUMS.txt \
+            --title "Malafaty 2.0.0" --notes-file release-notes.md \
+            --target "$(git rev-parse HEAD)" --prerelease --latest=false

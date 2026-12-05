@@ -1,0 +1,158 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-6 overflow-y-auto">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-dark-primary-container/60 border border-accent-violet/35 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px] text-accent-highlight" aria-hidden="true">call_merge</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Merge PDF</h1>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
+                Combine multiple PDF documents in order, select page ranges, and preserve bookmarks locally
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Add PDF Files</span>
+            </button>
+            <button type="button" data-origin-click="mergeNow()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-dark-primary hover:bg-accent-violet text-dark-on-primary">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">merge_type</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Merge 4 PDFs</span>
+            </button>
+          </div>
+        </section>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section aria-label="PDF merge order" class="lg:col-span-8 rounded-xl bg-dark-surface border border-dark-outline-variant overflow-hidden flex flex-col">
+            <div class="px-4 py-3 bg-dark-surface-elevated border-b border-dark-outline-variant flex items-center justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Document Order</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-2 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-dark-on-surface-variant tabular-nums">4 files • 38 pages • 11.4 MB</span>
+              </div>
+              <button type="button" class="inline-flex items-center gap-1 text-label-sm font-label text-dark-on-surface-variant hover:text-dark-on-surface">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">sort_by_alpha</span>
+                <span>Sort A–Z</span>
+              </button>
+            </div>
+            <div id="merge-list" class="divide-y divide-dark-outline-variant">
+              <div class="merge-row px-4 py-3 flex items-center justify-between gap-4 hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant cursor-grab" aria-hidden="true">drag_indicator</span>
+                  <span class="w-6 h-6 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">1</span>
+                  <span class="material-symbols-outlined text-[20px] text-format-pdf shrink-0" aria-hidden="true">picture_as_pdf</span>
+                  <div class="min-w-0">
+                    <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Cover_Letter_2026.pdf</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">2 pages • 420 KB</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <input type="text" value="All (1–2)" aria-label="Page range for Cover_Letter_2026.pdf" class="w-24 h-8 px-2.5 rounded bg-dark-surface-elevated border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                  <button type="button" data-origin-click="moveUp(this)" aria-label="Move up" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
+                  </button>
+                  <button type="button" data-origin-click="moveDown(this)" aria-label="Move down" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
+                  </button>
+                  <button type="button" data-origin-click="this.closest(&#39;.merge-row&#39;).remove()" aria-label="Remove file" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              </div>
+              <div class="merge-row px-4 py-3 flex items-center justify-between gap-4 hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant cursor-grab" aria-hidden="true">drag_indicator</span>
+                  <span class="w-6 h-6 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">2</span>
+                  <span class="material-symbols-outlined text-[20px] text-format-pdf shrink-0" aria-hidden="true">picture_as_pdf</span>
+                  <div class="min-w-0">
+                    <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Q4_Financial_Summary.pdf</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">14 pages • 4.8 MB</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <input type="text" value="1–10" aria-label="Page range for Q4_Financial_Summary.pdf" class="w-24 h-8 px-2.5 rounded bg-dark-surface-elevated border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                  <button type="button" data-origin-click="moveUp(this)" aria-label="Move up" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
+                  </button>
+                  <button type="button" data-origin-click="moveDown(this)" aria-label="Move down" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
+                  </button>
+                  <button type="button" data-origin-click="this.closest(&#39;.merge-row&#39;).remove()" aria-label="Remove file" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              </div>
+              <div class="merge-row px-4 py-3 flex items-center justify-between gap-4 hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant cursor-grab" aria-hidden="true">drag_indicator</span>
+                  <span class="w-6 h-6 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">3</span>
+                  <span class="material-symbols-outlined text-[20px] text-format-pdf shrink-0" aria-hidden="true">picture_as_pdf</span>
+                  <div class="min-w-0">
+                    <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Technical_Appendix_v3.pdf</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">18 pages • 5.3 MB</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <input type="text" value="All (1–18)" aria-label="Page range for Technical_Appendix_v3.pdf" class="w-24 h-8 px-2.5 rounded bg-dark-surface-elevated border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                  <button type="button" data-origin-click="moveUp(this)" aria-label="Move up" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
+                  </button>
+                  <button type="button" data-origin-click="moveDown(this)" aria-label="Move down" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
+                  </button>
+                  <button type="button" data-origin-click="this.closest(&#39;.merge-row&#39;).remove()" aria-label="Remove file" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              </div>
+              <div class="merge-row px-4 py-3 flex items-center justify-between gap-4 hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant cursor-grab" aria-hidden="true">drag_indicator</span>
+                  <span class="w-6 h-6 rounded-sm bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">4</span>
+                  <span class="material-symbols-outlined text-[20px] text-format-pdf shrink-0" aria-hidden="true">picture_as_pdf</span>
+                  <div class="min-w-0">
+                    <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Signed_Authorization.pdf</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">4 pages • 910 KB</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <input type="text" value="All (1–4)" aria-label="Page range for Signed_Authorization.pdf" class="w-24 h-8 px-2.5 rounded bg-dark-surface-elevated border border-dark-outline-variant font-mono text-mono-sm text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                  <button type="button" data-origin-click="moveUp(this)" aria-label="Move up" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_upward</span>
+                  </button>
+                  <button type="button" data-origin-click="moveDown(this)" aria-label="Move down" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_downward</span>
+                  </button>
+                  <button type="button" data-origin-click="this.closest(&#39;.merge-row&#39;).remove()" aria-label="Remove file" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section aria-label="Merge output settings" class="lg:col-span-4 rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Output Settings</h2>
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Merged filename</span>
+              <input type="text" value="Combined_Packet_2026.pdf" class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant font-mono text-body-sm text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+            </label>
+            <div class="flex flex-col gap-2.5 pt-1">
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Preserve PDF bookmarks</span>
+                <input type="checkbox" checked class="w-4 h-4 rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-highlight">
+              </label>
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Create TOC from filenames</span>
+                <input type="checkbox" checked class="w-4 h-4 rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-highlight">
+              </label>
+              <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Normalize page size (A4)</span>
+                <input type="checkbox" class="w-4 h-4 rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-highlight">
+              </label>
+            </div>
+            <div id="merge-status" class="hidden rounded-lg bg-dark-surface border border-dark-outline-variant p-3 flex items-center gap-2 text-success">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Merged locally • Saved to Output folder</span>
+            </div>
+          </section>
+        </div>
+      </main>

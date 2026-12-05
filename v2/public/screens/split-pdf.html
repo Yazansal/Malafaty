@@ -1,0 +1,126 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-6 overflow-y-auto">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[22px] text-format-pdf" aria-hidden="true">content_cut</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Split PDF</h1>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
+                Annual_Report_2026.pdf • 12 pages • Extract ranges or split into separate files locally
+              </p>
+            </div>
+          </div>
+          <button type="button" data-origin-click="splitNow()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-dark-primary hover:bg-accent-violet text-dark-on-primary">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">content_cut</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Split into 3 Files</span>
+          </button>
+        </section>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section aria-label="Page split preview" class="lg:col-span-8 rounded-xl bg-dark-surface border border-dark-outline-variant p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-4">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Page Break Preview</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Click a page to toggle extraction</span>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+              <div class="rounded-lg bg-dark-surface-elevated border border-accent-violet/50 p-3 flex flex-col gap-2">
+                <div class="aspect-[3/4] rounded bg-dark-background border border-dark-outline-variant flex items-center justify-center">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">P. 01</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 1</span>
+                  <span class="w-2 h-2 rounded-full bg-accent-violet" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-dark-surface-elevated border border-accent-violet/50 p-3 flex flex-col gap-2">
+                <div class="aspect-[3/4] rounded bg-dark-background border border-dark-outline-variant flex items-center justify-center">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">P. 02</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 1</span>
+                  <span class="w-2 h-2 rounded-full bg-accent-violet" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-dark-surface-elevated border border-accent-violet/50 p-3 flex flex-col gap-2">
+                <div class="aspect-[3/4] rounded bg-dark-background border border-dark-outline-variant flex items-center justify-center">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">P. 03</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 1</span>
+                  <span class="w-2 h-2 rounded-full bg-accent-violet" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-dark-surface-elevated border border-accent-violet/50 p-3 flex flex-col gap-2">
+                <div class="aspect-[3/4] rounded bg-dark-background border border-dark-outline-variant flex items-center justify-center">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">P. 04</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 1</span>
+                  <span class="w-2 h-2 rounded-full bg-accent-violet" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-dark-surface-elevated border border-info/50 p-3 flex flex-col gap-2">
+                <div class="aspect-[3/4] rounded bg-dark-background border border-dark-outline-variant flex items-center justify-center">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">P. 05</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 2</span>
+                  <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-dark-surface-elevated border border-info/50 p-3 flex flex-col gap-2">
+                <div class="aspect-[3/4] rounded bg-dark-background border border-dark-outline-variant flex items-center justify-center">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">P. 06</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 2</span>
+                  <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-dark-surface-elevated border border-info/50 p-3 flex flex-col gap-2">
+                <div class="aspect-[3/4] rounded bg-dark-background border border-dark-outline-variant flex items-center justify-center">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">P. 07</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 2</span>
+                  <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="rounded-lg bg-dark-surface-elevated border border-info/50 p-3 flex flex-col gap-2">
+                <div class="aspect-[3/4] rounded bg-dark-background border border-dark-outline-variant flex items-center justify-center">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">P. 08</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 2</span>
+                  <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+                </div>
+              </div>
+            </div>
+          </section>
+          <section aria-label="Split configuration" class="lg:col-span-4 rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Split Method</h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" class="px-3 py-2 rounded bg-dark-primary-container border border-accent-violet/45 text-dark-on-primary-container text-label-sm font-label">By Ranges</button>
+              <button type="button" class="px-3 py-2 rounded bg-dark-surface border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface text-label-sm font-label">Fixed Pages</button>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="rounded-lg bg-dark-surface border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 1</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Pages 1–4</span>
+              </div>
+              <div class="rounded-lg bg-dark-surface border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 2</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Pages 5–8</span>
+              </div>
+              <div class="rounded-lg bg-dark-surface border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface">Part 3</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Pages 9–12</span>
+              </div>
+            </div>
+            <div id="split-status" class="hidden rounded-lg bg-dark-surface border border-dark-outline-variant p-3 flex items-center gap-2 text-success">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">3 PDF files exported locally</span>
+            </div>
+          </section>
+        </div>
+      </main>

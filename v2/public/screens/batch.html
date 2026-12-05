@@ -1,0 +1,121 @@
+<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-5 overflow-y-auto">
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-col gap-0.5">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Batch Image Processing</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">
+              Convert and resize images locally.</p>
+          </div>
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-dark-surface-elevated border border-dark-outline-variant text-success">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline • GPU Accelerated</span>
+          </span>
+        </section>
+        <div class="grid grid-cols-12 gap-5 items-start">
+          <div class="col-span-7 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5" role="group" aria-label="Quick image presets">
+                <button type="button" data-origin-click="selectPreset(this)" aria-pressed="true" class="preset-pill px-2.5 py-1 rounded text-label-sm font-label bg-dark-primary-container text-dark-on-primary-container border border-accent-violet/35">WebP Optimize</button>
+                <button type="button" data-origin-click="selectPreset(this)" class="preset-pill px-2.5 py-1 rounded text-label-sm font-label bg-dark-surface-elevated border border-dark-outline-variant text-dark-on-surface-variant hover:text-dark-on-surface">Resize 50%</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-label-sm font-label text-dark-on-surface">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+                  <span>Add Files</span>
+                </button>
+              </div>
+            </div>
+            <section aria-label="Queued image files" class="rounded-xl bg-dark-surface border border-dark-outline-variant divide-y divide-dark-outline-variant overflow-hidden">
+              <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-lg bg-format-image flex flex-col items-center justify-center text-dark-background shrink-0">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">image</span>
+                    <span class="font-mono text-[9px] font-bold leading-none">PNG</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface truncate">Hero_Banner_Raw.png</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">3840×2160 • 14.2 MB → WebP 1920px (~1.8 MB)</div>
+                  </div>
+                </div>
+                <button type="button" aria-label="Remove Hero_Banner_Raw.png" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-error hover:bg-dark-surface-elevated shrink-0">
+                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+              <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-dark-surface-hover transition-colors duration-state-change">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-lg bg-format-image flex flex-col items-center justify-center text-dark-background shrink-0">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_library</span>
+                    <span class="font-mono text-[9px] font-bold leading-none">JPG</span>
+                  </div>
+                  <div class="min-w-0">
+                    <div data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface truncate">Product_Shot_01.jpg</div>
+                    <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">4000×3000 • 6.8 MB → WebP 1920px (~920 KB)</div>
+                  </div>
+                </div>
+                <button type="button" aria-label="Remove Product_Shot_01.jpg" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-error hover:bg-dark-surface-elevated shrink-0">
+                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+              </section>
+            <div id="batch-progress-box" class="hidden relative overflow-hidden rounded-xl bg-dark-surface-elevated border border-accent-violet/45 p-4">
+              <div id="batch-wash" class="progress-wash absolute inset-y-0 left-0 pointer-events-none" style="width: 0%;" aria-hidden="true"></div>
+              <div class="relative z-10 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-[20px] text-accent-highlight animate-spin" aria-hidden="true">sync</span>
+                  <div>
+                    <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Processing images locally…</div>
+                    <div id="batch-status-text" data-design-text-token="body-sm" class="font-body text-body-sm text-accent-highlight tabular-nums">Local processing</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside aria-label="Image processing rules" class="col-span-5 flex flex-col gap-4">
+            <div class="rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-4 flex flex-col gap-3.5">
+              <div class="flex items-center gap-2 border-b border-dark-outline-variant pb-2.5">
+                <span class="material-symbols-outlined text-[18px] text-format-image" aria-hidden="true">tune</span>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Image Rules</h2>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Target format</span>
+                  <select class="h-9 px-2.5 rounded bg-dark-surface border border-dark-outline-variant text-body-sm text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                    <option selected>WebP (.webp)</option>
+                    <option>AVIF (.avif)</option>
+                    <option>JPEG (.jpg)</option>
+                    <option>PNG (.png)</option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Max width</span>
+                  <select class="h-9 px-2.5 rounded bg-dark-surface border border-dark-outline-variant text-body-sm text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                    <option selected>1920 px (FHD)</option>
+                    <option>1280 px (HD)</option>
+                    <option>Keep Original</option>
+                  </select>
+                </label>
+              </div>
+              <label class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Compression quality</span>
+                  <span id="quality-val" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent-highlight tabular-nums">85%</span>
+                </div>
+                <input type="range" min="40" max="100" value="85" data-origin-input="document.getElementById(&#39;quality-val&#39;).textContent=this.value+&#39;%&#39;" class="w-full accent-accent-violet cursor-pointer">
+              </label>
+              <label class="flex items-center gap-2 text-body-sm text-dark-on-surface">
+                <input type="checkbox" checked class="rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-violet">
+                <span>Strip EXIF &amp; GPS metadata</span>
+              </label>
+            </div>
+            <div class="rounded-xl bg-dark-surface-elevated/90 border border-dark-outline-variant p-4 flex flex-col gap-3">
+              <div class="flex items-center justify-between text-body-sm text-dark-on-surface-variant">
+                <span>Output:</span>
+                <span class="font-mono text-mono-sm text-dark-on-surface truncate">...\Malafaty\Output</span>
+              </div>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" data-origin-click="runBatchMedia()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-dark-primary text-dark-on-primary hover:bg-accent-violet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-highlight transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Run Batch</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </main>
