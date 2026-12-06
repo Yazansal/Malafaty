@@ -30,7 +30,7 @@ try {
         if(command==='choose_input') return [file];
         if(command==='take_launches') return [];
         if(command==='check_update') return null;
-        if(command==='pdf_reader_sizes') return [[595,842],[595,842]];
+        if(command==='pdf_reader_sizes') return [[595,842],[595,842],[595,842]];
         if(command==='pdf_reader_preview'||command==='pdf_page_image') return png;
         if(command==='run_task') return {outputs:[],text:'Real fixture OCR result'};
         throw new Error('Unexpected desktop command: '+command);
@@ -73,8 +73,28 @@ try {
   await page.getByRole('button',{name:'Next page'}).click();
   await page.locator('[data-reader-preview] img[alt="Page 2"]').waitFor();
   assert(calls.some(([name,args])=>name==='pdf_reader_preview'&&args.page===2));
+
+  await page.getByRole('button',{name:'Open in Editor'}).click();
+  await page.getByRole('main',{name:'Edit PDF'}).waitFor();
+  await page.locator('[data-reader-preview] canvas').first().waitFor();
+  const viewport=page.getByLabel('Scrollable PDF editor');
+  assert(await viewport.evaluate(el=>el.scrollHeight>el.clientHeight));
+  await viewport.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await page.waitForFunction(()=>document.querySelector('#editor-status').textContent.includes('Page 3 of 3'));
+  const cursors=new Set();
+  for(const tool of ['Pan','Highlight','Add Text','Draw','Sign','Redact']){
+    await page.getByRole('button',{name:tool,exact:true}).click();
+    const target=page.locator('[data-page="2"] canvas');
+    cursors.add(await target.evaluate(el=>getComputedStyle(el).cursor));
+    assert.equal(await page.getByRole('button',{name:tool,exact:true}).getAttribute('aria-pressed'),'true');
+  }
+  assert.equal(cursors.size,6,'Each editor tool must have a distinct cursor');
+  await page.getByRole('button',{name:'Highlight',exact:true}).click();
+  const pink=page.getByRole('button',{name:'Pink highlight'});
+  await pink.click();
+  assert.equal(await pink.getAttribute('aria-pressed'),'true');
   assert.deepEqual(errors,[]);
-  console.log('Passed: responsive Recent Files, empty and real-file previews, OCR, and PDF navigation.');
+  console.log('Passed: responsive Recent Files, file previews, OCR, PDF navigation, editor scrolling, cursors, and highlight colors.');
 } finally {
   await browser?.close();
   server.kill();

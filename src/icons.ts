@@ -39,7 +39,7 @@ const paths: Record<string,string> = {
  draw:'m4 19 1-5L16 3l5 5L10 19z M14 5l5 5',ink_highlighter:'m4 15 2-5L16 2l6 6-10 9z m1 1-2 5h5l3-3',
  ink_eraser:'m4 13 9-9 7 7-9 9H8z M8 9l7 7 M12 20h10',
  title:'M4 5h16M12 5v15m-4 0h8',signature:'M2 15c5-1 9-11 7-12-3-1-8 13-4 16 2 1 4-4 5-4 1 0 0 3 2 3s2-3 3-3l1 2h6',
- arrow_selector_tool:'M5 3l14 11-7 1-3 6z',layers:'m2 9 10-6 10 6-10 6z M2 13l10 6 10-6M2 17l10 6 10-6',
+ arrow_selector_tool:'M5 3l14 11-7 1-3 6z',pan_tool:'M8 12V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 5-3 8-7 8h-2c-2 0-3-1-5-3l-3-4a1.5 1.5 0 0 1 2-2z',layers:'m2 9 10-6 10 6-10 6z M2 13l10 6 10-6M2 17l10 6 10-6',
  document_scanner:'M8 2H3v5m13-5h5v5M3 17v5h5m13-5v5h-5 M7 7h10v10H7z M9 11h6m-6 3h6',
  menu_book:'M3 4h5l4 2 4-2h5v15h-5l-4 2-4-2H3z M12 6v15',
  note_add:file+' M12 10v8m-4-4h8',save:'M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7',

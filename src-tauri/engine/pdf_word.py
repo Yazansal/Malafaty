@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 import pypdfium2 as pdfium
 from docx import Document
 from docx.enum.section import WD_SECTION_START
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_ROW_HEIGHT_RULE
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -24,7 +25,8 @@ from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.shared import Pt, RGBColor
 from docx.text.run import Run
 from pdfplumber.table import cells_to_tables, edges_to_intersections, intersections_to_cells, merge_edges
-from PIL import ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from pypdf import PdfWriter
 
 
 def page_pixels(page, dpi):
@@ -45,7 +47,7 @@ def picture(paragraph, image, width, height):
     return paragraph.add_run().add_picture(stream, width=Pt(width), height=Pt(height))
 
 
-def full_page_picture(paragraph, image, width, height):
+def floating_picture(paragraph, image, width, height, x=0, y=0):
     inline = picture(paragraph, image, width, height)._inline
     inline.tag = qn("wp:anchor")
     for name, value in {
@@ -61,7 +63,7 @@ def full_page_picture(paragraph, image, width, height):
         else:
             child.set("relativeFrom", "page")
             offset = OxmlElement("wp:posOffset")
-            offset.text = "0"
+            offset.text = str(int(Pt(x if index == 1 else y)))
             child.append(offset)
         inline.insert(index, child)
     inline.insert(4, OxmlElement("wp:wrapNone"))
@@ -82,7 +84,7 @@ def scan_page(document, page, width, height, dpi):
     paragraph.paragraph_format.space_before = Pt(0)
     paragraph.paragraph_format.space_after = Pt(0)
     paragraph.paragraph_format.line_spacing = Pt(1)
-    full_page_picture(paragraph, page_pixels(page, dpi), width, height)
+    floating_picture(paragraph, page_pixels(page, dpi), width, height)
 
 
 def inside(x, y, box):
@@ -112,9 +114,16 @@ def text_style(char):
     name = re.sub(r"^[A-Z]{6}\+", "", char.get("fontname") or "")
     lower = name.lower()
     family = re.split(r"[-,]", name)[0].strip()
-    family = {"Helvetica": "Arial", "Times": "Times New Roman", "Courier": "Courier New"}.get(family, family)
+    family = re.sub(r"(?:PS)?(?:BoldItalic|BoldOblique|Regular|Italic|Oblique|Bold)?MT$", "", family)
+    family = {"Helvetica": "Arial", "ArialBold": "Arial", "Times": "Times New Roman",
+              "TimesNewRoman": "Times New Roman", "TimesNewRomanPS": "Times New Roman", "Courier": "Courier New",
+              "CourierNew": "Courier New"}.get(family, family)
+    if name.casefold().startswith("wingdings") and char.get("text") in {"\uf06c", "\uf0b7"}:
+        family = "Arial"
+    matrix = char.get("matrix")
+    skew = bool(matrix and char.get("upright") and abs(matrix[2]) > .1 and abs(matrix[1]) < .05)
     return family, char.get("size"), "bold" in lower or "black" in lower, \
-        "italic" in lower or "oblique" in lower, rgb(char.get("non_stroking_color"))
+        skew or "italic" in lower or "oblique" in lower, rgb(char.get("non_stroking_color")), char.get("underline", False)
 
 
 def link_for(char, hyperlinks):
@@ -145,13 +154,15 @@ def add_text_run(paragraph, text, style, link):
         run.text = text
     else:
         run = paragraph.add_run(text)
-    family, size, bold, italic, color = style
+    family, size, bold, italic, color, underline = style
     if family:
         run.font.name = family
     if size and math.isfinite(size) and 1 <= size <= 160:
         run.font.size = Pt(size)
     run.bold = bold
     run.italic = italic
+    if underline:
+        run.underline = True
     if color:
         run.font.color.rgb = color
     if any(unicodedata.bidirectional(char) in {"R", "AL"} for char in text):
@@ -238,18 +249,25 @@ def styled_line(paragraph, chars, hyperlinks, scale):
     prior = None
     for char in chars:
         text = normalize_glyph(char["text"])
+        if text in {"\uf06c", "\uf0b7"}:
+            text = "●"
         if not text:
             continue
         style = text_style(char)
         style = (style[0], style[1] * scale if style[1] else None, *style[2:])
         link = link_for(char, hyperlinks)
         gap = char["x0"] - prior["x1"] if prior else 0
+        if prior and char.get("matrix") and prior.get("matrix") and prior.get("adv") is not None:
+            current_matrix, prior_matrix = char["matrix"], prior["matrix"]
+            if abs(prior_matrix[2]) > .1 and abs(prior_matrix[1]) < .05:
+                advance = prior["adv"] * prior_matrix[0]
+                gap = max(gap, current_matrix[4] - prior_matrix[4] - advance)
         if (unicodedata.category(text[0]).startswith("M") and glyphs
                 and not glyphs[-1][0].isspace() and gap <= 1):
             previous, previous_style, previous_link = glyphs.pop()
             glyphs.append((previous + text, previous_style, previous_link))
             continue
-        if prior and (char.get("ocr") or gap > max(1.5, (char.get("size") or 10) * 0.16)) and not prior["text"].endswith(" ") and not text.startswith(" "):
+        if prior and (char.get("ocr") or gap > max(0.85, (char.get("size") or 10) * 0.105)) and not prior["text"].endswith(" ") and not text.startswith(" "):
             glyphs.append((" ", style, None))
         glyphs.append((text, style, link))
         prior = char
@@ -279,27 +297,49 @@ def write_line(paragraph, rtl, ordered):
 
 
 def line_groups(chars, reserved):
+    def baseline(char):
+        matrix = char.get("matrix")
+        if matrix and char.get("upright", True):
+            return -matrix[5]
+        return char["bottom"]
+
     ordered = sorted(
         (char for char in chars if char.get("text") and not any(
             inside((char["x0"] + char["x1"]) / 2, (char["top"] + char["bottom"]) / 2, box) for box in reserved
         )),
-        key=lambda char: (char["bottom"], char["x0"]),
+        key=lambda char: (baseline(char), char["x0"]),
     )
     group = []
-    baseline = 0
+    previous = 0
     for char in ordered:
         tolerance = max(2, min(5, (char.get("size") or 10) * 0.23))
-        if group and abs(char["bottom"] - baseline) > tolerance:
+        if group and abs(baseline(char) - previous) > tolerance:
             yield sorted(group, key=lambda item: item["x0"])
             group = []
         if not group:
-            baseline = char["bottom"]
+            previous = baseline(char)
         group.append(char)
     if group:
         yield sorted(group, key=lambda item: item["x0"])
 
 
-def add_table(document, boxes, chars, hyperlinks, scale, usable_width, offset):
+def xml_property(parent, name, attributes, before=()):
+    element = OxmlElement("w:" + name)
+    for key, value in attributes.items():
+        element.set(qn("w:" + key), str(value))
+    if before:
+        parent.insert_element_before(element, *before)
+    else:
+        parent.append(element)
+    return element
+
+
+def twips(points):
+    return round(points * 20)
+
+
+def add_table(document, boxes, chars, hyperlinks, scale, usable_width, offset, *,
+              anchor=None, fills=(), ruled=True):
     def grid_axis(axis):
         return sorted({round(box[index], 2) for box in boxes for index in (axis, axis + 2)})
 
@@ -307,18 +347,32 @@ def add_table(document, boxes, chars, hyperlinks, scale, usable_width, offset):
     if len(xs) < 2 or len(ys) < 2 or (len(xs) - 1) * (len(ys) - 1) > 10_000:
         return
     table = document.add_table(rows=len(ys) - 1, cols=len(xs) - 1)
-    table.style = "Table Grid"
+    table.style = "Table Grid" if ruled else "Normal Table"
     table.autofit = False
-    indent = OxmlElement("w:tblInd")
-    indent.set(qn("w:w"), str(round(offset * 20)))
-    indent.set(qn("w:type"), "dxa")
-    table._tbl.tblPr.insert_element_before(indent, "w:tblBorders", "w:tblLayout", "w:tblLook")
+    properties = table._tbl.tblPr
+    if anchor:
+        xml_property(properties, "tblpPr", {
+            "horzAnchor": "page", "vertAnchor": "page", "tblpX": twips(anchor[0]), "tblpY": twips(anchor[1]),
+            "leftFromText": 0, "rightFromText": 0, "topFromText": 0, "bottomFromText": 0,
+        }, ("w:tblW",))
+    else:
+        xml_property(properties, "tblInd", {"w": twips(offset), "type": "dxa"},
+                     ("w:tblBorders", "w:tblLayout", "w:tblLook"))
     ratio = min(scale, max(1, usable_width - offset) / (xs[-1] - xs[0]))
+    size = properties.find(qn("w:tblW"))
+    size.set(qn("w:type"), "dxa")
+    size.set(qn("w:w"), str(twips((xs[-1]-xs[0])*ratio)))
+    base_margins = xml_property(properties, "tblCellMar", {}, ("w:tblLook",))
+    for side in ("top", "left", "bottom", "right"):
+        xml_property(base_margins, side, {"w":0, "type":"dxa"})
     for index, column in enumerate(table.columns):
         width = Pt((xs[index + 1] - xs[index]) * ratio)
         column.width = width
         for cell in column.cells:
             cell.width = width
+    for index, row in enumerate(table.rows):
+        row.height = Pt((ys[index + 1] - ys[index]) * ratio)
+        row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
     occupied = {}
     for char in chars:
         col = bisect_right(xs, (char["x0"] + char["x1"]) / 2) - 1
@@ -334,85 +388,161 @@ def add_table(document, boxes, chars, hyperlinks, scale, usable_width, offset):
             cell = cell.merge(table.cell(bottom, right))
         contents = [char for r in range(row, bottom + 1) for c in range(col, right + 1)
                     for char in occupied.get((r, c), ())]
+        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+        settings = cell._tc.get_or_add_tcPr()
+        x_center, y_center = (x0 + x1) / 2, (y0 + y1) / 2
+        for rect in reversed(fills):
+            if inside(x_center, y_center, (rect["x0"], rect["top"], rect["x1"], rect["bottom"])):
+                color = rgb(rect["non_stroking_color"])
+                if color is not None:
+                    xml_property(settings, "shd", {"val": "clear", "fill": str(color)}, ("w:tcMar", "w:vAlign"))
+                break
+        padding = min(8, max(0, min((c["x0"] for c in contents), default=x0+3) - x0))
+        rtl_padding = min(8, max(0, x1 - max((c["x1"] for c in contents), default=x1-3)))
+        margins = xml_property(settings, "tcMar", {}, ("w:vAlign",))
+        for side, value in (("top",0),("left",padding),("bottom",0),("right",rtl_padding)):
+            xml_property(margins, side, {"w": twips(value * ratio), "type":"dxa"})
         for index, line in enumerate(line_groups(contents, [])):
             paragraph = cell.paragraphs[0] if index == 0 else cell.add_paragraph()
-            paragraph.paragraph_format.space_before = paragraph.paragraph_format.space_after = Pt(0)
+            fmt = paragraph.paragraph_format
+            fmt.space_before = fmt.space_after = Pt(0)
+            fmt.line_spacing = Pt(max(1, max((c.get("size") or 10) for c in line) * ratio * 1.08))
+            fmt.widow_control = False
             styled_line(paragraph, line, hyperlinks, ratio)
 
 
 def detect_tables(meta, visible):
-    ruled = [(table.bbox, table.cells) for table in meta.find_tables()
+    ruled = [(table.bbox, table.cells, True) for table in meta.find_tables()
              if boxes_overlap(table.bbox, visible) and len(table.columns) > 1 and len(table.rows) > 1]
     # Text-based detection also recognizes aligned unruled grids. Require
     # repeated occupied cells, since aligned prose alone is common on PDFs.
     for candidate in meta.find_tables({"vertical_strategy": "text", "horizontal_strategy": "text",
                                        "min_words_vertical": 3, "min_words_horizontal": 2}):
-        if not boxes_overlap(candidate.bbox, visible) or any(boxes_overlap(candidate.bbox, bbox) for bbox, _ in ruled):
+        if not boxes_overlap(candidate.bbox, visible) or any(boxes_overlap(candidate.bbox, bbox) for bbox, *_ in ruled):
             continue
         filled = [(row, geometry) for row, geometry in zip(candidate.extract(), candidate.rows)
                   if any(text and text.strip() for text in row)]
-        if len(filled) < 3 or len(candidate.columns) < 2:
+        columns = len(candidate.columns)
+        if not 3 <= len(filled) <= 50 or not 2 <= columns <= 8:
             continue
-        if sum(sum(bool(text and text.strip()) for text in row) >= 2 for row, _ in filled) >= len(filled) * 0.8:
+        if candidate.bbox[3] - candidate.bbox[1] > (visible[3] - visible[1]) * 0.65:
+            continue
+        minimum = max(2, math.ceil(columns * .7))
+        populated = [sum(bool(text and text.strip()) for text in row) for row, _ in filled]
+        brief = sum(bool(text and len(text.split()) <= 8) for row, _ in filled for text in row)
+        if sum(n >= minimum for n in populated) >= len(filled) * 0.8 and brief >= sum(populated) * .75:
             # Text-based boundaries often enclose whitespace between lines as
             # separate rows. Extend each occupied row to the next one's top.
             boxes = []
             for index, (_, row) in enumerate(filled):
                 bottom = filled[index+1][1].bbox[1] if index+1 < len(filled) else row.bbox[3]
                 boxes.extend((cell[0], cell[1], cell[2], bottom) for cell in row.cells if cell)
-            ruled.append(((candidate.bbox[0], filled[0][1].bbox[1], candidate.bbox[2], filled[-1][1].bbox[3]), boxes))
+            ruled.append(((candidate.bbox[0], filled[0][1].bbox[1], candidate.bbox[2], filled[-1][1].bbox[3]), boxes, False))
     return ruled
 
 
-def rich_page(document, meta, rendered, width, height, scale, dpi):
-    margin = 10
-    visible = meta.cropbox
+def box_for(line):
+    return (min(glyph["x0"] for glyph in line), min(glyph["top"] for glyph in line),
+            max(glyph["x1"] for glyph in line), max(glyph["bottom"] for glyph in line))
+
+
+def line_fragments(line):
+    # A shared baseline does not make widely spaced header labels one line of prose.
+    fragment = []
+    for glyph in line:
+        if fragment and (glyph["x0"] - fragment[-1]["x1"] > max(22, (glyph.get("size") or 10) * 2.3)
+                         or (len(fragment) == 1 and fragment[0]["text"] in {"\uf06c", "\uf0b7", "●"})):
+            yield fragment
+            fragment = []
+        fragment.append(glyph)
+    if fragment:
+        yield fragment
+
+
+def fixed_paragraph(document, box, line, hyperlinks, origin, scale, width):
+    left, top, right, bottom = box
+    origin_x, origin_y = origin
+    size = max((glyph.get("size") or 10) for glyph in line)
+    rtl, _ = logical_line([(normalize_glyph(glyph["text"]),) for glyph in line])
+    padding = min(15, width * 0.03)
+    x = (left - origin_x) * scale - (padding if rtl else 0)
+    frame_width = (right-left) * scale + padding
+    paragraph = document.add_paragraph()
+    fmt = paragraph.paragraph_format
+    fmt.space_before = fmt.space_after = Pt(0)
+    fmt.keep_with_next = False
+    fmt.widow_control = False
+    fmt.line_spacing = Pt(max(2, size * scale))
+    xml_property(paragraph._p.get_or_add_pPr(), "framePr", {
+        "x":twips(max(0,x)), "y":twips(max(0,(top-origin_y)*scale)),
+        "w":twips(min(width-max(0,x),frame_width)), "hAnchor":"page", "vAnchor":"page",
+        "wrap":"none", "hSpace":0, "vSpace":0,
+    }, ("w:widowControl", "w:bidi", "w:spacing", "w:ind", "w:jc"))
+    styled_line(paragraph, line, hyperlinks, scale)
+
+
+def add_page_art(document, image, visible, width, height, masks):
     left, top, right, bottom = visible
-    table_objects = detect_tables(meta, visible)
-    reserved = [bbox for bbox, _ in table_objects]
-    events = [(bbox[1], bbox[0], "table", bbox, boxes) for bbox, boxes in table_objects]
-    for chars in line_groups(meta.chars, reserved):
-        box = (chars[0]["x0"], min(char["top"] for char in chars),
-               max(char["x1"] for char in chars), max(char["bottom"] for char in chars))
-        if boxes_overlap(box, visible):
-            events.append((box[1], box[0], "line", box, chars))
-    for item in meta.images:
-        bounds = (max(left,item["x0"]), max(top,item["top"]), min(right,item["x1"]), min(bottom,item["bottom"]))
-        if bounds[2] - bounds[0] >= 3 and bounds[3] - bounds[1] >= 3:
-            events.append((bounds[1], bounds[0], "image", bounds, None))
-    events.sort(key=lambda item: (item[0], item[1]))
-    picture_page = None
-    last_bottom = top + margin / scale
-    for _, _, kind, box, value in events:
+    x_scale, y_scale = image.width / (right-left), image.height / (bottom-top)
+    draw = ImageDraw.Draw(image)
+    for x0, y0, x1, y1 in masks:
+        draw.rectangle(((x0-left)*x_scale, (y0-top)*y_scale,
+                        (x1-left)*x_scale, (y1-top)*y_scale), fill="white")
+    ink = ImageChops.difference(image, Image.new("RGB", image.size, "white")).getbbox()
+    if not ink:
+        return
+    x_ratio, y_ratio = width / image.width, height / image.height
+    paragraph = document.add_paragraph()
+    paragraph.paragraph_format.line_spacing = Pt(1)
+    paragraph.paragraph_format.space_before = paragraph.paragraph_format.space_after = Pt(0)
+    floating_picture(paragraph, image.crop(ink), (ink[2]-ink[0])*x_ratio, (ink[3]-ink[1])*y_ratio,
+                     ink[0]*x_ratio, ink[1]*y_ratio)
+
+
+def rich_page(document, meta, artwork, width, height, scale, dpi):
+    visible = meta.cropbox
+    left, top, _, _ = visible
+    tables = detect_tables(meta, visible)
+    reserved = [bounds for bounds, _, _ in tables]
+    characters = meta.dedupe_chars(tolerance=0.5, extra_attrs=("fontname", "size")).chars
+    filled = [rect for rect in meta.rects if rect.get("fill")]
+    events = [(bounds[1], bounds[0], "table", bounds, (boxes, ruled)) for bounds, boxes, ruled in tables]
+    rules = [rule for rule in meta.lines if abs(rule["bottom"]-rule["top"]) < .4
+             and rule["x1"] - rule["x0"] > 3 and not any(inside((rule["x0"]+rule["x1"])/2, rule["top"], box)
+                                                       for box in reserved)]
+    artwork_masks = [(x0-.6, y0-.6, x1+.6, y1+.6) for (x0,y0,x1,y1), _, ruled in tables if ruled]
+    for line in line_groups(characters, reserved):
+        for fragment in line_fragments(line):
+            box = box_for(fragment)
+            if not boxes_overlap(box, visible):
+                continue
+            for rule in rules:
+                if not box[3]-4.5 <= rule["top"] <= box[3]+1.6 or rule["x0"] >= box[2] or rule["x1"] <= box[0]:
+                    continue
+                fragment = [{**glyph, "underline": True} if glyph["x0"] + .4 < rule["x1"] and
+                            glyph["x1"] - .4 > rule["x0"] else glyph for glyph in fragment]
+                pad = (rule.get("linewidth") or 1)*.5 + .35
+                artwork_masks.append((rule["x0"]-pad, rule["top"]-pad, rule["x1"]+pad, rule["bottom"]+pad))
+            events.append((box[1], box[0], "line", box, fragment))
+    if artwork is not None and (meta.images or meta.curves or meta.lines or meta.rects):
+        add_page_art(document, page_pixels(artwork, max(dpi, 144)), visible, width, height, artwork_masks)
+    hyperlinks = meta.hyperlinks
+    for _, _, kind, box, data in sorted(events, key=lambda item: item[:2]):
         if kind == "table":
-            add_table(document, value, meta.chars, meta.hyperlinks, scale, width - 2 * margin,
-                      max(0, (box[0] - left) * scale - margin))
-            last_bottom = max(last_bottom, box[3])
-            continue
-        paragraph = document.add_paragraph()
-        fmt = paragraph.paragraph_format
-        fmt.space_before = Pt(min(64, max(0, (box[1] - last_bottom) * scale)))
-        fmt.space_after = Pt(0)
-        fmt.left_indent = Pt(max(0, (box[0] - left) * scale - margin))
-        fmt.keep_with_next = False
-        fmt.widow_control = False
-        if kind == "image":
-            if picture_page is None:
-                picture_page = page_pixels(rendered, max(150, dpi))
-            zoom_x = picture_page.width / (right - left)
-            zoom_y = picture_page.height / (bottom - top)
-            img = picture_page.crop((math.floor((box[0] - left) * zoom_x), math.floor((box[1] - top) * zoom_y),
-                                     math.ceil((box[2] - left) * zoom_x), math.ceil((box[3] - top) * zoom_y)))
-            image_width, image_height = (box[2] - box[0]) * scale, (box[3] - box[1]) * scale
-            room_x = max(1, width - margin - max(margin, (box[0] - left) * scale))
-            fit = min(1, room_x / image_width, max(1, height - 2 * margin - 6) / image_height)
-            picture(paragraph, img, image_width * fit, image_height * fit)
+            boxes, ruled = data
+            x, y = (box[0]-left)*scale, (box[1]-top)*scale
+            add_table(document, boxes, characters, hyperlinks, scale, width, x,
+                      anchor=(x,y), fills=filled, ruled=ruled)
         else:
-            fmt.line_spacing = Pt(max(2, min(148, (box[3] - box[1]) * scale * 1.12)))
-            if styled_line(paragraph, value, meta.hyperlinks, scale):
-                fmt.left_indent = Pt(0)
-                fmt.right_indent = Pt(max(0, (right - box[2]) * scale - margin))
-        last_bottom = max(last_bottom, box[3])
+            fixed_paragraph(document, box, data, hyperlinks, (left,top), scale, width)
+
+
+def decoration_pdf(source):
+    writer = PdfWriter(clone_from=source)
+    writer.remove_text()
+    buffer = BytesIO()
+    writer.write(buffer)
+    return pdfium.PdfDocument(buffer.getvalue())
 
 
 def scanned_grids(image, page_width, page_height):
@@ -522,15 +652,18 @@ def scan_text(document, page, scale):
 
 def convert_pdf_word(source, output, dpi, layout):
     document = Document()
-    if layout:
-        metadata = None
-    else:
-        import pdfplumber
-        metadata = pdfplumber.open(source)
+    import pdfplumber
+    metadata = None if layout else pdfplumber.open(source)
+    decorations = None
     try:
         with pdfium.PdfDocument(source) as pdf:
             if not 1 <= len(pdf) <= 500:
                 raise ValueError("Expected a PDF with 1–500 pages.")
+            if metadata and any(page.images or page.rects or page.curves or page.lines for page in metadata.pages):
+                try:
+                    decorations = decoration_pdf(source)
+                except Exception:
+                    decorations = None
             for index in range(len(pdf)):
                 with closing(pdf[index]) as page:
                     page_width, page_height = page.get_size()
@@ -538,16 +671,22 @@ def convert_pdf_word(source, output, dpi, layout):
                     width, height = page_width * scale, page_height * scale
                     meta = metadata.pages[index] if metadata else None
                     scanned = meta is None or not any(char.get("text", "").strip() for char in meta.chars)
-                    section = page_section(document, index, width, height, 0 if scanned else 10)
+                    section = page_section(document, index, width, height, 0)
                     if scanned:
                         if layout or not scan_text(document, page, scale):
                             scan_page(document, page, width, height, dpi)
                         else:
                             section.left_margin = section.right_margin = Pt(10)
                     else:
-                        rich_page(document, meta, page, width, height, scale, dpi)
+                        if decorations is not None:
+                            with closing(decorations[index]) as artwork:
+                                rich_page(document, meta, artwork, width, height, scale, dpi)
+                        else:
+                            rich_page(document, meta, None, width, height, scale, dpi)
         document.save(output)
     finally:
+        if decorations is not None:
+            decorations.close()
         if metadata is not None:
             metadata.close()
 

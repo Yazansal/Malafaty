@@ -100,25 +100,6 @@
                   <input type="text" value="{filename}_converted" class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
                 </label>
               </div>
-              <div class="border-t border-dark-outline-variant pt-3">
-                <button type="button" data-origin-click="toggleAdvanced(this)" aria-expanded="false" class="w-full flex items-center justify-between text-dark-on-surface-variant hover:text-dark-on-surface">
-                  <span class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
-                    <span data-design-text-token="label-lg" class="font-label text-label-lg">Advanced options &amp; metadata</span>
-                  </span>
-                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
-                </button>
-                <div id="advanced-panel" class="hidden pt-3 grid grid-cols-2 gap-3">
-                  <label class="flex items-center gap-2.5 text-body-sm text-dark-on-surface">
-                    <input type="checkbox" checked class="rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-violet">
-                    <span>Enable local OCR for scanned pages</span>
-                  </label>
-                  <label class="flex items-center gap-2.5 text-body-sm text-dark-on-surface">
-                    <input type="checkbox" checked class="rounded bg-dark-surface border-dark-outline-variant text-dark-primary focus:ring-accent-violet">
-                    <span>Preserve document metadata</span>
-                  </label>
-                </div>
-              </div>
             </section>
             <section aria-label="Conversion execution" class="rounded-xl bg-dark-surface-elevated/90 border border-dark-outline-variant p-4 flex flex-col gap-3">
               <div id="conv-progress-box" class="hidden relative overflow-hidden rounded-lg bg-dark-surface border border-dark-outline-variant p-3.5">
