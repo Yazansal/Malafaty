@@ -7,11 +7,13 @@
             <div class="flex flex-col gap-0.5">
               <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Organize Pages</h1>
               <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
-                Architecture_Brief.pdf • 6 pages • Rotate, reorder, duplicate, or remove pages locally
+                Open a PDF to organize its pages.
               </p>
             </div>
           </div>
           <div class="flex items-center gap-2">
+            <button type="button" class="inline-button" title="Undo (Ctrl+Z)">Undo</button>
+            <button type="button" class="inline-button" title="Redo (Ctrl+Y)">Redo</button>
             <button type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface">
               <span class="material-symbols-outlined text-[17px]" aria-hidden="true">note_add</span>
               <span data-design-text-token="label-lg" class="font-label text-label-lg">Insert Blank Page</span>
@@ -22,70 +24,6 @@
             </button>
           </div>
         </section>
-        <section aria-label="PDF page thumbnails" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          <article class="rounded-xl bg-dark-surface-elevated border border-dark-outline-variant p-3 flex flex-col gap-2.5">
-            <div class="aspect-[3/4] rounded-lg bg-dark-surface border border-dark-outline-variant flex items-center justify-center">
-              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Page 1</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface tabular-nums">1 • 0°</span>
-              <div class="flex items-center gap-1">
-                <button type="button" data-origin-click="rotateCard(this)" aria-label="Rotate page 1" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">rotate_right</span>
-                </button>
-                <button type="button" data-origin-click="this.closest(&#39;article&#39;).remove()" aria-label="Delete page 1" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article class="rounded-xl bg-dark-surface-elevated border border-accent-violet/50 p-3 flex flex-col gap-2.5">
-            <div class="aspect-[3/4] rounded-lg bg-dark-surface border border-dark-outline-variant flex items-center justify-center">
-              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent-highlight">Page 2</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface tabular-nums">2 • 90°</span>
-              <div class="flex items-center gap-1">
-                <button type="button" data-origin-click="rotateCard(this)" aria-label="Rotate page 2" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">rotate_right</span>
-                </button>
-                <button type="button" data-origin-click="this.closest(&#39;article&#39;).remove()" aria-label="Delete page 2" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article class="rounded-xl bg-dark-surface-elevated border border-dark-outline-variant p-3 flex flex-col gap-2.5">
-            <div class="aspect-[3/4] rounded-lg bg-dark-surface border border-dark-outline-variant flex items-center justify-center">
-              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Page 3</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface tabular-nums">3 • 0°</span>
-              <div class="flex items-center gap-1">
-                <button type="button" data-origin-click="rotateCard(this)" aria-label="Rotate page 3" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">rotate_right</span>
-                </button>
-                <button type="button" data-origin-click="this.closest(&#39;article&#39;).remove()" aria-label="Delete page 3" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-                </button>
-              </div>
-            </div>
-          </article>
-          <article class="rounded-xl bg-dark-surface-elevated border border-dark-outline-variant p-3 flex flex-col gap-2.5">
-            <div class="aspect-[3/4] rounded-lg bg-dark-surface border border-dark-outline-variant flex items-center justify-center">
-              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Page 4</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface tabular-nums">4 • 0°</span>
-              <div class="flex items-center gap-1">
-                <button type="button" data-origin-click="rotateCard(this)" aria-label="Rotate page 4" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">rotate_right</span>
-                </button>
-                <button type="button" data-origin-click="this.closest(&#39;article&#39;).remove()" aria-label="Delete page 4" class="w-7 h-7 rounded flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
-                </button>
-              </div>
-            </div>
-          </article>
-        </section>
+        <p id="organize-help" class="text-dark-on-surface-variant" hidden>Drag page thumbnails to reorder them. With a thumbnail focused, use the arrow keys to move it.</p>
+        <section aria-label="PDF page thumbnails"></section>
       </main>

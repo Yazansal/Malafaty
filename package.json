@@ -1,6 +1,6 @@
 {
   "name": "malafaty-v2",
-  "version": "2.0.3",
+  "version": "2.0.5",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },

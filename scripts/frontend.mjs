@@ -47,16 +47,19 @@ if (process.argv.includes('--preview')) {
     file.replace(/\.html$/,''), readFileSync(join(screens,file),'utf8').replaceAll('./art/malafaty-logo.png',logo)
   ]));
   const json=JSON.stringify(fragments).replace(/</g,'\\u003c');
-  const code=['icons','files','app'].map(name=>{
+  const code=['icons','files','page-order','i18n','app'].map(name=>{
     const source = readFileSync(join(out,'js',name+'.js'),'utf8');
     const names = Array.from(source.matchAll(/^export (?:async )?(?:const|function|class) ([a-zA-Z]\w*)/gm),match=>match[1]);
-    const body = source.replace(/^import .+;\r?$/gm,'').replace(/^export /gm,'');
+    const body = source.replace(/^import .+;\r?$/gm,'').replace(/^export /gm,'')
+      .replaceAll('./art/malafaty-logo.png',logo);
     const exposed = names.join(',');
     return names.length
       ? 'const {'+exposed+'}=(()=>{\n'+body+'\nreturn {'+exposed+'};\n})();'
       : '(()=>{\n'+body+'\n})();';
   }).join('\n');
-  const css=['utilities','reference','app'].map(name=>readFileSync(join(out,name+'.css'),'utf8')).join('\n');
+  const css=['utilities','reference','app'].map(name=>readFileSync(join(out,name+'.css'),'utf8')).join('\n')
+    .replace(/url\("\.\/art\/(cursor-[a-z]+\.svg)"\)/g,(_,file)=>
+      'url("data:image/svg+xml;base64,'+readFileSync(join(out,'art',file)).toString('base64')+'")');
   const html=readFileSync(join(out,'index.html'),'utf8')
     .replace(/  <link rel="stylesheet".+>\r?\n/g,'')
     .replace(/  <script type="module".+><\/script>\r?\n/,'')

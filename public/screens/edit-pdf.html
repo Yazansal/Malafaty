@@ -5,6 +5,8 @@
       <p class="text-body-sm text-dark-on-surface-variant">Open a PDF to get started.</p>
     </div>
     <div class="editor-tools">
+      <button type="button" class="editor-action" title="Undo (Ctrl+Z)"><span class="material-symbols-outlined" aria-hidden="true">undo</span><span>Undo</span></button>
+      <button type="button" class="editor-action" title="Redo (Ctrl+Y)"><span class="material-symbols-outlined" aria-hidden="true">redo</span><span>Redo</span></button>
       <button type="button" class="editor-save">
         <span class="material-symbols-outlined" aria-hidden="true">save</span>
         <span>Save PDF</span>
@@ -29,25 +31,36 @@
         <span class="material-symbols-outlined" aria-hidden="true">signature</span><span>Sign</span>
       </button>
       <button type="button" class="pdf-tool" data-editor-mode="redact" aria-pressed="false">
-        <span class="material-symbols-outlined" aria-hidden="true">ink_eraser</span><span>Redact</span>
+        <span class="material-symbols-outlined" aria-hidden="true">crop_square</span><span>Redact</span>
       </button>
-      <div data-highlight-palette class="highlight-palette" role="group" aria-label="Highlight color" hidden></div>
+      <div data-highlight-palette class="highlight-palette" role="group" aria-label="Annotation color" hidden></div>
+    </div>
+    <div class="editor-tools" role="group" aria-label="Markup tools">
+      <button type="button" class="pdf-tool" data-editor-mode="underline" aria-pressed="false" aria-label="Underline" title="Underline"><span class="material-symbols-outlined" aria-hidden="true">format_underlined</span></button>
+      <button type="button" class="pdf-tool" data-editor-mode="strikeout" aria-pressed="false" aria-label="Strikeout" title="Strikeout"><span class="material-symbols-outlined" aria-hidden="true">strikethrough_s</span></button>
+      <button type="button" class="pdf-tool" data-editor-mode="rectangle" aria-pressed="false" aria-label="Rectangle" title="Rectangle"><span class="material-symbols-outlined" aria-hidden="true">crop_square</span></button>
+      <button type="button" class="pdf-tool" data-editor-mode="oval" aria-pressed="false" aria-label="Oval" title="Oval"><span class="material-symbols-outlined" aria-hidden="true">circle</span></button>
+      <button type="button" class="pdf-tool" data-editor-mode="arrow" aria-pressed="false" aria-label="Arrow" title="Arrow"><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></button>
+      <button type="button" class="pdf-tool" data-editor-mode="eraser" aria-pressed="false" aria-label="Erase Annotation" title="Erase Annotation"><span class="material-symbols-outlined" aria-hidden="true">ink_eraser</span></button>
+      <button type="button" class="editor-icon" aria-label="Clear page annotations" title="Clear page annotations"><span class="material-symbols-outlined" aria-hidden="true">cleaning_services</span></button>
     </div>
     <div class="editor-tools" aria-label="Page actions" role="group">
       <button type="button" class="editor-icon" aria-label="Rotate page left" title="Rotate page left"><span class="material-symbols-outlined" aria-hidden="true">rotate_left</span></button>
       <button type="button" class="editor-icon" aria-label="Rotate page right" title="Rotate page right"><span class="material-symbols-outlined" aria-hidden="true">rotate_right</span></button>
       <button type="button" class="editor-icon" aria-label="Insert blank or PDF page" title="Insert pages"><span class="material-symbols-outlined" aria-hidden="true">note_add</span></button>
+      <button type="button" class="editor-icon" aria-label="Duplicate selected page" title="Duplicate selected page"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button>
       <button type="button" class="editor-icon" aria-label="Delete selected page" title="Delete selected page"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button>
     </div>
     <div class="editor-tools" aria-label="Zoom" role="group">
       <button type="button" class="editor-icon" aria-label="Zoom out"><span class="material-symbols-outlined" aria-hidden="true">zoom_out</span></button>
       <span id="zoom-label" class="font-mono" aria-live="polite">100%</span>
       <button type="button" class="editor-icon" aria-label="Zoom in"><span class="material-symbols-outlined" aria-hidden="true">zoom_in</span></button>
+      <button type="button" class="editor-icon" aria-label="Fit Width" title="Fit Width"><span class="material-symbols-outlined" aria-hidden="true">fit_screen</span></button>
     </div>
   </section>
   <section class="reader-grid editor-grid">
     <aside aria-label="Page thumbnails" class="editor-pages">
-      <header><span data-page-total>Pages</span><button type="button" class="editor-action" aria-pressed="false">Reorder</button></header>
+      <header><span data-page-total>Pages</span></header>
       <div data-reader-pages></div>
     </aside>
     <div class="editor-panel">
@@ -56,10 +69,6 @@
       </div>
       <footer id="editor-status" class="editor-status">
         <span>Open a PDF to edit.</span>
-        <div class="editor-tools">
-          <button type="button" class="editor-action"><span class="material-symbols-outlined" aria-hidden="true">undo</span>Undo</button>
-          <button type="button" class="editor-action"><span class="material-symbols-outlined" aria-hidden="true">redo</span>Redo</button>
-        </div>
       </footer>
     </div>
   </section>

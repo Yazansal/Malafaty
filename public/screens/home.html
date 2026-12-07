@@ -4,12 +4,6 @@
             <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Welcome to Malafaty</h1>
             <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface-variant">All your file tools. One workspace.</p>
           </div>
-          <div class="flex items-center gap-2">
-            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-dark-surface-elevated border border-dark-outline-variant text-success">
-              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm">Offline • Local Processing</span>
-            </span>
-          </div>
         </section>
         <section id="quick-import-zone" aria-label="Quick file import" data-origin-dragover="event.preventDefault(); this.classList.add(&#39;border-accent-violet&#39;,&#39;bg-dark-primary-container/20&#39;);" data-origin-dragleave="this.classList.remove(&#39;border-accent-violet&#39;,&#39;bg-dark-primary-container/20&#39;);" data-origin-drop="event.preventDefault(); this.classList.remove(&#39;border-accent-violet&#39;,&#39;bg-dark-primary-container/20&#39;); startInlineImport(&#39;Assignment_Final.pdf&#39;, &#39;2.4 MB&#39;);" class="rounded-xl bg-dark-surface-elevated/70 glass-card border border-dashed border-dark-outline hover:border-accent-violet/60 transition-colors duration-state-change p-5 flex flex-col gap-4">
           <div class="flex items-center justify-between gap-6">
@@ -33,7 +27,7 @@
                 <div class="flex flex-wrap items-center gap-2 pt-1">
                   <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Suggested:</span>
                   <span class="px-2 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-label-sm text-accent-highlight">Merge PDF</span>
-                  <span class="px-2 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-label-sm text-dark-on-surface-variant">PDF → Word</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-label-sm text-dark-on-surface-variant conversion-name">PDF to Word</span>
                   <span class="px-2 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-label-sm text-dark-on-surface-variant">Compress</span>
                 </div>
               </div>
@@ -58,7 +52,7 @@
                   <span class="font-mono text-[9px] font-bold leading-none">PDF</span>
                 </div>
                 <div class="min-w-0">
-                  <div id="inline-import-name" class="font-title text-title-md text-dark-on-surface truncate">Assignment_Final.pdf</div>
+                  <div id="inline-import-name" translate="no" dir="auto" class="font-title text-title-md text-dark-on-surface truncate">Assignment_Final.pdf</div>
                   <div id="inline-import-meta" class="font-body text-body-sm text-accent-highlight tabular-nums">Importing 0% • 0.0 MB of 2.4 MB</div>
                 </div>
               </div>
@@ -92,7 +86,7 @@
                   <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
                 </button>
               </div>
-              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">PDF → Word</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface conversion-name">PDF to Word</span>
             </div>
             <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
               <div class="flex items-center justify-between gap-2">
@@ -105,7 +99,7 @@
                   <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
                 </button>
               </div>
-              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Word → PDF</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface conversion-name">Word to PDF</span>
             </div>
             <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
               <div class="flex items-center justify-between gap-2">
@@ -118,7 +112,7 @@
                   <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
                 </button>
               </div>
-              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">PDF → Excel</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface conversion-name">PDF to Excel</span>
             </div>
             <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
               <div class="flex items-center justify-between gap-2">
@@ -131,7 +125,7 @@
                   <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
                 </button>
               </div>
-              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">PNG → JPG</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface conversion-name">PNG to JPG</span>
             </div>
             <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
               <div class="flex items-center justify-between gap-2">
@@ -144,7 +138,7 @@
                   <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
                 </button>
               </div>
-              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Images → PDF</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface conversion-name">Images to PDF</span>
             </div>
             <div data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" role="button" tabindex="0" class="group relative p-3.5 rounded-lg bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant hover:bg-dark-surface-hover hover:border-accent-violet/45 transition-colors duration-state-change cursor-pointer flex flex-col justify-between gap-2.5">
               <div class="flex items-center justify-between gap-2">
@@ -157,7 +151,7 @@
                   <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">keep</span>
                 </button>
               </div>
-              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">JPG → WebP</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface conversion-name">JPG to WebP</span>
             </div>
             <button type="button" class="p-3.5 rounded-lg bg-dark-surface/60 border border-dashed border-dark-outline-variant hover:border-accent-violet/60 hover:bg-dark-surface-hover transition-colors duration-state-change flex items-center justify-center gap-2 text-dark-on-surface-variant hover:text-dark-on-surface">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
@@ -403,7 +397,7 @@
                     <span data-design-text-token="body-sm" class="font-body text-body-sm">Dec 2, 18:40</span>
                   </td>
                   <td class="px-4 py-2.5 text-dark-on-surface-variant">
-                    <span data-design-text-token="body-sm" class="font-body text-body-sm">Converted to WebP</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm ">Converted to WebP</span>
                   </td>
                   <td class="px-4 py-2.5 text-right">
                     <button type="button" aria-label="More options for Architecture_Diagram.png" class="inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-elevated">

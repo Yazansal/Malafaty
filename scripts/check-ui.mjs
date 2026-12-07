@@ -40,7 +40,24 @@ try {
   },{png:preview});
 
   await page.goto(address+'/#home');
+  const welcome=page.getByRole('dialog',{name:'Welcome to Malafaty'});
+  await welcome.waitFor();
+  await welcome.getByRole('button',{name:'Finish',exact:true}).click();
+  await welcome.waitFor({state:'hidden'});
   await page.getByRole('main',{name:'Home'}).waitFor();
+  await page.keyboard.press('Control+k');
+  const palette=page.getByRole('dialog',{name:'Command palette'});
+  await palette.waitFor();
+  assert(await palette.evaluate(el=>el.matches(':modal')&&getComputedStyle(el).position==='fixed'));
+  await page.keyboard.press('Escape');
+  await palette.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#cat-pdf a svg').count(),8);
+  assert.equal(await page.locator('#cat-docs, #cat-images').count(),0);
+  assert.equal(await page.locator('#right-sidebar [aria-label="Offline mode"]').count(),0);
+  assert.equal(await page.locator('main [data-component-id="badge-status"]').count(),0);
+  const sidebarIsOnRight=()=>page.locator('#right-sidebar').evaluate(el=>
+    el.getBoundingClientRect().left>=document.querySelector('#workspace').getBoundingClientRect().right-1);
+  assert(await sidebarIsOnRight());
   const table=page.locator('.recent-table');
   const noOverlap=await table.evaluate(el=>{
     const row=Array.from(el.querySelectorAll('tbody tr:first-child > td')).filter(cell=>getComputedStyle(cell).display!=='none');
@@ -93,8 +110,53 @@ try {
   const pink=page.getByRole('button',{name:'Pink highlight'});
   await pink.click();
   assert.equal(await pink.getAttribute('aria-pressed'),'true');
+  const rect=page.getByRole('button',{name:'Rectangle',exact:true});
+  await rect.click();
+  const surface=await page.locator('[data-page="2"] canvas').boundingBox();
+  assert(surface);
+  await page.mouse.move(surface.x+30,Math.max(surface.y,await viewport.evaluate(el=>el.getBoundingClientRect().top))+20);
+  await page.mouse.down();
+  await page.mouse.move(surface.x+80,Math.max(surface.y,await viewport.evaluate(el=>el.getBoundingClientRect().top))+60,{steps:4});
+  await page.mouse.up();
+  const undo=page.getByRole('button',{name:'Undo',exact:true});
+  const redo=page.getByRole('button',{name:'Redo',exact:true});
+  await undo.waitFor();
+  await page.waitForFunction(()=>!document.querySelector('button[title="Undo (Ctrl+Z)"]').disabled);
+  await undo.click();assert(await redo.isEnabled());
+  await page.keyboard.press('Control+y');assert(await undo.isEnabled());
+
+  await page.goto(address+'/#organize-pages');
+  await page.getByRole('button',{name:'Open PDF'}).click();
+  const grips=page.locator('[data-page-grid] [data-page-grip]');
+  await grips.nth(2).waitFor();
+  await grips.nth(0).dragTo(grips.nth(2));
+  const order=()=>page.locator('.page-tile-actions > span').allTextContents();
+  assert.deepEqual(await order(),['Page 2','Page 3','Page 1']);
+  await undo.click();assert.deepEqual(await order(),['Page 1','Page 2','Page 3']);
+  await redo.click();
+  await page.getByRole('button',{name:'Save PDF',exact:true}).click();
+  assert(calls.some(([name,args])=>name==='run_task'&&args.task.operation==='organize-pages'&&args.task.pages.join(',')==='2,3,1'));
+
+  await page.goto(address+'/#settings');
+  await page.getByLabel('App language').selectOption('ar');
+  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+  assert(await sidebarIsOnRight());
+  assert.equal(await page.locator('#right-sidebar').evaluate(el=>getComputedStyle(el).direction),'rtl');
+  assert.match(await page.locator('main h1').evaluate(el=>getComputedStyle(el).fontFamily),/thmanyah sans/i);
+  await page.goto(address+'/#home');
+  await page.locator('main .conversion-name').filter({hasText:/^PDF to Word$/}).first().waitFor();
+  await page.getByText('الصور to PDF',{exact:true}).waitFor();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('textbox',{name:'البحث عن الأدوات والملفات الأخيرة'}).fill('تنظيم الصفحات');
+  await page.keyboard.press('Enter');
+  await page.getByRole('main',{name:'تنظيم الصفحات'}).waitFor();
+  await page.reload();
+  await page.getByRole('main',{name:'تنظيم الصفحات'}).waitFor();
+  await page.goto(address+'/#settings');
+  await page.getByLabel('لغة التطبيق').selectOption('en');
+  assert.equal(await page.locator('html').getAttribute('dir'),'ltr');
   assert.deepEqual(errors,[]);
-  console.log('Passed: responsive Recent Files, file previews, OCR, PDF navigation, editor scrolling, cursors, and highlight colors.');
+  console.log('Passed: welcome, palette, sidebar, previews, OCR, PDF navigation, editor annotations and history, page reordering, and Arabic UI.');
 } finally {
   await browser?.close();
   server.kill();

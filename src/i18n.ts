@@ -1,0 +1,584 @@
+const arabic: Record<string,string> = Object.fromEntries(
+ `home|الرئيسية
+file converter|محوّل الملفات
+file import|استيراد الملفات
+conversion queue & history|قائمة التحويل وسجلّه
+pdf viewer|عارض PDF
+merge pdf|دمج ملفات PDF
+split pdf|تقسيم PDF
+compress pdf|ضغط PDF
+edit pdf|تحرير PDF
+pdf editor|محرّر PDF
+organize pages|تنظيم الصفحات
+ocr & text extraction|التعرّف الضوئي واستخراج النص
+ocr pdf|التعرّف الضوئي في PDF
+ocr|التعرّف الضوئي
+protect & unlock pdf|حماية ملفات PDF وإلغاء قفلها
+protect & unlock|الحماية وإلغاء القفل
+markdown & html|ماركداون وHTML
+batch image processing|معالجة الصور دفعة واحدة
+batch tools|أدوات المعالجة المجمّعة
+settings|الإعدادات
+about malafaty|حول ملفاتي
+about|حول التطبيق
+pdf tools|أدوات PDF
+tools|الأدوات
+tools navigation|التنقّل بين الأدوات
+tool categories|فئات الأدوات
+collapse tools sidebar|طيّ الشريط الجانبي
+expand tools sidebar|توسيع الشريط الجانبي
+collapse sidebar|طيّ الشريط الجانبي
+expand sidebar|توسيع الشريط الجانبي
+local processing|المعالجة المحلية
+local|محلي
+malafaty logo|شعار ملفاتي
+malafaty|ملفاتي
+history navigation|التنقّل في السجل
+back|رجوع
+forward|تقدّم
+queue|قائمة المهام
+window controls|عناصر التحكّم بالنافذة
+minimize|تصغير
+maximize|تكبير
+close|إغلاق
+find a tool...|ابحث عن أداة…
+find a tool…|ابحث عن أداة…
+find a tool|ابحث عن أداة
+command palette|لوحة الأوامر
+search tools and recent files|البحث عن الأدوات والملفات الأخيرة
+search tools, conversions, or recent files...|ابحث في الأدوات والتحويلات والملفات الأخيرة…
+search tools, conversions, and recent files|ابحث في الأدوات والتحويلات والملفات الأخيرة
+search|بحث
+navigate|تنقّل
+run tool|شغّل الأداة
+toggle palette|إظهار لوحة الأوامر أو إخفاؤها
+quick actions|إجراءات سريعة
+recent local files|الملفات المحلية الأخيرة
+no matching tools or files.|لا توجد أدوات أو ملفات مطابقة.
+welcome to malafaty|أهلًا بك في ملفاتي
+convert files, edit and organize pdfs, and extract text from scans in one app.|حوّل ملفاتك وحرّر صفحات PDF ونظّمها واستخرج النص من المستندات الممسوحة ضوئيًا في تطبيق واحد.
+open source|مفتوح المصدر
+malafaty’s source code is available under the mit license.|الشفرة المصدرية لملفاتي متاحة بموجب ترخيص MIT.
+fully offline tools|أدوات تعمل دون اتصال
+your files stay on this device. conversion, pdf editing, and ocr work offline.|تبقى ملفاتك على هذا الجهاز. يعمل التحويل وتحرير ملفات PDF والتعرّف الضوئي دون اتصال.
+app language|لغة التطبيق
+finish|إنهاء
+all your file tools. one workspace.|أدوات ملفاتك في مكان واحد.
+welcome header|رسالة الترحيب
+quick file import|استيراد سريع للملفات
+drop your files here|أفلِت ملفاتك هنا
+select multiple files or an entire folder. context-aware tools appear automatically.|اختر عدة ملفات أو مجلدًا كاملًا. ستظهر الأدوات المناسبة للملفات تلقائيًا.
+suggested:|مقترح:
+compress|ضغط
+browse files|استعراض الملفات
+import folder|استيراد مجلد
+dismiss import|إخفاء الاستيراد
+pinned conversions|التحويلات المثبّتة
+customize|تخصيص
+pinned tools|الأدوات المثبّتة
+all tools|كل الأدوات
+add conversion|إضافة تحويل
+combine files|دمج الملفات
+extract ranges|استخراج نطاقات الصفحات
+reduce size|تقليل الحجم
+annotate & sign|التعليق والتوقيع
+extract text|استخراج النص
+reorder & rotate|إعادة الترتيب والتدوير
+resize image|تغيير حجم الصورة
+scale & crop|تغيير الحجم والقصّ
+batch convert|تحويل دفعة واحدة
+multi-file queue|قائمة ملفات متعددة
+recent files|الملفات الأخيرة
+filter recent files by type|تصفية الملفات الأخيرة حسب النوع
+all|الكل
+documents|المستندات
+images|الصور
+filter recent...|تصفية الملفات الأخيرة…
+filter recent…|تصفية الملفات الأخيرة…
+view mode|طريقة العرض
+list view|عرض القائمة
+grid view|عرض الشبكة
+file name|اسم الملف
+format|التنسيق
+size|الحجم
+last modified|آخر تعديل
+last action|آخر إجراء
+actions|الإجراءات
+no recent files.|لا توجد ملفات حديثة.
+open|فتح
+convert|تحويل
+merge|دمج
+split|تقسيم
+remove|إزالة
+cancel|إلغاء
+done|تمّ
+add|إضافة
+browse|استعراض
+ready|جاهز
+yes|نعم
+reset|إعادة ضبط
+select a file to preview it|اختر ملفًا لمعاينته
+choose a file to preview it.|اختر ملفًا لمعاينته.
+file preview|معاينة الملف
+add more files|إضافة ملفات
+add files|إضافة ملفات
+add pdfs|إضافة ملفات PDF
+add pdf files|إضافة ملفات PDF
+open pdf|فتح ملف PDF
+open scan|فتح مستند ممسوح ضوئيًا
+open a pdf first.|افتح ملف PDF أولًا.
+open a pdf to get started.|افتح ملف PDF للبدء.
+open a pdf to edit.|افتح ملف PDF لتحريره.
+open a pdf to organize its pages.|افتح ملف PDF لتنظيم صفحاته.
+open a pdf to see its pages.|افتح ملف PDF لعرض صفحاته.
+open a scan to extract its text.|افتح مستندًا ممسوحًا ضوئيًا لاستخراج نصه.
+reading pdf pages.|جارٍ قراءة صفحات PDF…
+reading pdf.|جارٍ قراءة ملف PDF…
+reading pdf…|جارٍ قراءة ملف PDF…
+no pages open.|لا توجد صفحات مفتوحة.
+this pdf has no pages.|ملف PDF لا يحتوي على صفحات.
+keep at least one page.|أبقِ على صفحة واحدة على الأقل.
+blank page|صفحة فارغة
+pages|الصفحات
+page thumbnails|مصغّرات الصفحات
+pdf page thumbnails|مصغّرات صفحات PDF
+insert blank page|إدراج صفحة فارغة
+insert pages|إدراج صفحات
+insert blank or pdf page|إدراج صفحة فارغة أو صفحات PDF
+add a blank page or insert all pages from a pdf.|أدرج صفحة فارغة أو أضف كل الصفحات من ملف PDF.
+choose pdf|اختيار ملف PDF
+duplicate selected page|تكرار الصفحة المحددة
+duplicate page|تكرار الصفحة
+delete selected page|حذف الصفحة المحددة
+remove page|إزالة الصفحة
+rotate page|تدوير الصفحة
+rotate page left|تدوير الصفحة لليسار
+rotate page right|تدوير الصفحة لليمين
+drag page thumbnails to reorder them. with a thumbnail focused, use the arrow keys to move it.|اسحب مصغّرات الصفحات لإعادة ترتيبها. يمكنك أيضًا تحديد مصغّر وتحريكه بمفاتيح الأسهم.
+drag to reorder. use arrow keys to move.|اسحب لإعادة الترتيب أو استخدم مفاتيح الأسهم.
+preview unavailable|المعاينة غير متاحة
+save pdf|حفظ PDF
+undo|تراجع
+redo|إعادة
+undo (ctrl+z)|تراجع (Ctrl+Z)
+redo (ctrl+y)|إعادة (Ctrl+Y)
+save|حفظ
+pdf editing toolbar|شريط أدوات محرّر PDF
+annotation tools|أدوات التعليق
+markup tools|أدوات التأشير
+page actions|إجراءات الصفحة
+annotation color|لون التعليق
+pan|تحريك الصفحة
+highlight|تمييز
+add text|إضافة نص
+text to add|النص المراد إضافته
+text size|حجم النص
+small|صغير
+medium|متوسط
+large|كبير
+draw|رسم
+sign|توقيع
+redact|حجب المحتوى
+underline|تسطير
+strikeout|شطب
+rectangle|مستطيل
+oval|شكل بيضاوي
+arrow|سهم
+erase annotation|محو تعليق
+clear page annotations|مسح تعليقات الصفحة
+yellow|الأصفر
+green|الأخضر
+blue|الأزرق
+pink|الوردي
+orange|البرتقالي
+purple|البنفسجي
+black|الأسود
+indigo|النيلي
+red|الأحمر
+zoom|التكبير
+zoom out|تصغير العرض
+zoom in|تكبير العرض
+fit width|ملاءمة العرض
+previous page|الصفحة السابقة
+next page|الصفحة التالية
+document outline|مخطّط المستند
+outline|المخطّط
+pdf reader controls|عناصر التحكّم بقارئ PDF
+scrollable pdf editor|محرّر PDF قابل للتمرير
+scrollable pdf pages|صفحات PDF قابلة للتمرير
+open in editor|فتح في المحرّر
+find in document (ctrl + f)...|بحث في المستند (Ctrl + F)…
+select a file to preview its contents.|اختر ملفًا لمعاينة محتواه.
+universal conversion|تحويل الملفات
+input files|ملفات الإدخال
+conversion settings|إعدادات التحويل
+target format|تنسيق المخرجات
+quality & layout|الجودة والتخطيط
+preserve exact layout (high)|الحفاظ على التخطيط الأصلي (عالية)
+editable flow text (balanced)|نص قابل للتحرير (متوازنة)
+compact file size|حجم ملف أصغر
+output folder|مجلد المخرجات
+open output folder|فتح مجلد المخرجات
+output file naming|تسمية ملف الإخراج
+conversion execution|تنفيذ التحويل
+conversion completed|اكتمل التحويل
+open the converted file to view the result.|افتح الملف المحوّل لعرض النتيجة.
+open converted file|فتح الملف المحوّل
+never overwrite original files|الحفاظ على الملفات الأصلية دائمًا
+choose files and an output format.|اختر الملفات وتنسيق المخرجات.
+word document|مستند Word
+opendocument text|مستند نصي OpenDocument
+excel spreadsheet|جدول بيانات Excel
+opendocument spreadsheet|جدول بيانات OpenDocument
+opendocument presentation|عرض تقديمي OpenDocument
+plain text|نص عادي
+no files|لا توجد ملفات
+no files selected.|لم تُحدّد ملفات.
+file import & drag-over states|استيراد الملفات وإفلاتها
+import and attach files|استيراد ملفات وإرفاقها
+drop files anywhere in this zone to prepare local conversion.|أفلِت الملفات داخل هذه المساحة لإعداد التحويل المحلي.
+drop files here|أفلِت الملفات هنا
+click to browse|انقر للاستعراض
+local files & folders|الملفات والمجلدات المحلية
+local drag-and-drop attachment panel and animated processing progress cards.|اسحب الملفات وأفلِتها وتابع تقدّم معالجتها محليًا.
+drag and drop file attachment panel|مساحة سحب الملفات وإفلاتها
+close panel|إغلاق اللوحة
+or|أو
+supported:|التنسيقات المدعومة:
+preview file|معاينة الملف
+remove file|إزالة الملف
+process files|معالجة الملفات
+open workspace|فتح مساحة العمل
+combine pdf documents and select the page ranges to include.|ادمج مستندات PDF واختر نطاقات الصفحات التي تريد تضمينها.
+pdf merge order|ترتيب الدمج
+document order|ترتيب المستندات
+sort a–z|ترتيب أبجدي
+sort a-z|ترتيب أبجدي
+move up|نقل لأعلى
+move down|نقل لأسفل
+merge output settings|إعدادات إخراج الدمج
+output settings|إعدادات المخرجات
+merged filename|اسم الملف المدمج
+compression presets|إعدادات الضغط المسبقة
+shrink pdf file size by downsampling embedded images and stripping unused data|قلّل حجم ملف PDF عبر تخفيض دقة الصور المضمّنة وحذف البيانات غير المستخدمة
+extreme compression|ضغط شديد
+smaller images|صور أصغر
+smallest file size for email attachments and quick sharing.|أصغر حجم ممكن للمرفقات والمشاركة السريعة.
+recommended|موصى به
+balanced images|صور متوازنة الجودة
+balanced clarity and size reduction for everyday documents.|توازن بين جودة الصور وتقليل حجم المستند.
+lossless structure|ضغط دون فقدان الجودة
+structural compression|ضغط بنية الملف
+recompresses streams without altering image pixels or fonts.|يعيد ضغط البيانات دون تغيير الصور أو الخطوط.
+queued pdf files|ملفات PDF المنتظرة
+files to compress|الملفات المراد ضغطها
+page split preview|معاينة تقسيم الصفحات
+page break preview|معاينة فصل الصفحات
+click a page to toggle extraction|انقر على صفحة لتحديدها للاستخراج أو إلغاء تحديدها
+split configuration|إعدادات التقسيم
+split method|طريقة التقسيم
+by ranges|حسب النطاقات
+fixed pages|عدد ثابت من الصفحات
+page ranges|نطاقات الصفحات
+pages per file|صفحات لكل ملف
+enter at least one page range.|أدخل نطاق صفحات واحدًا على الأقل.
+enter a valid number of pages per file.|أدخل عددًا صالحًا من الصفحات لكل ملف.
+use ranges such as 1-3, 4-6.|استخدم نطاقات مثل 1-3، 4-6.
+convert and resize images locally.|حوّل الصور وغيّر أحجامها محليًا.
+quick image presets|إعدادات الصور السريعة
+webp optimize|تحسين WebP
+resize 50%|تقليل الحجم إلى 50٪
+queued image files|الصور المنتظرة
+image processing rules|قواعد معالجة الصور
+image rules|قواعد الصور
+max width|أقصى عرض
+keep original|الحفاظ على الأصل
+compression quality|جودة الضغط
+output:|المخرجات:
+run batch|تشغيل المعالجة المجمّعة
+ocr settings bar|شريط إعدادات التعرّف الضوئي
+languages:|اللغات:
+arabic + english|العربية والإنجليزية
+english only|الإنجليزية فقط
+arabic only|العربية فقط
+french|الفرنسية
+run ocr|بدء التعرّف الضوئي
+copy text|نسخ النص
+source preview|معاينة المصدر
+extracted text (editable)|النص المستخرج (قابل للتحرير)
+extracted ocr text|نص التعرّف الضوئي المستخرج
+extracted text will appear here.|سيظهر النص المستخرج هنا.
+protect pdf|حماية PDF
+unlock pdf|إلغاء قفل PDF
+password and encryption|كلمة المرور والتشفير
+aes-256 password protection|الحماية بكلمة مرور وتشفير AES-256
+document open password|كلمة مرور فتح المستند
+confirm open password|تأكيد كلمة مرور الفتح
+encryption standard|معيار التشفير
+256-bit aes (acrobat x & newer)|تشفير AES‏ 256 بت (Acrobat X والإصدارات الأحدث)
+128-bit aes (legacy compatibility)|تشفير AES‏ 128 بت (للتوافق مع الإصدارات القديمة)
+document permissions|أذونات المستند
+permissions & restrictions|الأذونات والقيود
+allow high-resolution printing|السماح بالطباعة بدقة عالية
+allow copying text and images|السماح بنسخ النص والصور
+allow annotations and form filling|السماح بالتعليق وتعبئة النماذج
+allow screen reader accessibility|السماح لقارئ الشاشة بالوصول إلى المحتوى
+encrypt & save pdf|تشفير ملف PDF وحفظه
+unlock & save pdf|إلغاء قفل ملف PDF وحفظه
+enter and confirm the same password.|أدخل كلمة المرور نفسها في حقل التأكيد.
+pause all|إيقاف الكل مؤقتًا
+resume all|استئناف الكل
+clear completed|مسح المهام المكتملة
+active conversion queue|قائمة التحويل النشطة
+active queue|المهام النشطة
+conversion history|سجلّ التحويل
+history|السجلّ
+filter conversion history|تصفية سجلّ التحويل
+completed|مكتمل
+failed|فشل
+cancelled|أُلغيت
+running|قيد التشغيل
+queued|في الانتظار
+filter history...|تصفية السجلّ…
+filter history…|تصفية السجلّ…
+conversion|التحويل
+output size|حجم المخرجات
+status|الحالة
+timestamp|التاريخ والوقت
+open file location|فتح موقع الملف
+re-run conversion|إعادة التحويل
+retry conversion|إعادة محاولة التحويل
+retry|إعادة المحاولة
+no matching history.|لا توجد نتائج مطابقة في السجلّ.
+local engines|المحركات المحلية
+output and file handling|المخرجات وإدارة الملفات
+output & file handling|المخرجات وإدارة الملفات
+default output folder|مجلد المخرجات الافتراضي
+browser downloads|تنزيلات المتصفح
+default naming template|نمط التسمية الافتراضي
+open output folder after conversion|فتح مجلد المخرجات بعد التحويل
+open the folder whenever a conversion finishes.|افتح المجلد تلقائيًا عند اكتمال التحويل.
+local processing engine|محرك المعالجة المحلي
+local ocr language packs|حزم لغات التعرّف الضوئي المحلية
+available languages depend on your tesseract installation|تعتمد اللغات المتاحة على حزم Tesseract المثبّتة
+manage|إدارة
+appearance and materials|المظهر وتصميم النافذة
+appearance & surface material|المظهر وتصميم النافذة
+theme mode|سمة التطبيق
+dark (primary)|داكنة (افتراضية)
+light|فاتحة
+match system|مطابقة النظام
+window backdrop material|خلفية النافذة
+mica & frosted glass (recommended)|ميكا وزجاج مصنفر (موصى به)
+opaque high-contrast|خلفية معتمة عالية التباين
+storage and reset|التخزين وإعادة الضبط
+temporary conversion cache|ذاكرة التحويل المؤقتة
+manage temporary conversion files|إدارة ملفات التحويل المؤقتة
+clear cache|مسح الذاكرة المؤقتة
+reset to defaults|استعادة الإعدادات الافتراضية
+restore the default malafaty settings?|هل تريد استعادة الإعدادات الافتراضية لملفاتي؟
+preview cache cleared.|مُسحت ذاكرة المعاينة المؤقتة.
+wait for the current job to finish.|انتظر حتى تكتمل المهمة الحالية.
+tools for document conversion, pdf editing, ocr, and image conversion|أدوات لتحويل المستندات والصور وتحرير ملفات PDF والتعرّف الضوئي.
+application overview|نظرة عامة على التطبيق
+local-first file processing|معالجة الملفات محليًا
+malafaty (ملفاتي) is built to run entirely on your workstation. every pdf merge, document conversion, ocr scan, and image conversion executes locally without uploading files to external servers or requiring an account.|يعمل ملفاتي على جهازك. يجري دمج ملفات PDF وتحويل المستندات والصور والتعرّف الضوئي محليًا دون رفع الملفات إلى خوادم خارجية أو إنشاء حساب.
+windows & fedora|ويندوز وفيدورا
+release channel|قناة الإصدار
+development (2.0)|التطوير (2.0)
+supported formats|التنسيقات المدعومة
+document, pdf and image formats|تنسيقات المستندات وملفات PDF والصور
+ocr languages|لغات التعرّف الضوئي
+available language packs|حزم اللغات المتاحة
+ocr & text|التعرّف الضوئي والنص
+installed engines|المحركات المثبّتة
+included local engines|محركات المعالجة المحلية
+pdf & document engine|محرك PDF والمستندات
+native vector rendering, lossless page merging, splitting, compression, aes-256 encryption, and bidirectional office conversion.|عرض متّجهي ودمج الصفحات دون فقدان الجودة وتقسيم الملفات وضغطها وتشفيرها باستخدام AES-256، وتحويل مستندات Office في الاتجاهين.
+local text recognition with installed language packs and plain-text export.|تعرّف ضوئي محلي باستخدام حزم اللغات المثبّتة، مع تصدير النص العادي.
+image conversion|تحويل الصور
+convert and resize images locally in batches.|حوّل الصور وغيّر أحجامها محليًا على دفعات.
+build details and actions|تفاصيل الإصدار
+check installed engines|التحقّق من المحركات المثبّتة
+open-source licenses|تراخيص المصادر المفتوحة
+third-party & open-source components|مكوّنات الطرف الثالث والمصادر المفتوحة
+malafaty can use separately installed conversion engines. their licenses are provided by their distributors. typography: thmanyah sans (when installed), inter, and jetbrains mono.|يمكن لملفاتي استخدام محركات تحويل مثبّتة بشكل منفصل. يوفّر موزّعوها تراخيصها. الخطوط: ثمانية سانس (عند تثبيته)، وInter، وJetBrains Mono.
+export html|تصدير HTML
+export pdf|تصدير PDF
+markdown editor and preview|محرّر ماركداون والمعاينة
+markdown source|مصدر ماركداون
+rendered html preview|معاينة HTML
+synced|تمت المزامنة
+dismiss notification|إغلاق الإشعار
+download the new version from github when you're ready.|نزّل الإصدار الجديد من GitHub عندما تكون جاهزًا.
+download update|تنزيل التحديث
+later|لاحقًا
+images to pdf|الصور to PDF
+unpin pdf to word|إلغاء تثبيت PDF to Word
+unpin word to pdf|إلغاء تثبيت Word to PDF
+unpin pdf to excel|إلغاء تثبيت PDF to Excel
+unpin png to jpg|إلغاء تثبيت PNG to JPG
+unpin images to pdf|إلغاء تثبيت الصور to PDF
+unpin jpg to webp|إلغاء تثبيت JPG to WebP
+import files|استيراد الملفات
+attach files for local conversion.|أرفق الملفات لتحويلها محليًا.
+your recently opened files will appear here.|ستظهر ملفاتك التي فتحتها مؤخرًا هنا.
+finished conversions will appear here.|ستظهر التحويلات المكتملة هنا.
+no active jobs.|لا توجد مهام نشطة.
+imported|مستورد
+select a file first.|اختر ملفًا أولًا.
+select an output format.|اختر تنسيق المخرجات.
+choose files to import.|اختر الملفات المراد استيرادها.
+choose a pdf file.|اختر ملف PDF.
+choose an image file.|اختر ملف صورة.
+no supported files were selected.|لم تُحدّد ملفات مدعومة.
+there is no text to copy.|لا يوجد نص لنسخه.
+copied extracted text.|تم نسخ النص المستخرج.
+text extraction complete.|اكتمل استخراج النص.
+no text was recognized.|تعذّر التعرّف على النص.
+no matches found.|لم يُعثر على نتائج مطابقة.
+open malafaty desktop to save page changes.|افتح تطبيق ملفاتي لحفظ تغييرات الصفحات.
+open malafaty desktop to view installed engines.|افتح تطبيق ملفاتي لعرض المحركات المثبّتة.
+no optional engines detected.|لم يتم العثور على محركات اختيارية.
+open a pdf with the local pdf engine first.|افتح ملف PDF باستخدام المحرك المحلي أولًا.
+choose an output folder in settings.|اختر مجلد المخرجات من الإعدادات.
+remove from recent files|إزالة من الملفات الأخيرة
+pdf saved.|تم حفظ ملف PDF.
+malafaty desktop engine|محرك ملفاتي لسطح المكتب`.trim().split('\n').map(row=>row.split('|',2))
+);
+
+let language='en';
+function phrase(value:string):string { return value.trim().replace(/\s+/g,' ').toLowerCase(); }
+const patterns:[RegExp,(match:RegExpMatchArray)=>string][]=[
+ [/^page (\d+) of (\d+) · (\d+) annotations?$/i,m=>'الصفحة '+m[1]+' من '+m[2]+' · التعليقات: '+m[3]],
+ [/^page (\d+) · blank$/i,m=>'الصفحة '+m[1]+' · فارغة'],
+ [/^page (\d+)(.*)$/i,m=>'الصفحة '+m[1]+m[2]],
+ [/^pages \((\d+)\)$/i,m=>'الصفحات ('+m[1]+')'],
+ [/^move page (\d+)$/i,m=>'نقل الصفحة '+m[1]],
+ [/^(rotate|delete) page (\d+)$/i,m=>(m[1].toLowerCase()==='rotate'?'تدوير الصفحة ':'حذف الصفحة ')+m[2]],
+ [/^(input files|attached files|convert|compress|merge|run batch) \((\d+)\)$/i,m=>arabic[phrase(m[1])]+' ('+m[2]+')'],
+ [/^(convert|compress|merge|run batch) (\d+) (files?|pdfs?)$/i,m=>arabic[phrase(m[1])]+' ('+m[2]+')'],
+ [/^split into (\d+) files$/i,m=>'تقسيم إلى '+m[1]+' ملفات'],
+ [/^(\d+) local files? selected.*$/i,m=>'عدد الملفات المحددة: '+m[1]+' · ستبقى الملفات الأصلية كما هي'],
+ [/^(\d+) files ready$/i,m=>'الملفات الجاهزة: '+m[1]],
+ [/^(\d+) selected$/i,m=>'المحددة: '+m[1]],
+ [/^(\d+) pages?$/i,m=>'الصفحات: '+m[1]],
+ [/^(\d+) active (?:local )?(?:jobs|tasks)$/i,m=>'المهام النشطة: '+m[1]],
+ [/^(\d+) jobs?$/i,m=>'المهام: '+m[1]],
+ [/^conversion queue: (\d+) active tasks$/i,m=>'قائمة التحويل: '+m[1]+' مهام نشطة'],
+ [/^(.+) highlight$/i,m=>arabic[phrase(m[1])]?'تمييز باللون '+arabic[phrase(m[1])]:m[0]],
+ [/^(.+) tool$/i,m=>arabic[phrase(m[1])]?'أداة '+arabic[phrase(m[1])]:m[0]],
+ [/^version ([\d.]+)$/i,m=>'الإصدار '+m[1]],
+ [/^malafaty ([\d.]+) is available$/i,m=>'يتوفر الإصدار '+m[1]+' من ملفاتي'],
+ [/^saved (\d+) files?\.$/i,m=>'الملفات المحفوظة: '+m[1]+'.'],
+ [/^imported (\d+) supported files?\.$/i,m=>'الملفات المستوردة: '+m[1]+'.'],
+ [/^part (\d+)$/i,m=>'الجزء '+m[1]],
+ [/^(\d+) outputs?$/i,m=>'المخرجات: '+m[1]],
+ [/^page range for (.+)$/i,m=>'نطاق الصفحات للملف '+m[1]],
+ [/^preview (.+)$/i,m=>'معاينة '+m[1]],
+ [/^remove (.+) from recent files$/i,m=>'إزالة '+m[1]+' من الملفات الأخيرة'],
+ [/^remove (.+)$/i,m=>'إزالة '+m[1]],
+ [/^saved (.+)\.$/i,m=>'تم حفظ '+m[1]+'.'],
+ [/^(.+) open output folder$/i,m=>tr(m[1])+' · فتح مجلد المخرجات'],
+];
+
+export function tr(value:string):string {
+ if(language!=='ar') return value;
+ const normalized=value.trim().replace(/\s+/g,' ');
+ const direct=arabic[phrase(normalized)];
+ if(direct) return direct;
+ for(const [pattern,render] of patterns){
+   const match=normalized.match(pattern);
+   if(match) return render(match);
+ }
+ return value;
+}
+
+const localizedText=new WeakMap<Text,{source:string;rendered:string}>();
+const localizedAttributes=new WeakMap<Element,Map<string,{source:string;rendered:string}>>();
+const attrs=['aria-label','aria-description','title','placeholder','alt'];
+const ignored='[translate=no],.material-symbols-outlined,script,style,textarea,.markdown-content,pre,kbd';
+
+export function canonicalText(node:Node):string {
+ if(node instanceof Element&&node.classList.contains('material-symbols-outlined')) return '';
+ if(node instanceof Text){
+   const record=localizedText.get(node);
+   return record?.rendered===node.data?record.source:node.data;
+ }
+ return Array.from(node.childNodes,canonicalText).join('');
+}
+
+export function canonicalAttribute(selector:string):string {
+ return selector.replace(/\[aria-label([~|^$*]?=)("[^"]*"|'[^']*')\]/g,
+   (match,op:string,value:string)=>':is('+match+',[data-original-aria-label'+op+value+'])');
+}
+
+function translateText(node:Text):void {
+ const element=node.parentElement;
+ if(!element||element.closest(ignored)||!node.data.trim()) return;
+ const record=localizedText.get(node);
+ const source=record?.rendered===node.data?record.source:node.data;
+ const translated=tr(source);
+ if(translated===source&&!record) return;
+ const rendered=translated===source?source:source.replace(/\S[\s\S]*\S|\S/,()=>translated);
+ if(element instanceof HTMLOptionElement&&!element.hasAttribute('value')) element.value=element.value;
+ localizedText.set(node,{source,rendered});
+ if(node.data!==rendered) node.data=rendered;
+}
+
+function translateAttributes(element:Element):void {
+ if(element.closest(ignored)) return;
+ let records=localizedAttributes.get(element);
+ for(const attr of attrs){
+   const value=element.getAttribute(attr);
+   if(value===null){records?.delete(attr);if(attr==='aria-label') element.removeAttribute('data-original-aria-label');continue;}
+   const record=records?.get(attr);
+   const source=record?.rendered===value?record.source:value;
+   const rendered=tr(source);
+   if(rendered===source&&!record) continue;
+   if(!records){records=new Map();localizedAttributes.set(element,records);}
+   records.set(attr,{source,rendered});
+   if(attr==='aria-label') element.setAttribute('data-original-aria-label',source);
+   if(value!==rendered) element.setAttribute(attr,rendered);
+ }
+}
+
+function translateTree(node:Node):void {
+ if(node instanceof Text){translateText(node);return;}
+ if(!(node instanceof Element)||node.closest(ignored)) return;
+ translateAttributes(node);
+ const walker=document.createTreeWalker(node,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{
+   acceptNode:child=>child instanceof Element&&child.matches(ignored)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT
+ });
+ while(walker.nextNode()){
+   const next=walker.currentNode;
+   if(next instanceof Text) translateText(next);
+   else if(next instanceof Element) translateAttributes(next);
+ }
+}
+
+export function localize(node:Node):void {
+ if(language==='ar') translateTree(node);
+}
+
+let observer:MutationObserver|undefined;
+export function setLanguage(value:string):void {
+ const next=value==='ar'?'ar':'en';
+ if(observer&&next===language) return;
+ observer?.disconnect();
+ language=next;
+ document.documentElement.lang=language;
+ document.documentElement.dir=language==='ar'?'rtl':'ltr';
+ translateTree(document.body);
+ observer ||= new MutationObserver(records=>{
+   const nodes=new Set<Node>();
+   for(const record of records){
+     if(record.type==='childList') record.addedNodes.forEach(node=>nodes.add(node));
+     else if(record.type==='characterData') nodes.add(record.target);
+     else if(record.target instanceof Element) translateAttributes(record.target);
+   }
+   for(const node of nodes) if(node.isConnected) localize(node);
+ });
+ if(language==='ar') observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});
+}
+
