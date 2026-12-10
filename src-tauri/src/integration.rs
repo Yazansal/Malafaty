@@ -17,6 +17,74 @@ pub struct Launch {
     target: Option<String>,
 }
 
+pub fn restore(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+#[tauri::command]
+pub fn enable_explorer_menus() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::collections::HashMap;
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+
+        #[derive(Deserialize)]
+        struct Menus {
+            formats: HashMap<String, Vec<String>>,
+            titles: HashMap<String, String>,
+        }
+        let menus: Menus = serde_json::from_str(include_str!("../integration/generated/formats.json")).map_err(err)?;
+        let executable = std::env::current_exe().map_err(err)?;
+        let executable = executable.display();
+        let command = format!("\"{executable}\" --open -- \"%1\"");
+        let classes = RegKey::predef(HKEY_CURRENT_USER).create_subkey("Software\\Classes").map_err(err)?.0;
+        let set = |path: &str, name: &str, value: &str| -> Result<(), String> {
+            let (key, _) = classes.create_subkey(path).map_err(err)?;
+            key.set_value(name, &value).map_err(err)
+        };
+        let prog_id = "Malafaty.V2.Document";
+        let app = r"Applications\malafaty.exe";
+        set(prog_id, "", "Malafaty")?;
+        set(&format!(r"{prog_id}\Application"), "ApplicationName", "Malafaty")?;
+        set(&format!(r"{prog_id}\DefaultIcon"), "", &format!("\"{executable}\",0"))?;
+        set(&format!(r"{prog_id}\shell\open\command"), "", &command)?;
+        set(app, "FriendlyAppName", "Malafaty")?;
+        set(&format!(r"{app}\shell\open\command"), "", &command)?;
+        for (extension, targets) in menus.formats {
+            set(&format!(r"{app}\SupportedTypes"), &format!(".{extension}"), "")?;
+            set(&format!(r".{extension}\OpenWithProgids"), prog_id, "")?;
+            let verbs = format!(r"SystemFileAssociations\.{extension}\shell");
+            let open = format!(r"{verbs}\MalafatyV2Open");
+            set(&open, "MUIVerb", "Open with Malafaty")?;
+            set(&format!(r"{open}\command"), "", &command)?;
+            let convert = format!(r"{verbs}\MalafatyV2Convert");
+            set(&convert, "MUIVerb", "Convert to")?;
+            let children = format!(r"{convert}\ExtendedSubCommandsKey");
+            set(&children, "", "")?;
+            for target in targets {
+                let name = if target == "choose" { "zz-choose" } else { &target };
+                let action = format!(r"{children}\Shell\{name}");
+                set(&action, "MUIVerb", &menus.titles[&target])?;
+                set(&format!(r"{action}\command"), "",
+                    &format!("\"{executable}\" --convert {target} -- \"%1\""))?;
+            }
+        }
+        #[link(name = "shell32")]
+        extern "system" {
+            fn SHChangeNotify(event: i32, flags: u32, item1: *const std::ffi::c_void, item2: *const std::ffi::c_void);
+        }
+        // Refresh Explorer's association cache after all context verbs are registered.
+        unsafe { SHChangeNotify(0x08000000, 0, std::ptr::null(), std::ptr::null()) };
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    Err("The Fedora package configures file manager menus during installation.".into())
+}
+
 pub fn receive_launch(app: &AppHandle, arguments: impl IntoIterator<Item = OsString>, cwd: &Path) {
     let mut args = arguments.into_iter().peekable();
     let mut convert = false;
@@ -41,14 +109,18 @@ pub fn receive_launch(app: &AppHandle, arguments: impl IntoIterator<Item = OsStr
         validate_input(&path).ok()
     }).collect();
     if files.is_empty() {
+        if !convert {
+            restore(app);
+        }
         return;
+    }
+    if target.is_none() {
+        restore(app);
     }
     if let Ok(mut pending) = app.state::<Launches>().0.lock() {
         pending.push(Launch { files, convert, target });
     }
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.set_focus();
         let _ = window.emit("malafaty://launch", ());
     }
 }

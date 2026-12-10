@@ -215,6 +215,21 @@ async fn pdf_reader_preview(path: PathBuf, page: u32, rotation: u32, limit: u32)
 }
 
 #[tauri::command]
+async fn pdf_reader_text_boxes(path: PathBuf, page: u32, ocr: bool) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || engines::reader_text_boxes(&validate_input(&path)?,page,ocr)).await.map_err(err)?
+}
+
+#[tauri::command]
+async fn pdf_tool_info(path: PathBuf, tool: String) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || engines::pdf_tool_info(&validate_input(&path)?,&tool)).await.map_err(err)?
+}
+
+#[tauri::command]
+async fn apply_pdf_tool(path: PathBuf, output: PathBuf, tool: String, options: serde_json::Value) -> Result<PathBuf, String> {
+    tauri::async_runtime::spawn_blocking(move || engines::apply_pdf_tool(&validate_input(&path)?,&output,&tool,options)).await.map_err(err)?
+}
+
+#[tauri::command]
 async fn find_pdf_text(path: PathBuf, query: String) -> Result<Option<usize>, String> {
     tauri::async_runtime::spawn_blocking(move || engines::find_pdf_text(&validate_input(&path)?, &query)).await.map_err(err)?
 }
@@ -240,6 +255,8 @@ struct PdfEdit {
     width: f64,
     height: f64,
     overlay: Option<String>,
+    #[serde(default)]
+    vectors: Vec<serde_json::Value>,
     redact: bool,
 }
 
@@ -258,6 +275,9 @@ async fn save_pdf_edits(output: PathBuf, mut edits: Vec<PdfEdit>) -> Result<Path
 async fn save_annotated_pdf(path: PathBuf, output: PathBuf, pages: Vec<u32>, rotations: Vec<u32>, overlays: Vec<Overlay>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || engines::save_annotated(&validate_input(&path)?, &output, &pages, &rotations, overlays)).await.map_err(err)?
 }
+
+#[tauri::command]
+fn quit_application(app: AppHandle) { app.exit(0); }
 
 fn main() {
     let context = tauri::generate_context!();
@@ -285,6 +305,12 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Jobs::default())
         .manage(integration::Launches::default())
+        .on_window_event(|window,event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.minimize();
+            }
+        })
         .setup(|app| {
             if let Ok(path) = app.path().resource_dir() { engines::set_resource_dir(path); }
             if let Ok(cwd) = std::env::current_dir() {
@@ -294,9 +320,11 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             choose_input, choose_folder, choose_save, save_text, read_text, preview_data, open_result,
-            run_task, cancel_task, pdf_pages, pdf_page_image, pdf_reader_sizes, pdf_reader_preview, find_pdf_text,
+            run_task, cancel_task, pdf_pages, pdf_page_image, pdf_reader_sizes, pdf_reader_preview, pdf_reader_text_boxes, find_pdf_text,
+            pdf_tool_info, apply_pdf_tool, quit_application,
             detect_engines, export_markdown_pdf, save_annotated_pdf, pick_pdf_pages, save_pdf_edits,
-            integration::take_launches, integration::check_update, integration::open_update
+            integration::take_launches, integration::check_update, integration::open_update,
+            integration::enable_explorer_menus
         ])
         .run(context)
         .expect("error while running Malafaty");

@@ -47,7 +47,7 @@ if (process.argv.includes('--preview')) {
     file.replace(/\.html$/,''), readFileSync(join(screens,file),'utf8').replaceAll('./art/malafaty-logo.png',logo)
   ]));
   const json=JSON.stringify(fragments).replace(/</g,'\\u003c');
-  const code=['icons','files','page-order','i18n','app'].map(name=>{
+  const code=['icons','files','page-order','i18n','pdf-tools-ui','pdf-marks','app'].map(name=>{
     const source = readFileSync(join(out,'js',name+'.js'),'utf8');
     const names = Array.from(source.matchAll(/^export (?:async )?(?:const|function|class) ([a-zA-Z]\w*)/gm),match=>match[1]);
     const body = source.replace(/^import .+;\r?$/gm,'').replace(/^export /gm,'')

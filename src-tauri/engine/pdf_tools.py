@@ -1,8 +1,12 @@
 """PDF operations used by the desktop backend. Inputs and passwords travel through JSON."""
 import base64
+import csv
+import ctypes
 import io
 import json
+import os
 import shutil
+import subprocess
 import sys
 from contextlib import closing
 from pathlib import Path
@@ -36,6 +40,59 @@ def render(path, page_number, rotation, output, limit=1500):
         page_bitmap(document, page_number, rotation, limit).save(output)
 
 
+def text_geometry(document, number):
+    """Return glyph boxes in displayed coordinates before editor rotation."""
+    if not 1 <= number <= len(document):
+        raise ValueError("Page number is outside the document.")
+    with closing(document[number-1]) as page, closing(page.get_textpage()) as text:
+        width, height = page.get_size()
+        scale = 20000 / max(width, height)
+        width, height = max(1, round(width*scale)), max(1, round(height*scale))
+
+        def map_point(x, y):
+            dx, dy = ctypes.c_int(), ctypes.c_int()
+            pdfium.raw.FPDF_PageToDevice(page,0,0,width,height,0,x,y,dx,dy)
+            return max(0,min(1,dx.value/width)), max(0,min(1,dy.value/height))
+        glyphs = []
+        line = 0
+        for index in range(min(text.count_chars(),120000)):
+            codepoint = pdfium.raw.FPDFText_GetUnicode(text,index)
+            if codepoint > 0x10ffff:
+                continue
+            character = chr(codepoint)
+            if character in "\r\n":
+                line += 1
+            if character.isspace() or not character.isprintable():
+                continue
+            left,bottom,right,top = text.get_charbox(index,loose=True)
+            corners = [map_point(x,y) for x,y in ((left,top),(right,top),(left,bottom),(right,bottom))]
+            if corners[0] != corners[3]:
+                glyphs.append([line,corners])
+        return glyphs
+
+
+def scan_geometry(document, number):
+    bitmap = page_bitmap(document, number, 0, 2600)
+    pixels = io.BytesIO()
+    bitmap.save(pixels,format="PNG")
+    result = subprocess.run([os.environ.get("MALAFATY_TESSERACT","tesseract"),"stdin","stdout",
+                             "-l","eng+ara","-c","tessedit_create_tsv=1"],input=pixels.getvalue(),capture_output=True,
+                            check=True,timeout=90,creationflags=0x08000000 if os.name == "nt" else 0)
+    words = []
+    lines = {}
+    for row in csv.DictReader(io.StringIO(result.stdout.decode("utf-8",errors="replace")),delimiter="\t"):
+        if not row.get("text","").strip() or row.get("level") != "5":
+            continue
+        key = tuple(row[field] for field in ("block_num","par_num","line_num"))
+        n = lines.setdefault(key,len(lines))
+        x1,y1,width,height = (int(row[field]) for field in ("left","top","width","height"))
+        l,t = max(0,x1)/bitmap.width,max(0,y1)/bitmap.height
+        r,b = min(bitmap.width,x1+width)/bitmap.width,min(bitmap.height,y1+height)/bitmap.height
+        if r>l and b>t:
+            words.append([n,[[l,t],[r,t],[l,b],[r,b]]])
+    return words
+
+
 def serve_reader():
     opened = None
     document = None
@@ -58,6 +115,8 @@ def serve_reader():
                     for index in range(len(document)):
                         sizes.append(document.get_page_size(index))
                     response = sizes
+                elif request["operation"] == "text-boxes":
+                    response = text_geometry(document,request["page"])
                 else:
                     image = page_bitmap(document, request["page"], request["rotation"], request["limit"])
                     output = io.BytesIO()
@@ -108,11 +167,25 @@ def annotate(page, image):
 
 
 def edit_document(config):
+    from pdf_extra import editor_vectors, page_overlay
+
     sources = {}
     pdfs = {}
     writer = PdfWriter()
     excluded = ("/Annots", "/AA", "/B", "/Metadata", "/PieceInfo", "/StructParents", "/Thumb") \
         if any(item.get("redact") for item in config["edits"]) else ()
+    edits = config["edits"]
+    primary = edits[0].get("source") if edits else None
+    preserve_structure = False
+    if primary and not excluded and all(item.get("source") == primary and item["number"] == index
+                                        for index,item in enumerate(edits,1)):
+        reader = PdfReader(primary)
+        if reader.is_encrypted:
+            raise ValueError("Unlock the PDF before editing its pages.")
+        sources[primary] = reader
+        if len(reader.pages) == len(edits):
+            writer = PdfWriter(clone_from=reader)
+            preserve_structure = True
     try:
         for item in config["edits"]:
             source, number, rotation = item.get("source"), item["number"], item["rotation"]
@@ -151,14 +224,20 @@ def edit_document(config):
                 reader = sources[source]
                 if not 1 <= number <= len(reader.pages):
                     raise ValueError("Page number is outside the document.")
-                writer.reset_translation(reader)
-                page = writer.add_page(reader.pages[number - 1], excluded_keys=excluded)
+                if preserve_structure:
+                    page = writer.pages[number-1]
+                else:
+                    writer.reset_translation(reader)
+                    page = writer.add_page(reader.pages[number - 1], excluded_keys=excluded)
             else:
                 page = writer.add_blank_page(width=item["width"], height=item["height"])
             if rotation:
                 page.rotate(rotation)
             if overlay:
-                annotate(page, overlay)
+                page_overlay(page,lambda layer,w,h: layer.drawImage(
+                    ImageReader(io.BytesIO(base64.b64decode(overlay,validate=True))),0,0,w,h,mask="auto"))
+            if item.get("vectors"):
+                editor_vectors(writer,page,item["vectors"])
         save_pdf(writer, config["output"])
     finally:
         for pdf in pdfs.values():
@@ -321,12 +400,25 @@ def main(config):
         with Path(config["output"]).open("w", encoding="utf-8") as handle:
             for text in text_pages(config["input"]):
                 handle.write(text + "\n\f\n")
+    elif operation == "scan-geometry":
+        with pdfium.PdfDocument(config["input"]) as document:
+            print(json.dumps(scan_geometry(document,config["page"])))
     elif operation == "merge":
         merge(config["inputs"], config["output"])
     elif operation == "organize":
         organize(config)
     elif operation == "edit":
         edit_document(config)
+    elif operation in ("tool-info","tool-save"):
+        from pdf_extra import inspect_pdf, toolbox
+
+        reader = PdfReader(config["input"])
+        if reader.is_encrypted:
+            raise ValueError("Unlock the PDF before editing it.")
+        if operation == "tool-info":
+            print(json.dumps(inspect_pdf(reader,config["tool"])))
+        else:
+            toolbox(config,reader,page_range,save_pdf,page_bitmap)
     elif operation == "protect":
         protect(config)
     elif operation == "compress":

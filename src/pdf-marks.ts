@@ -1,0 +1,183 @@
+import { chooseArtwork, loadArtwork } from './pdf-tools-ui.js';
+import { localize, tr } from './i18n.js';
+
+type MarkPoint=[number,number];
+export type Glyph=[number,[MarkPoint,MarkPoint,MarkPoint,MarkPoint]];
+export type ArtworkMark={url:string;width:number;height:number};
+const distance=(a:MarkPoint,b:MarkPoint)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+export function findTextQuads(glyphs:Glyph[],start:MarkPoint,end:MarkPoint):MarkPoint[][]{
+ function closest(point:MarkPoint):number{
+   let best=.037,index=-1;
+   for(const [i,[,q]] of glyphs.entries()){
+     const x=q.map(p=>p[0]),y=q.map(p=>p[1]);
+     const d=Math.hypot(Math.max(Math.min(...x)-point[0],point[0]-Math.max(...x),0),
+       Math.max(Math.min(...y)-point[1],point[1]-Math.max(...y),0));
+     if(d<best){best=d;index=i;}
+     if(best===0) break;
+   }
+   return index;
+ }
+ const first=closest(start),last=closest(end);
+ if(first<0||last<0) return [];
+ const groups:Glyph[][]=[];
+ for(const glyph of glyphs.slice(Math.min(first,last),Math.max(first,last)+1)){
+   const group=groups.at(-1),previous=group?.at(-1);
+   if(previous&&group!.length<512&&previous[0]===glyph[0]&&distance(previous[1][0],glyph[1][0])<.055) group!.push(glyph);
+   else groups.push([glyph]);
+   if(groups.length>=5000) break;
+ }
+ return groups.map(group=>{
+   const q=group[0][1];
+   const [dx,dy]=[q[1][0]-q[0][0],q[1][1]-q[0][1]];
+   const length=Math.hypot(dx,dy);
+   if(!length||group.length===1) return q;
+   const u:MarkPoint=[dx/length,dy/length],v:MarkPoint=[-u[1],u[0]];
+   const vertices=group.flatMap(([,quad])=>quad);
+   const along=vertices.map(p=>p[0]*u[0]+p[1]*u[1]),across=vertices.map(p=>p[0]*v[0]+p[1]*v[1]);
+   const clamp=(n:number)=>Math.max(0,Math.min(1,n));
+   const point=(a:number,b:number):MarkPoint=>[clamp(a*u[0]+b*v[0]),clamp(a*u[1]+b*v[1])];
+   const l=Math.min(...along),r=Math.max(...along),t=Math.min(...across),b=Math.max(...across);
+   return [point(l,t),point(r,t),point(l,b),point(r,b)];
+ });
+}
+
+export function inkStroke(points:MarkPoint[],smart:boolean,width:number,height:number):{tool:'draw'|'line'|'rectangle'|'oval';points:MarkPoint[]}{
+ const unit=Math.max(width,height);
+ const physical=(p:MarkPoint):MarkPoint=>[p[0]*width/unit,p[1]*height/unit];
+ const sampled=[points[0]];
+ for(const point of points.slice(1)) if(distance(physical(sampled.at(-1)!),physical(point))>=.0008) sampled.push(point);
+ if(!smart||sampled.length<7) return {tool:'draw',points:sampled};
+ const model=sampled.map(physical),[x,y]=model[0],[endX,endY]=model.at(-1)!;
+ const delta=distance(model[0],model.at(-1)!);
+ const total=model.slice(1).reduce((size,point,index)=>size+distance(point,model[index]),0);
+ if(delta>.035&&total/delta<1.13){
+   const offset=Math.max(...model.map(p=>Math.abs((endY-y)*(p[0]-x)-(endX-x)*(p[1]-y))/delta));
+   if(offset<delta*.05) return {tool:'line',points:[sampled[0],sampled.at(-1)!]};
+ }
+ const xs=sampled.map(p=>p[0]),ys=sampled.map(p=>p[1]);
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+ const w=right-left,h=bottom-top;
+ if(w<.035||h<.025||delta>total*.10) return {tool:'draw',points:sampled};
+ const normalized=sampled.map(p=>[(p[0]-left)/w,(p[1]-top)/h] as MarkPoint);
+ const edge=normalized.reduce((sum,[x,y])=>sum+Math.min(x,y,1-x,1-y),0)/normalized.length;
+ const radial=normalized.reduce((sum,[x,y])=>sum+Math.abs(Math.hypot(x-.5,y-.5)-.5),0)/normalized.length;
+ const corners=[[0,0],[1,0],[0,1],[1,1]] as MarkPoint[];
+ const rectangle=edge<.061&&corners.every(corner=>normalized.some(point=>distance(point,corner)<.18));
+ const quadrants=new Set(normalized.map(([x,y])=>(x>.5?1:0)+(y>.5?2:0)));
+ if(!rectangle&&(radial>.075||quadrants.size<4)) return {tool:'draw',points:sampled};
+ return {tool:rectangle?'rectangle':'oval',points:[[left,top],[right,bottom]]};
+}
+
+export function signaturePanel(onPlace:(image:ArtworkMark)=>void):void{
+ const dialog=document.createElement('dialog');
+ dialog.className='app-dialog signature-dialog';
+ dialog.innerHTML='<h2>Sign PDF</h2><p>Create a signature, then click the page to place it.</p>'+
+   '<label><span>Signature method</span><select class="field"><option value="draw">Draw</option><option value="type">Type</option>'+
+   '<option value="upload">Upload image</option><option value="photo">Scan a photo</option></select></label>'+
+   '<div data-sign-draw><canvas width="840" height="240" aria-label="Draw signature"></canvas>'+
+   '<button type="button" data-sign-clear class="inline-button">Clear</button></div>'+
+   '<label data-sign-type hidden><span>Name</span><input class="field" maxlength="100" dir="auto"></label>'+
+   '<div data-sign-photo hidden><button type="button" class="inline-button" data-sign-choose>Choose Image</button>'+
+   '<p data-sign-help hidden>Choose a photo of a signature on light paper, or take a picture with your camera.</p>'+
+   '<input type="file" accept="image/*" capture="environment" data-sign-camera hidden aria-label="Take a photo">'+
+   '<button type="button" class="inline-button" data-sign-capture hidden>Take a photo</button>'+
+   '<video playsinline muted hidden></video><img alt="" hidden></div>'+
+   '<p role="status" data-sign-status></p><div class="dialog-buttons"><button type="button" data-sign-cancel>Cancel</button>'+
+   '<button type="button" class="primary" data-sign-place>Place Signature</button></div>';
+ const query=<T extends HTMLElement>(selector:string)=>dialog.querySelector<T>(selector)!;
+ const canvas=query<HTMLCanvasElement>('canvas'),ctx=canvas.getContext('2d')!;
+ const method=query<HTMLSelectElement>('select'),name=query<HTMLInputElement>('[data-sign-type] input');
+ const placed=query<HTMLButtonElement>('[data-sign-place]'), status=query('[data-sign-status]');
+ const photo=query<HTMLImageElement>('img'),video=query<HTMLVideoElement>('video');
+ let pressed=false, drawn=false, art:ArtworkMark|undefined;
+ let cameraStream:MediaStream|undefined;
+ const capture=query<HTMLButtonElement>('[data-sign-capture]');
+ function stopCamera(){
+   cameraStream?.getTracks().forEach(track=>track.stop());
+   cameraStream=undefined;video.srcObject=null;video.hidden=true;capture.textContent=tr('Take a photo');
+ }
+ function refresh(){
+   query('[data-sign-draw]').hidden=method.value!=='draw';
+   query('[data-sign-type]').hidden=method.value!=='type';
+   query('[data-sign-photo]').hidden=!['upload','photo'].includes(method.value);
+   query('[data-sign-help]').hidden=method.value!=='photo';
+   query('[data-sign-capture]').hidden=method.value!=='photo';
+   placed.disabled=method.value==='draw'?!drawn:method.value==='type'?!name.value.trim():!art;
+ }
+ const coords=(event:PointerEvent):MarkPoint=>{
+   const bounds=canvas.getBoundingClientRect();
+   return [(event.clientX-bounds.left)*canvas.width/bounds.width,(event.clientY-bounds.top)*canvas.height/bounds.height];
+ };
+ let last:MarkPoint=[0,0];
+ canvas.onpointerdown=event=>{
+   if(!event.isPrimary||event.button!==0) return;
+   pressed=true;last=coords(event);canvas.setPointerCapture(event.pointerId);
+ };
+ canvas.onpointermove=event=>{
+   if(!pressed) return;
+   const next=coords(event);
+   ctx.strokeStyle='#161c2a';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
+   ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(...next);ctx.stroke();last=next;drawn=true;refresh();
+ };
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{pressed=false;};
+ query('[data-sign-clear]').onclick=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);drawn=false;refresh();};
+ const setArtwork=(result:ArtworkMark|undefined)=>{
+   if(result){art=result;photo.src=result.url;photo.hidden=false;}
+   refresh();
+ };
+ const report=(error:unknown)=>{status.textContent=String(error);};
+ query('[data-sign-choose]').onclick=()=>void chooseArtwork(method.value==='photo').then(setArtwork).catch(report);
+ const camera=query<HTMLInputElement>('[data-sign-camera]');
+ capture.onclick=()=>void (async()=>{
+   if(!cameraStream){
+     if(!navigator.mediaDevices?.getUserMedia){camera.click();return;}
+     try {
+       cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+       if(!dialog.open||method.value!=='photo'){stopCamera();return;}
+       video.srcObject=cameraStream;
+       await video.play();video.hidden=false;capture.textContent=tr('Capture image');
+     } catch {
+       stopCamera();
+       if(dialog.open&&method.value==='photo'){
+         status.textContent=tr('Camera unavailable. Choose an existing photo.');
+         camera.click();
+       }
+     }
+     return;
+   }
+   if(!video.videoWidth) return;
+   const frame=document.createElement('canvas');
+   frame.width=video.videoWidth;frame.height=video.videoHeight;
+   frame.getContext('2d')!.drawImage(video,0,0);
+   stopCamera();
+   setArtwork(await loadArtwork(frame.toDataURL('image/png'),true));
+ })().catch(report);
+ camera.onchange=()=>{
+   const file=camera.files?.[0];
+   if(!file) return;
+   const url=URL.createObjectURL(file);
+   void loadArtwork(url,true).then(setArtwork).catch(report).finally(()=>URL.revokeObjectURL(url));
+ };
+ query('[data-sign-cancel]').onclick=()=>dialog.close();
+ method.onchange=()=>{stopCamera();art=undefined;photo.hidden=true;status.textContent='';refresh();};
+ name.oninput=refresh;
+ placed.onclick=()=>void (async()=>{
+   placed.disabled=true;status.textContent='';
+   let result=art;
+   if(method.value==='draw') result=await loadArtwork(canvas.toDataURL('image/png'),true);
+   if(method.value==='type'){
+     const typed=document.createElement('canvas');
+     typed.width=1200;typed.height=165;
+     const drawing=typed.getContext('2d')!;
+     drawing.fillStyle='#161c2a';drawing.font='italic 94px "Segoe Script","URW Chancery L",cursive';
+     drawing.direction=/[\u0590-\u08ff]/u.test(name.value)?'rtl':'ltr';drawing.textAlign='center';
+     drawing.fillText(name.value.trim(),600,116,1160);
+     result=await loadArtwork(typed.toDataURL('image/png'),true);
+   }
+   if(result){onPlace(result);dialog.close();}
+ })().catch(error=>{report(error);refresh();});
+ dialog.addEventListener('close',()=>{stopCamera();dialog.remove();},{once:true});
+ document.body.append(dialog);localize(dialog);refresh();dialog.showModal();
+ status.setAttribute('aria-label',tr('Signature status'));
+}

@@ -62,7 +62,18 @@ const paths: Record<string,string> = {
  cleaning_services:'m8 3 8 0-2 9 4 2 2 7H4l2-7 4-2z M6 16h12',
  memory:'M5 5h14v14H5z M9 9h6v6H9z M8 2v3m8-3v3M8 19v3m8-3v3M2 8h3m14 0h3M2 16h3m14 0h3',
  palette:'M13 3c-6 0-10 4-10 9s4 9 8 9c2 0 3-1 3-2s-2-2-1-4 4 0 6-1 2-3 2-4c0-4-4-7-8-7z M7 12h.1M9 7h.1M14 6h.1M18 9h.1',
- visibility:'M2 12c3-5 7-7 10-7s7 2 10 7c-3 5-7 7-10 7s-7-2-10-7z M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0'
+ visibility:'M2 12c3-5 7-7 10-7s7 2 10 7c-3 5-7 7-10 7s-7-2-10-7z M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
+ crop:'M7 3v14h14M3 7h14v14',
+ bookmarks:'M4 6h11v15l-5.5-4L4 21z M8 3h12v15l-3-2',
+ toc:'M5 4h14v16H5z M8 8h.1m3 0h5m-8 4h.1m3 0h5m-8 4h.1m3 0h5',
+ pin:'M8 4 5 20M17 4l-3 16M4 9h16M3 15h16',
+ water_drop:'M12 3c3 5 7 8 7 12a7 7 0 0 1-14 0c0-4 4-7 7-12z M8 15c0 2 1 3 3 4',
+ contrast:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 3v18m0-3 6-6m-6 1 5-5m-5 0 3-3',
+ format_color_text:'m4 16 6-13 6 13m-9-5h6M3 21h18',
+ check_box:'M4 4h16v16H4z m3 8 3 3 7-7',
+ category:'m7 3 5 8H2z M21 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0z M6 14h12v7H6z',
+ minimize:'M5 19h14',
+ power_settings_new:'M12 2v10M7 6a8 8 0 1 0 10 0'
 };
 const aliases: Record<string,string> = { 
  refresh:'sync',replay:'rotate_left',restart_alt:'rotate_left',save_as:'save',

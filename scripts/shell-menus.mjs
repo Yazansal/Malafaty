@@ -34,19 +34,23 @@ const mimeList = types=>[...new Set(Object.values(types))].join(';')+';';
 function windowsHooks(){
   const classes = 'Software\\Classes';
   const progId = 'Malafaty.V2.Document';
+  const application = classes+'\\Applications\\malafaty.exe';
   const installed = [
     `WriteRegStr HKCU "${classes}\\${progId}" "" "Malafaty"`,
     `WriteRegStr HKCU "${classes}\\${progId}\\Application" "ApplicationName" "Malafaty"`,
     `WriteRegStr HKCU "${classes}\\${progId}\\DefaultIcon" "" '"$INSTDIR\\malafaty.exe",0'`,
-    `WriteRegStr HKCU "${classes}\\${progId}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`
+    `WriteRegStr HKCU "${classes}\\${progId}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`,
+    `WriteRegStr HKCU "${application}" "FriendlyAppName" "Malafaty"`,
+    `WriteRegStr HKCU "${application}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`
   ];
-  const uninstalled = [`DeleteRegKey HKCU "${classes}\\${progId}"`];
+  const uninstalled = [`DeleteRegKey HKCU "${classes}\\${progId}"`,`DeleteRegKey HKCU "${application}"`];
   for(const format of formats){
     for(const ext of Object.keys(format.types)){
       const association = `${classes}\\SystemFileAssociations\\.${ext}\\shell`;
       const menu = association+'\\MalafatyV2Convert';
       const openWith = `${classes}\\.${ext}\\OpenWithProgids`;
       installed.push(
+        `WriteRegStr HKCU "${application}\\SupportedTypes" ".${ext}" ""`,
         `WriteRegStr HKCU "${openWith}" "${progId}" ""`,
         `WriteRegStr HKCU "${association}\\MalafatyV2Open" "MUIVerb" "Open with Malafaty"`,
         `WriteRegStr HKCU "${association}\\MalafatyV2Open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`,

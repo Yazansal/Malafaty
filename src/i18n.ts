@@ -8,6 +8,51 @@ merge pdf|دمج ملفات PDF
 split pdf|تقسيم PDF
 compress pdf|ضغط PDF
 edit pdf|تحرير PDF
+sign pdf|توقيع PDF
+crop pdf|قص صفحات PDF
+edit bookmarks|تحرير الإشارات المرجعية
+table of contents|جدول المحتويات
+page numbers|ترقيم الصفحات
+add watermark|إضافة علامة مائية
+header & footer|رأس الصفحة وتذييلها
+invert colors|عكس الألوان
+background color|لون الخلفية
+change text color|تغيير لون النص
+add stamps|إضافة أختام
+remove annotations|إزالة التعليقات التوضيحية
+form filler|تعبئة النماذج
+form creator|إنشاء النماذج
+remove blank pages|إزالة الصفحات الفارغة
+deskew pdf|تصحيح ميل صفحات PDF
+ocg manager|إدارة طبقات PDF
+add image|إضافة صورة
+choose image|اختيار صورة
+remove image|إزالة الصورة
+watermark text|نص العلامة المائية
+detect shapes|التعرّف على الأشكال
+recognize text on this page|التعرّف على النص في هذه الصفحة
+place signature|وضع التوقيع
+signature method|طريقة التوقيع
+upload image|رفع صورة
+scan a photo|مسح صورة ضوئيًا
+take a photo|التقاط صورة
+add bookmark|إضافة إشارة مرجعية
+add field|إضافة حقل
+field name|اسم الحقل
+field type|نوع الحقل
+checkbox|خانة اختيار
+dropdown|قائمة منسدلة
+nesting|مستوى التداخل
+welcome tour|الجولة التعريفية
+welcome|مرحبًا
+work with pdfs|العمل مع ملفات PDF
+convert & batch|التحويل والمعالجة المجمّعة
+convert one file or a batch|تحويل ملف واحد أو مجموعة ملفات
+shortcuts|الاختصارات
+find tools and keep work running|البحث عن الأدوات ومواصلة العمل
+keep malafaty running|إبقاء ملفاتي قيد التشغيل
+background operation|التشغيل في الخلفية
+quit malafaty|إنهاء ملفاتي
 pdf editor|محرّر PDF
 organize pages|تنظيم الصفحات
 ocr & text extraction|التعرّف الضوئي واستخراج النص

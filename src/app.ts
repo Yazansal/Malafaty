@@ -3,6 +3,9 @@ import { bindPageOrder, moved } from './page-order.js';
 import { canonicalAttribute, canonicalText, localize, setLanguage, tr } from './i18n.js';
 import { accepts, basename, desktop, download, escape, execute, ext, extensions, fileIcon, fileSize, fromFile, fromPath, htmlDocument, isImage, markdown, saveText, stem } from './files.js';
 import type { LocalFile, Result, Task } from './files.js';
+import { chooseArtwork, extraPdfRoute, pdfToolRoutes, populatePdfTool } from './pdf-tools-ui.js';
+import { findTextQuads, inkStroke, signaturePanel } from './pdf-marks.js';
+import type { ArtworkMark, Glyph } from './pdf-marks.js';
 
 const routes = {
  home:['Home','home'], convert:['File Converter','sync_alt'], import:['File Import','cloud_upload'],
@@ -11,16 +14,18 @@ const routes = {
  'compress-pdf':['Compress PDF','compress'], 'edit-pdf':['Edit PDF','edit_document'],
  'organize-pages':['Organize Pages','view_agenda'], 'ocr-pdf':['OCR & Text Extraction','document_scanner'],
  'protect-pdf':['Protect & Unlock PDF','lock'], markdown:['Markdown & HTML','code'],
- batch:['Batch Image Processing','image'], settings:['Settings','settings'], about:['About Malafaty','info']
+ batch:['Batch Image Processing','image'], settings:['Settings','settings'], about:['About Malafaty','info'],
+ 'sign-pdf':['Sign PDF','draw'], ...pdfToolRoutes
 } as const;
 type Route = keyof typeof routes;
 type Recent = {name:string;path?:string;key:string;size?:number;date:number};
 type JobState = 'queued'|'running'|'completed'|'failed'|'cancelled';
 type Job = {task:Task;state:JobState;date:number;name:string;controller:AbortController;result?:Result;error?:string;view:Route};
 type Point = [number, number];
-const editorTools={pan:'Pan',highlight:'Highlight',text:'Add Text',draw:'Draw',sign:'Sign',redact:'Redact',underline:'Underline',strikeout:'Strikeout',rectangle:'Rectangle',oval:'Oval',arrow:'Arrow',eraser:'Erase Annotation'} as const;
+const editorTools={pan:'Pan',highlight:'Highlight',text:'Add Text',image:'Add Image',draw:'Draw',sign:'Sign',redact:'Redact',underline:'Underline',strikeout:'Strikeout',rectangle:'Rectangle',oval:'Oval',arrow:'Arrow',eraser:'Erase Annotation'} as const;
 type EditorTool=keyof typeof editorTools;
-type Mark = {tool:Exclude<EditorTool,'pan'|'eraser'>;points:Point[];text?:string;color?:string;size?:number};
+type Mark = {tool:Exclude<EditorTool,'pan'|'eraser'>|'line'|'watermark';points:Point[];text?:string;color?:string;size?:number;
+ image?:HTMLImageElement;quads?:Point[][];opacity?:number;angle?:number};
 const highlightColors=[{name:'Yellow',value:'#f5ce42'},{name:'Green',value:'#66d09a'},
  {name:'Blue',value:'#5eb8fa'},{name:'Pink',value:'#f47dc1'},{name:'Orange',value:'#ffa762'},
  {name:'Purple',value:'#b697fb'}];
@@ -70,6 +75,9 @@ let pdfSource='', paletteIndex=0;
 let queuePaused=false, active:Job|undefined, draft='';
 let ocrText='', ocrFileKey='';
 let annotationMode:EditorTool='pan', highlightColor=highlightColors[0].value, inkColor='#4338ca', nextPageId=0, editorSaving=false;
+let smartInk=true, placement:HTMLImageElement|undefined;
+const textGeometry=new Map<string,Promise<Glyph[]>>();
+const textModes=new Set<EditorTool>(['highlight','underline','strikeout']);
 let pageThumbnails:IntersectionObserver|undefined;
 let editorUndo:EditorStep[]=[], editorRedo:EditorStep[]=[];
 let editorDraft:{key:string;state:EditorStep;zoom:number;undo:EditorStep[];redo:EditorStep[]}|undefined;
@@ -155,7 +163,6 @@ async function handleShellLaunches():Promise<void> {
      addJob({id:crypto.randomUUID(),operation:'convert',files,target:launch.target,
        folder:settings.folder||(sameFolder?parents[0]:undefined),name:settings.naming,
        quality:85,preset:'word-editable'},'convert');
-     go('queue');
    } else if(!launch.convert&&files.every(file=>ext(file.name)==='pdf')){
      transfer('pdf-viewer',files.slice(0,1));
    } else {
@@ -187,27 +194,67 @@ function languagePicker():HTMLSelectElement {
  return select;
 }
 async function welcome():Promise<void> {
+ const steps=[
+   {tab:'Welcome',title:'Welcome to Malafaty',text:'Convert files, edit and organize PDFs, and extract text from scans in one app.',
+     links:[['code','Open source','Malafaty’s source code is available under the MIT License.'],['shield_plus','Fully offline tools','Your files stay on this device. Conversion, PDF editing, and OCR work offline.']]},
+   {tab:'PDF Tools',title:'Work with PDFs',text:'Open PDF Tools in the sidebar and choose the action you need.',
+     links:[['edit_document','Edit PDF','Open a PDF, choose a tool in the top bar, then save a copy.'],['draw','Sign PDF','Draw, type, or import a signature and click where it belongs.'],['layers','Organize and prepare','Reorder pages, fill forms, add bookmarks, or crop a document.']]},
+   {tab:'Convert & Batch',title:'Convert one file or a batch',text:'Drag files into Malafaty or browse for them.',
+     links:[['sync_alt','File Converter','Pick an output format and convert your selected files.'],['image','Batch Tools','Resize, compress, or convert several images together.'],['layers','Conversion Queue & History','Check progress and open the finished files from the queue.']]},
+   {tab:'Shortcuts',title:'Find tools and keep work running',text:'Use the sidebar search or Ctrl+K to jump to a tool or recent file.',
+     links:[['settings','Settings','Change the app language, theme, and output folder.'],['minimize','Keep Malafaty running','Close the window to minimize it. Use Quit Malafaty in Settings to exit.']]}
+ ] as const;
  const dialog=document.createElement('dialog');
  dialog.className='app-dialog welcome-dialog';
  dialog.setAttribute('aria-labelledby','welcome-title');
- dialog.innerHTML='<img class="welcome-logo" src="./art/malafaty-logo.png" alt="" width="64" height="64">'+
-   '<h1 id="welcome-title">Welcome to Malafaty</h1>'+
-   '<p>Convert files, edit and organize PDFs, and extract text from scans in one app.</p>'+
-   '<ul class="welcome-features"><li>'+icon('code')+'<div><strong>Open source</strong><p>Malafaty’s source code is available under the MIT License.</p></div></li>'+
-   '<li>'+icon('shield_plus')+'<div><strong>Fully offline tools</strong><p>Your files stay on this device. Conversion, PDF editing, and OCR work offline.</p></div></li></ul>'+
-   '<div class="welcome-actions"><label><span>App language</span> </label><button type="button" class="primary" autofocus>Finish</button></div>'+
+ dialog.innerHTML='<div class="welcome-brand"><img class="welcome-logo" src="./art/malafaty-logo.png" alt="" width="64" height="64"><span>Malafaty</span></div>'+
+   '<div class="welcome-tabs" role="tablist" aria-label="Welcome tour">'+steps.map((step,i)=>
+     '<button type="button" role="tab" aria-controls="welcome-panel" id="welcome-tab-'+i+'">'+step.tab+'</button>').join('')+'</div>'+
+   '<section id="welcome-panel" role="tabpanel"></section>'+
+   '<div class="welcome-actions"><label><span>App language</span> </label><div><button type="button" class="inline-button" data-tour-back>Back</button>'+
+   '<button type="button" class="primary" data-tour-next></button></div></div>'+
    '<div class="welcome-confetti" aria-hidden="true"></div>';
  $('label',dialog)!.append(languagePicker());
- document.body.append(dialog);localize(dialog);
+ const tabs=$$<HTMLButtonElement>('[role=tab]',dialog);
+ const panel=$('#welcome-panel',dialog)!,next=$<HTMLButtonElement>('[data-tour-next]',dialog)!,back=$<HTMLButtonElement>('[data-tour-back]',dialog)!;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let index=0;
+ function tourPage(page:number){
+   const direction=page>=index?1:-1;index=page;
+   const step=steps[index];
+   tabs.forEach((tab,i)=>{tab.setAttribute('aria-selected',String(i===index));tab.tabIndex=i===index?0:-1;});
+   panel.setAttribute('aria-labelledby',tabs[index].id);
+   panel.innerHTML='<h1 id="welcome-title">'+step.title+'</h1><p>'+step.text+'</p><ul class="welcome-features">'+
+     step.links.map(([glyph,title,text])=>'<li>'+icon(glyph)+'<div><strong>'+title+'</strong><p>'+text+'</p></div></li>').join('')+'</ul>';
+   back.disabled=index===0;next.textContent=index===steps.length-1?'Finish':'Next';
+   localize(dialog);
+   if(!reduced.matches){
+     panel.animate([{opacity:0,transform:'translateX('+16*direction+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:240,easing:'ease-out'});
+     [...panel.querySelectorAll('li')].forEach((item,i)=>item.animate(
+       [{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],
+       {duration:220,delay:40+i*45,fill:'backwards',easing:'ease-out'}));
+   }
+ }
+ tabs.forEach((tab,i)=>{
+   tab.onclick=()=>tourPage(i);
+   tab.onkeydown=event=>{
+     const value=event.key==='Home'?0:event.key==='End'?tabs.length-1:
+       event.key==='ArrowRight'?(i+1)%tabs.length:event.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:-1;
+     if(value<0) return;
+     event.preventDefault();tourPage(value);tabs[value].focus();
+   };
+ });
+ back.onclick=()=>tourPage(index-1);
+ document.body.append(dialog);tourPage(0);
  dialog.oncancel=event=>event.preventDefault();
  dialog.showModal();
  await new Promise<void>(resolve=>{
-   click($('button',dialog),async()=>{
-     const finish=$<HTMLButtonElement>('button',dialog)!;
-     finish.disabled=true;
+   click(next,async()=>{
+     if(index+1<steps.length){tourPage(index+1);return;}
+     for(const control of buttons(dialog)) control.disabled=true;
      dialog.querySelector('select')!.disabled=true;
      store('welcomed',true);
-     if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     if(!reduced.matches){
        const particles=$('.welcome-confetti',dialog)!;
        const colors=['#ff72b2','#ffc65b','#7aefba','#66b9ff','#b696ff','#f7f8fd'];
        for(let i=0;i<64;i++){
@@ -256,7 +303,7 @@ async function chooseFolder():Promise<void> {
 async function ingest(items:LocalFile[]):Promise<void> {
  const view=current;
  const valid=items.filter(item=>accepts(item.name));
- const pdfOnly=['pdf-viewer','edit-pdf','organize-pages','split-pdf','merge-pdf','compress-pdf','protect-pdf'].includes(view);
+ const pdfOnly=extraPdfRoute(view)||['pdf-viewer','edit-pdf','organize-pages','split-pdf','merge-pdf','compress-pdf','protect-pdf'].includes(view);
  const allowed=valid.filter(item=>pdfOnly ? ext(item.name)==='pdf' : view==='batch' ? isImage(item.name) :
    view==='ocr-pdf' ? isImage(item.name)||ext(item.name)==='pdf' : view==='markdown' ? ['md','markdown','txt'].includes(ext(item.name)) : true);
  if(!allowed.length) {notice(pdfOnly?'Choose a PDF file.':view==='batch'?'Choose an image file.':'No supported files were selected.',true);return;}
@@ -272,7 +319,7 @@ async function ingest(items:LocalFile[]):Promise<void> {
    draft=file.file ? await file.file.text() : await desktop!.core.invoke<string>('read_text',{path:file.path});
    updateMarkdown();
  } else {
-   const single=['pdf-viewer','edit-pdf','split-pdf','organize-pages','protect-pdf','ocr-pdf'].includes(view);
+   const single=extraPdfRoute(view)||['pdf-viewer','edit-pdf','split-pdf','organize-pages','protect-pdf','ocr-pdf'].includes(view);
    const merged=single ? allowed.slice(0,1) : [...new Map([...selection(view),...allowed].map(file=>[file.key,file])).values()];
    staged.set(view,merged);
    previewIndex=0;
@@ -280,6 +327,9 @@ async function ingest(items:LocalFile[]):Promise<void> {
  }
 }
 async function loadTemplate(view:Route):Promise<string> {
+ if(extraPdfRoute(view)) return '<main class="pdf-tool-workspace"><section class="pdf-tool-header"><div><h1>'+routes[view][0]+
+   '</h1><p data-extra-file></p></div><div>'+quick('Open PDF','upload_file','data-extra-open')+
+   '</div></section><section class="pdf-tool-panel" data-extra-form></section></main>';
  if(screenData[view]) return screenData[view];
  const cached=templateCache.get(view);
  if(cached) return cached;
@@ -309,6 +359,14 @@ function toggleCategory(id:string, force?:boolean):void {
  if(last) last.innerHTML=icon(open?'expand_less':'chevron_right');
 }
 function setupShell():void {
+ const pdfMenu=$('#cat-pdf')!;
+ const itemClass=pdfMenu.querySelector('a')!.className;
+ for(const key of ['sign-pdf',...Object.keys(pdfToolRoutes)] as Route[]){
+   const item=document.createElement('li');
+   item.innerHTML='<a href="#'+key+'" class="'+itemClass+'">'+icon(routes[key][1])+'<span>'+routes[key][0]+'</span></a>';
+   if(key==='sign-pdf') pdfMenu.querySelector('a[href="#edit-pdf"]')?.closest('li')?.after(item);
+   else pdfMenu.append(item);
+ }
  click(button('Back',root),()=>historyBack(-1));
  click(button('Forward',root),()=>historyBack(1));
  click($('#command-palette-trigger'),()=>openPalette());
@@ -424,7 +482,7 @@ async function render():Promise<void> {
  const id=++renderId;
  const key=location.hash.slice(1) || 'home';
  const view=Object.hasOwn(shortcuts,key)?shortcuts[key].route:
-   Object.hasOwn(aliases,key)?aliases[key]:Object.hasOwn(routes,key)?key as Route:'home';
+   key==='sign-pdf'?'edit-pdf':Object.hasOwn(aliases,key)?aliases[key]:Object.hasOwn(routes,key)?key as Route:'home';
  const html=await loadTemplate(view);
  if(id!==renderId) return;
  readerResize?.disconnect();pageThumbnails?.disconnect();
@@ -437,7 +495,7 @@ async function render():Promise<void> {
  $('#route-style')?.remove();
  if(screenData[view+'.css']) {
    const style=document.createElement('style');style.id='route-style';style.textContent=screenData[view+'.css'];document.head.append(style);
- } else if(view!=='home') {
+ } else if(view!=='home'&&!extraPdfRoute(view)) {
    const style=document.createElement('link');style.id='route-style';style.rel='stylesheet';style.href='./screens/'+view+'.css';document.head.append(style);
  }
  for(const url of urls) URL.revokeObjectURL(url);
@@ -447,7 +505,7 @@ async function render():Promise<void> {
  main.setAttribute('aria-label',routes[view][0]);
  if(id>1) main.scrollTop=0;
  $$('#right-sidebar a').forEach(a=>{
-   if(a.getAttribute('href')==='#'+key || a.getAttribute('href')==='#'+view) a.setAttribute('aria-current','page');
+   if(a.getAttribute('href')==='#'+key || (key!=='sign-pdf'&&a.getAttribute('href')==='#'+view)) a.setAttribute('aria-current','page');
    else a.removeAttribute('aria-current');
  });
  if(view.includes('pdf')||view==='organize-pages') toggleCategory('cat-pdf',true);
@@ -508,6 +566,7 @@ function bindView(view:Route):void {
  if(['merge-pdf','split-pdf','compress-pdf','protect-pdf','organize-pages'].includes(view)) bindPdfTool(view);
  if(view==='pdf-viewer'||view==='edit-pdf') bindReader(view);
  if(view==='ocr-pdf') bindOcr();
+ if(extraPdfRoute(view)) click($('[data-extra-open]',main),()=>choose());
 }
 function bindHome():void {
  action('Browse Files',()=>choose());
@@ -920,6 +979,10 @@ function refreshFiles():void {
  if(!main) return;
  clearDemo(current);
  const files=selection();
+ if(extraPdfRoute(current)){
+   populatePdfTool(main,current,files[0],path=>notice('Saved '+basename(path)+'.',false,path),error=>notice(message(error),true));
+   return;
+ }
  if(current==='home'){
    const first=files[0],card=$('#inline-import-card',main);
    setVisible(card,Boolean(first));
@@ -1107,10 +1170,32 @@ function bindReader(view:Route):void {
    const search=$<HTMLInputElement>('input[type=search]',main);
    if(search) search.onkeydown=e=>{if(e.key==='Enter') void findInPdf(search.value).catch(error=>notice(message(error),true));};
  } else {
-   $$<HTMLButtonElement>('[data-editor-mode]',main).forEach(control=>click(control,()=>{
-     annotationMode=control.dataset.editorMode as EditorTool;
+   placement=undefined;
+   if(location.hash==='#sign-pdf') annotationMode='sign';
+   else if(annotationMode==='sign'||annotationMode==='image') annotationMode='pan';
+   $$<HTMLButtonElement>('[data-editor-mode]',main).forEach(control=>click(control,async()=>{
+     const mode=control.dataset.editorMode as EditorTool;
+     if(mode==='sign'){startSignature();return;}
+     if(mode==='image'){
+       const image=await chooseArtwork();
+       if(image&&main.isConnected&&current==='edit-pdf') await stageArtwork(image,'image');
+       return;
+     }
+     placement=undefined;annotationMode=mode;
+     const page=pages[pageIndex];
+     if(page&&textModes.has(mode)) void getTextBoxes(page).catch(()=>{});
      updateReaderControls();
    }));
+   action('Add Watermark',editorWatermark);
+   const detect=$<HTMLButtonElement>('[data-smart-ink]',main)!;
+   detect.setAttribute('aria-pressed',String(smartInk));
+   click(detect,()=>{smartInk=!smartInk;detect.setAttribute('aria-pressed',String(smartInk));});
+   action('Recognize text on this page',async()=>{
+     const page=pages[pageIndex];if(!page) return;
+     notice('Recognizing text…');
+     const glyphs=await getTextBoxes(page,true);
+     notice(glyphs.length?'Text is ready for highlighting, underline, and strikeout.':'No text was recognized.');
+   });
    const palette=$('[data-highlight-palette]',main)!;
    for(const {name,value} of [...highlightColors,{name:'Black',value:'#15171f'},{name:'Indigo',value:'#4338ca'},{name:'Red',value:'#dc3340'}]){
      const swatch=document.createElement('button');
@@ -1172,10 +1257,14 @@ function updateReaderControls():void {
    for(const name of ['Rotate page left','Rotate page right','Insert blank or PDF page','Duplicate selected page']) enable(name,Boolean(page));
    enable('Delete selected page',pages.length>1);
    enable('Clear page annotations',Boolean(page?.marks?.length));
+   enable('Add Watermark',Boolean(page));
+   enable('Recognize text on this page',Boolean(page?.source&&page.number));
    enable('Save PDF',Boolean(page)&&!editorSaving);
    enable('Undo',editorUndo.length>0);enable('Redo',editorRedo.length>0);
    const status=$('#editor-status > span',main);
-   if(status) status.textContent=page?'Page '+(pageIndex+1)+' of '+pages.length+' · '+(page.marks?.length||0)+' annotations':'Open a PDF to edit.';
+   if(status) status.textContent=page?(placement?'Click a page to place the '+(annotationMode==='sign'?'signature.':'image.'):
+     annotationMode==='sign'?'Choose Sign or click the page to create a signature.':
+     'Page '+(pageIndex+1)+' of '+pages.length+' · '+(page.marks?.length||0)+' annotations'):'Open a PDF to edit.';
  }
  const count=$('[data-page-total]',main);
  if(count) count.textContent=pages.length?'Pages ('+pages.length+')':'Pages';
@@ -1459,15 +1548,69 @@ function pointRotation([x,y]:Point,degrees:number):Point {
    default:return [x,y];
  }
 }
-const lineTools=new Set<EditorTool>(['underline','strikeout','rectangle','oval','arrow','redact']);
+const lineTools=new Set<Mark['tool']>(['underline','strikeout','rectangle','oval','arrow','redact']);
 const colorTools=new Set<EditorTool>(['highlight','text','draw','underline','strikeout','rectangle','oval','arrow']);
 
+function getTextBoxes(page:Page,ocr=false):Promise<Glyph[]>{
+ if(!desktop||!page.source||!page.number) return Promise.resolve([]);
+ const key=page.source+'|'+page.number;
+ if(!ocr&&textGeometry.has(key)) return textGeometry.get(key)!;
+ const request=desktop.core.invoke<Glyph[]>('pdf_reader_text_boxes',{path:page.source,page:page.number,ocr});
+ if(textGeometry.size>=48) textGeometry.delete(textGeometry.keys().next().value!);
+ textGeometry.set(key,request);
+ void request.catch(()=>{if(textGeometry.get(key)===request) textGeometry.delete(key);});
+ return request;
+}
+async function stageArtwork(art:ArtworkMark,mode:'sign'|'image'):Promise<void>{
+ const image=new Image();image.src=art.url;await image.decode();
+ if(current!=='edit-pdf') return;
+ placement=image;annotationMode=mode;updateReaderControls();
+}
+function startSignature():void {signaturePanel(art=>void stageArtwork(art,'sign').catch(error=>notice(message(error),true)));}
+function editorWatermark():void{
+ const source=pdfSource;
+ const form=document.createElement('div');
+ form.className='pdf-tool-form';
+ form.innerHTML='<label>Watermark text<input class="field" dir="auto" type="text" maxlength="200"></label>'+
+   '<button class="inline-button" type="button" data-watermark-image>Choose Image</button><output></output>'+
+   '<label>Page range<select class="field"><option value="current">Current page</option><option value="all">All pages</option></select></label>';
+ let art:ArtworkMark|undefined;
+ click($('[data-watermark-image]',form),async()=>{
+   const chosen=await chooseArtwork();if(!chosen) return;
+   art=chosen;$('output',form)!.textContent=tr('Image selected');
+ });
+ showDialog('Add Watermark',form,[['Apply',async()=>{
+   if(current!=='edit-pdf'||pdfSource!==source) return;
+   const text=form.querySelector('input')!.value.trim();
+   if(!art&&!text) throw new Error('Enter watermark text or choose an image.');
+   let image:HTMLImageElement|undefined;
+   if(art){image=new Image();image.src=art.url;await image.decode();}
+   if(current!=='edit-pdf'||pdfSource!==source) return;
+   const all=form.querySelector('select')!.value==='all';
+   saveEditorStep(pages.map((page,index)=>all||index===pageIndex?{...page,marks:[...(page.marks||[]),{
+     tool:'watermark',points:[[.5,.5]],text:art?undefined:text,image,color:inkColor,size:90,opacity:.25,angle:-30
+   }]}:page),pageIndex);
+ }]]);
+ localize(form.closest('dialog')!);
+}
+function artworkSize(mark:Mark,w:number,h:number):[number,number]{
+ const image=mark.image!,aspect=image.naturalWidth/image.naturalHeight;
+ const width=Math.min(w*(mark.tool==='watermark'?.62:mark.tool==='sign'?.32:.42),h*(mark.tool==='sign'?.18:.42)*aspect);
+ return [width,width/aspect];
+}
 function markPath(mark:Mark,w:number,h:number):Path2D {
  const path=new Path2D();
  const [x,y]=mark.points[0].map((n,i)=>n*(i?h:w));
  const [endX,endY]=mark.points.at(-1)!.map((n,i)=>n*(i?h:w));
  const dx=endX-x,dy=endY-y;
- if(mark.tool==='rectangle'||mark.tool==='redact'){
+ if(mark.quads){
+   for(const [tl,tr,bl,br] of mark.quads){
+     path.moveTo(tl[0]*w,tl[1]*h);path.lineTo(tr[0]*w,tr[1]*h);
+     path.lineTo(br[0]*w,br[1]*h);path.lineTo(bl[0]*w,bl[1]*h);path.closePath();
+   }
+ } else if(mark.image){
+   const [iw,ih]=artworkSize(mark,w,h);path.rect(x-iw/2,y-ih/2,iw,ih);
+ } else if(mark.tool==='rectangle'||mark.tool==='redact'){
    path.rect(Math.min(x,endX),Math.min(y,endY),Math.abs(dx)+(mark.tool==='redact'?1:0),Math.abs(dy)+(mark.tool==='redact'?1:0));
  } else if(mark.tool==='oval'){
    path.ellipse(x+dx/2,y+dy/2,Math.abs(dx)/2,Math.abs(dy)/2,0,0,2*Math.PI);
@@ -1475,11 +1618,17 @@ function markPath(mark:Mark,w:number,h:number):Path2D {
    const size=(mark.size||23)*Math.max(w,h)/1400;
    const width=Math.min(w,mark.text.length*size*.65);
    const rtl=/[\u0590-\u08ff]/u.test(mark.text);
-   path.rect(rtl?x-width:x,y-size,width,size*1.2);
+   path.rect(mark.tool==='watermark'?x-width/2:rtl?x-width:x,y-size,width,size*1.2);
  } else {
    path.moveTo(x,y);
    if(mark.points.length===1) path.lineTo(x+0.1,y);
-   for(const [px,py] of mark.points.slice(1)) path.lineTo(px*w,py*h);
+   if(mark.tool==='draw'&&mark.points.length>2){
+     for(let i=1;i<mark.points.length-1;i++){
+       const [px,py]=mark.points[i],[qx,qy]=mark.points[i+1];
+       path.quadraticCurveTo(px*w,py*h,(px+qx)*w/2,(py+qy)*h/2);
+     }
+     path.lineTo(endX,endY);
+   } else for(const [px,py] of mark.points.slice(1)) path.lineTo(px*w,py*h);
    if(mark.tool==='arrow'){
      const angle=Math.atan2(dy,dx), head=Math.min(Math.hypot(dx,dy)*.45,Math.max(w,h)*.018);
      for(const side of [-1,1]){
@@ -1505,6 +1654,30 @@ function paintMarks(sheet:HTMLCanvasElement,page:Page,preview?:Mark):void {
  for(const mark of [...marks.filter(mark=>mark.tool!=='redact'),...marks.filter(mark=>mark.tool==='redact')]){
    if(mark.tool==='redact'){
      ctx.fillStyle='#000';ctx.fill(markPath(mark,bw,bh));
+   } else if(mark.quads){
+     ctx.fillStyle=ctx.strokeStyle=mark.color||inkColor;
+     if(mark.tool==='highlight'){
+       ctx.globalAlpha=.38;ctx.fill(markPath(mark,bw,bh));ctx.globalAlpha=1;
+     } else {
+       ctx.beginPath();ctx.lineWidth=Math.max(1,unit*2);
+       const depth=mark.tool==='strikeout'?.55:.90;
+       for(const [tl,tr,bl,br] of mark.quads){
+         ctx.moveTo((tl[0]+(bl[0]-tl[0])*depth)*bw,(tl[1]+(bl[1]-tl[1])*depth)*bh);
+         ctx.lineTo((tr[0]+(br[0]-tr[0])*depth)*bw,(tr[1]+(br[1]-tr[1])*depth)*bh);
+       }
+       ctx.stroke();
+     }
+   } else if(mark.image||mark.tool==='watermark'){
+     const [x,y]=mark.points[0];ctx.save();
+     ctx.translate(x*bw,y*bh);ctx.rotate((mark.angle||0)*Math.PI/180);ctx.globalAlpha=mark.opacity??1;
+     if(mark.image){
+       const [iw,ih]=artworkSize(mark,bw,bh);ctx.drawImage(mark.image,-iw/2,-ih/2,iw,ih);
+     } else {
+       ctx.fillStyle=mark.color||inkColor;ctx.font='bold '+(unit*(mark.size||52))+'px sans-serif';
+       ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction=/[\u0590-\u08ff]/u.test(mark.text||'')?'rtl':'ltr';
+       ctx.fillText(mark.text||'',0,0,bw*.8);
+     }
+     ctx.restore();
    } else if(mark.text){
      const [x,y]=mark.points[0];
      ctx.fillStyle=mark.color||'#15171f';ctx.font=(unit*(mark.size||23))+'px sans-serif';
@@ -1527,7 +1700,7 @@ function eraseAnnotation(sheet:HTMLCanvasElement,page:Page,[x,y]:Point):void {
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.lineCap='round';ctx.lineJoin='round';
  const hit=(mark:Mark)=>{
    const path=markPath(mark,w,h);
-   if(mark.text||mark.tool==='redact') return ctx.isPointInPath(path,x*w,y*h);
+   if(mark.text||mark.image||mark.quads||mark.tool==='redact') return ctx.isPointInPath(path,x*w,y*h);
    ctx.lineWidth=Math.max(w,h)*(mark.tool==='highlight'?.026:.016);
    return ctx.isPointInStroke(path,x*w,y*h);
  };
@@ -1562,6 +1735,7 @@ function bindPan(scroller:HTMLElement):void {
 }
 function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void {
  let pending:Mark|undefined, pointer:number|undefined;
+ let glyphs:Glyph[]|undefined, textRequest:Promise<Glyph[]>|undefined;
  const getPage=()=>pages.find(page=>page.id===pageId);
  const position=(event:PointerEvent,page:Page):Point=>{
    const box=sheet.getBoundingClientRect();
@@ -1589,6 +1763,11 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
    updateReaderControls();
    const point=position(event,page);
    if(tool==='eraser'){eraseAnnotation(sheet,page,point);return;}
+   if(tool==='sign'||tool==='image'){
+     if(!placement){if(tool==='sign') startSignature();return;}
+     commit({tool,points:[point],image:placement});
+     placement=undefined;annotationMode='pan';updateReaderControls();return;
+   }
    if(tool==='text'){
      const input=document.createElement('input');
      input.type='text';input.placeholder='Text to add';input.setAttribute('aria-label','Text to add');
@@ -1610,6 +1789,12 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
      return;
    }
    pending={tool,points:[point],color:tool==='highlight'?highlightColor:colorTools.has(tool)?inkColor:undefined};
+   glyphs=undefined;textRequest=undefined;
+   if(textModes.has(tool)){
+     const stroke=pending;
+     textRequest=getTextBoxes(page).catch(()=>[]);
+     void textRequest.then(result=>{if(pending===stroke) glyphs=result;});
+   }
    pointer=event.pointerId;
    sheet.setPointerCapture(event.pointerId);
  };
@@ -1617,8 +1802,12 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
    const page=getPage();
    if(!pending||!page||event.pointerId!==pointer) return;
    const point=position(event,page);
+   if(textModes.has(pending.tool as EditorTool)&&glyphs?.length){
+     pending.quads=findTextQuads(glyphs,pending.points[0],point);
+     if(!pending.quads.length) pending.quads=undefined;
+   }
    if(lineTools.has(pending.tool)) pending.points[1]=endpoint(pending,page,point);
-   else pending.points.push(point);
+   else if(pending.points.length<8000) pending.points.push(point);
    paintMarks(sheet,page,pending);
  };
  sheet.onpointerup=event=>{
@@ -1626,8 +1815,22 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
    const mark=pending;pending=undefined;pointer=undefined;
    const page=getPage();
    if(!mark||!page) return;
+   const lastPoint=position(event,page);
+   if(textRequest&&textModes.has(mark.tool as EditorTool)){
+     const request=textRequest;
+     const source=pdfSource;
+     void request.then(result=>{
+       if(pdfSource!==source||!sheet.isConnected||current!=='edit-pdf') return;
+       const quads=findTextQuads(result,mark.points[0],lastPoint);
+       if(quads.length){commit({...mark,quads,points:[mark.points[0]]});return;}
+       if(mark.tool==='highlight'){commit({...mark,quads:undefined});return;}
+       paintMarks(sheet,getPage()||page);
+       notice(result.length?'Drag over PDF text to mark it.':'Use Recognize text on this page, then mark the detected words.');
+     });
+     return;
+   }
    if(lineTools.has(mark.tool)){
-     const last=endpoint(mark,page,position(event,page));
+     const last=endpoint(mark,page,lastPoint);
      const dx=Math.abs(mark.points[0][0]-last[0]),dy=Math.abs(mark.points[0][1]-last[1]);
      const box=mark.tool==='redact'||mark.tool==='rectangle'||mark.tool==='oval';
      if(box?(dx<.002||dy<.002):Math.hypot(dx,dy)<.002){
@@ -1635,7 +1838,10 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
      }
      mark.points[1]=last;
    }
-   commit(mark);
+   if(mark.tool==='draw'){
+     const [width,height]=page.rotation%180?[sheet.height,sheet.width]:[sheet.width,sheet.height];
+     commit({...mark,...inkStroke(mark.points,smartInk,width,height)});
+   } else commit(mark);
  };
  sheet.onpointercancel=sheet.onlostpointercapture=()=>{
    if(!pending) return;
@@ -1660,14 +1866,24 @@ async function savePages():Promise<void> {
    if(!output) return;
    const edits=snapshot.map(page=>{
      const {source,number,rotation,width=595,height=842,marks}=page;
+     const redact=Boolean(marks?.some(mark=>mark.tool==='redact'));
+     const vectorTools=new Set(['draw','line','rectangle','oval','arrow']);
+     const vectorMark=(mark:Mark)=>mark.quads||vectorTools.has(mark.tool);
+     const vectors=redact?[]:(marks||[]).flatMap<{tool:string;color:string;points:Point[];style?:string;width?:number}>(mark=>{
+       const color=mark.color||'#4338ca';
+       const points=(values:Point[])=>values.map(point=>pointRotation(point,rotation));
+       if(mark.quads) return mark.quads.map(quad=>({tool:'text-mark',style:mark.tool,color,points:points(quad)}));
+       return vectorTools.has(mark.tool)?[{tool:mark.tool,points:points(mark.points),color,width:4/1400}]:[];
+     });
+     const raster=redact?marks:marks?.filter(mark=>!vectorMark(mark));
      let overlay=null;
-     if(marks?.length){
+     if(raster?.length){
        const sheet=document.createElement('canvas');
        const [w,h]=pageDimensions(page),scale=2400/Math.max(w,h);
        sheet.width=Math.max(1,Math.round(w*scale));sheet.height=Math.max(1,Math.round(h*scale));
-       paintMarks(sheet,page);overlay=sheet.toDataURL('image/png').split(',')[1];
+       paintMarks(sheet,{...page,marks:raster});overlay=sheet.toDataURL('image/png').split(',')[1];
      }
-     return {source,number,rotation,width,height,overlay,redact:Boolean(marks?.some(mark=>mark.tool==='redact'))};
+     return {source,number,rotation,width,height,overlay,redact,vectors};
    });
    const saved=await desktop.core.invoke<string>('save_pdf_edits',{output,edits});
    notice('Saved '+basename(saved)+'.',false,saved);
@@ -1692,6 +1908,27 @@ function bindOcr():void {
 
 
 function bindSettings():void {
+ const api=desktop?.core;
+ if(api){
+   const panel=document.createElement('section');panel.className='pdf-tool-panel background-settings';
+   panel.innerHTML='<h2>Background operation</h2><p>Closing the window minimizes Malafaty so quick conversions can continue.</p>'+
+     quick('Quit Malafaty','power_settings_new');
+   main.append(panel);
+   click($('button',panel),()=>{
+     if(active||history.some(job=>job.state==='queued')){
+       showDialog('Quit Malafaty','Some conversions are still in progress.',[['Quit Malafaty',()=>api.invoke<void>('quit_application')]]);
+       return;
+     }
+     return api.invoke<void>('quit_application');
+   });
+   if(/Windows/i.test(navigator.userAgent)){
+     panel.insertAdjacentHTML('beforeend',quick('Enable Explorer menus','folder_open','data-enable-explorer'));
+     click($('[data-enable-explorer]',panel),async()=>{
+       await api.invoke<void>('enable_explorer_menus');
+       notice('Explorer menus enabled. Open Show more options for Convert to.');
+     });
+   }
+ }
  const language=section('Appearance and materials');
  if(language){
    const control=document.createElement('label');control.className='language-setting';
@@ -1733,6 +1970,9 @@ function bindSettings():void {
  });
 }
 function bindAbout():void {
+ const tour=document.createElement('div');
+ tour.innerHTML=quick('Welcome tour','info');
+ main.append(tour);click($('button',tour),welcome);
  const credits=$('#credits-panel',main);
  action('Open-Source Licenses',()=>setVisible(credits,Boolean(credits?.classList.contains('hidden'))));
  action('Check Installed Engines',async()=>{

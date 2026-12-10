@@ -31,7 +31,11 @@ try {
         if(command==='take_launches') return [];
         if(command==='check_update') return null;
         if(command==='pdf_reader_sizes') return [[595,842],[595,842],[595,842]];
+        if(command==='pdf_reader_text_boxes') return [];
         if(command==='pdf_reader_preview'||command==='pdf_page_image') return png;
+        if(command==='pdf_tool_info') return {pages:3};
+        if(command==='choose_save') return 'C:\\Fixtures\\result.pdf';
+        if(command==='apply_pdf_tool') return args.output;
         if(command==='run_task') return {outputs:[],text:'Real fixture OCR result'};
         throw new Error('Unexpected desktop command: '+command);
       }},
@@ -42,6 +46,8 @@ try {
   await page.goto(address+'/#home');
   const welcome=page.getByRole('dialog',{name:'Welcome to Malafaty'});
   await welcome.waitFor();
+  assert.equal(await welcome.getByRole('tab').count(),4);
+  await welcome.getByRole('tab',{name:'Shortcuts'}).click();
   await welcome.getByRole('button',{name:'Finish',exact:true}).click();
   await welcome.waitFor({state:'hidden'});
   await page.getByRole('main',{name:'Home'}).waitFor();
@@ -51,7 +57,7 @@ try {
   assert(await palette.evaluate(el=>el.matches(':modal')&&getComputedStyle(el).position==='fixed'));
   await page.keyboard.press('Escape');
   await palette.waitFor({state:'hidden'});
-  assert.equal(await page.locator('#cat-pdf a svg').count(),8);
+  assert.equal(await page.locator('#cat-pdf a svg').count(),25);
   assert.equal(await page.locator('#cat-docs, #cat-images').count(),0);
   assert.equal(await page.locator('#right-sidebar [aria-label="Offline mode"]').count(),0);
   assert.equal(await page.locator('main [data-component-id="badge-status"]').count(),0);
@@ -99,13 +105,19 @@ try {
   await viewport.evaluate(el=>{el.scrollTop=el.scrollHeight;});
   await page.waitForFunction(()=>document.querySelector('#editor-status').textContent.includes('Page 3 of 3'));
   const cursors=new Set();
-  for(const tool of ['Pan','Highlight','Add Text','Draw','Sign','Redact']){
+  for(const tool of ['Pan','Highlight','Add Text','Draw','Redact']){
     await page.getByRole('button',{name:tool,exact:true}).click();
     const target=page.locator('[data-page="2"] canvas');
     cursors.add(await target.evaluate(el=>getComputedStyle(el).cursor));
     assert.equal(await page.getByRole('button',{name:tool,exact:true}).getAttribute('aria-pressed'),'true');
   }
-  assert.equal(cursors.size,6,'Each editor tool must have a distinct cursor');
+  assert.equal(cursors.size,5,'Each editor tool must have a distinct cursor');
+  await page.getByRole('button',{name:'Sign',exact:true}).click();
+  const signature=page.getByRole('dialog').filter({hasText:'Create a signature'});
+  await signature.getByLabel('Signature method').selectOption('type');
+  await signature.getByLabel('Name',{exact:true}).fill('Sample Signature');
+  await signature.getByRole('button',{name:'Place Signature'}).click();
+  await page.waitForFunction(()=>document.querySelector('[data-reader-scroll]').dataset.editorTool==='sign');
   await page.getByRole('button',{name:'Highlight',exact:true}).click();
   const pink=page.getByRole('button',{name:'Pink highlight'});
   await pink.click();
@@ -124,6 +136,13 @@ try {
   await page.waitForFunction(()=>!document.querySelector('button[title="Undo (Ctrl+Z)"]').disabled);
   await undo.click();assert(await redo.isEnabled());
   await page.keyboard.press('Control+y');assert(await undo.isEnabled());
+
+  await page.goto(address+'/#crop-pdf');
+  await page.getByRole('button',{name:'Open PDF'}).click();
+  await page.getByRole('spinbutton',{name:'Left',exact:true}).fill('14');
+  await page.getByRole('button',{name:'Save PDF',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('result.pdf'));
+  assert(calls.some(([name,args])=>name==='apply_pdf_tool'&&args.tool==='crop'&&args.options.left==='14'));
 
   await page.goto(address+'/#organize-pages');
   await page.getByRole('button',{name:'Open PDF'}).click();

@@ -192,13 +192,42 @@ pub fn reader_preview(path: &Path, page: u32, rotation: u32, limit: u32) -> Resu
         "rotation":rotation, "limit":limit.clamp(320, 2400)}))
 }
 
+pub fn reader_text_boxes(path: &Path, page: u32, ocr: bool) -> Result<serde_json::Value, String> {
+    pdf(path)?;
+    if ocr {
+        let bytes = pdf_task(serde_json::json!({"operation":"scan-geometry","input":path,"page":page}), &AtomicBool::new(false))?;
+        return serde_json::from_slice(&bytes).map_err(err);
+    }
+    reader_request(serde_json::json!({"operation":"text-boxes","input":path,"page":page}))
+}
+
 fn pdf_task(request: serde_json::Value, cancel: &AtomicBool) -> Result<Vec<u8>, String> {
     let dir = tempfile::tempdir().map_err(err)?;
     let script = dir.path().join("pdf_tools.py");
     let config = dir.path().join("request.json");
     fs::write(&script, PDF_ENGINE).map_err(err)?;
+    fs::write(dir.path().join("pdf_extra.py"), include_str!("../engine/pdf_extra.py")).map_err(err)?;
     serde_json::to_writer(fs::File::create(&config).map_err(err)?, &request).map_err(err)?;
     capture(python(), &[path_arg(&script), path_arg(&config)], cancel)
+}
+
+pub fn pdf_tool_info(path: &Path, tool: &str) -> Result<serde_json::Value, String> {
+    pdf(path)?;
+    let bytes = pdf_task(serde_json::json!({"operation":"tool-info","input":path,"tool":tool}), &AtomicBool::new(false))?;
+    serde_json::from_slice(&bytes).map_err(err)
+}
+
+pub fn apply_pdf_tool(input: &Path, output: &Path, tool: &str, options: serde_json::Value) -> Result<PathBuf, String> {
+    pdf(input)?;
+    if !output.is_absolute() || extension(output) != "pdf" || output.exists() {
+        return Err("Choose a new PDF filename to protect your existing files.".into());
+    }
+    let temporary = tempfile::tempdir().map_err(err)?;
+    let ready = temporary.path().join("tool.pdf");
+    pdf_task(serde_json::json!({"operation":"tool-save","input":input,"output":ready,"tool":tool,"options":options}), &AtomicBool::new(false))?;
+    let folder = output.parent().ok_or("Select an output folder.")?;
+    let name = output.file_name().and_then(OsStr::to_str).ok_or("Invalid output name.")?;
+    save_output(&ready,folder,name,"pdf")
 }
 
 pub fn detect() -> Vec<String> {
