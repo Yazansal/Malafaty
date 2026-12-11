@@ -428,6 +428,12 @@ def main(config):
         protect(config)
     elif operation == "compress":
         compress(config)
+    elif operation == "heic-png":
+        from pillow_heif import register_heif_opener
+
+        register_heif_opener()
+        with Image.open(config["input"]) as source:
+            source.save(config["output"], format="PNG")
     elif operation == "image-pdf":
         with Image.open(config["input"]) as source:
             image = source.convert("RGBA")

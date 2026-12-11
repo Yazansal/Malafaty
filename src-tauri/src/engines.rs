@@ -33,11 +33,14 @@ fn program(name: &str) -> PathBuf {
         let bundled = engine_root().and_then(|root| match name {
             "python" => Some(root.join("python").join("python.exe")),
             "tesseract" => Some(root.join("tesseract").join("tesseract.exe")),
+            "soffice" => Some(root.join("libreoffice/program/soffice.com")),
+            "pandoc" => Some(root.join("pandoc/pandoc.exe")),
+            "magick" => Some(root.join("imagemagick/magick.exe")),
             _ => None,
         });
         if let Some(path) = bundled.filter(|file| file.is_file()) { return path; }
         if name == "soffice" || name == "tesseract" {
-            let relative = if name == "soffice" { "LibreOffice\\program\\soffice.exe" } else { "Tesseract-OCR\\tesseract.exe" };
+            let relative = if name == "soffice" { "LibreOffice\\program\\soffice.com" } else { "Tesseract-OCR\\tesseract.exe" };
             for prefix in ["ProgramFiles", "ProgramFiles(x86)"] {
                 if let Some(root) = std::env::var_os(prefix) {
                     let path = PathBuf::from(root).join(relative);
@@ -93,8 +96,7 @@ fn capture(name: &str, arguments: &[OsString], cancel: &AtomicBool) -> Result<Ve
             if e.kind() == std::io::ErrorKind::NotFound {
                 match name {
                     "python" | "python3" | "tesseract" => "A bundled PDF or OCR engine is missing. Reinstall this version of Malafaty.".into(),
-                    "soffice" => "This Office conversion needs LibreOffice. Install LibreOffice and retry.".into(),
-                    _ => format!("{name} is required for this conversion. Install it locally and retry.")
+                    _ => format!("Required conversion tool {name} is missing. Reinstall Malafaty to restore it.")
                 }
             }
             else { format!("{name}: {e}") }
@@ -357,6 +359,56 @@ fn built_in_image(input: &Path, output: &Path, task: &Task) -> Result<(), String
     bitmap.save(output).map_err(err)
 }
 
+pub fn installation_issues() -> Vec<String> {
+    let mut issues = Vec::new();
+    #[cfg(windows)]
+    if let Err(error) = tauri::webview_version() {
+        issues.push(format!("Microsoft Edge WebView2: {error}"));
+    }
+    #[cfg(windows)]
+    if let Some(root) = engine_root() {
+        for (label, relative) in [
+            ("Python", "python/python.exe"),
+            ("PDF libraries", "site-packages/pypdf/__init__.py"),
+            ("LibreOffice", "libreoffice/program/soffice.com"),
+            ("Pandoc", "pandoc/pandoc.exe"),
+            ("ImageMagick", "imagemagick/magick.exe"),
+            ("Tesseract", "tesseract/tesseract.exe"),
+        ] {
+            if !root.join(relative).is_file() {
+                issues.push(format!("Bundled {label} is missing."));
+            }
+        }
+    }
+    let probes: &[(&str, &str, &[&str])] = &[
+        ("PDF and HEIC libraries", python(), &["-c", "import pypdf, pypdfium2, pdfplumber, docx, openpyxl, reportlab, cryptography, pillow_heif; from PIL import Image; pillow_heif.libheif_info()"]),
+        ("LibreOffice", "soffice", &["--headless", "--version"]),
+        ("Pandoc", "pandoc", &["--version"]),
+        ("ImageMagick", "magick", &["-version"]),
+        #[cfg(target_os = "linux")]
+        ("PDF fallback reader", "pdfinfo", &["-v"]),
+        #[cfg(target_os = "linux")]
+        ("PDF fallback renderer", "pdftoppm", &["-v"]),
+    ];
+    for (label, executable, options) in probes {
+        if let Err(error) = once(executable, &args(options)) {
+            issues.push(format!("{label}: {error}"));
+        }
+    }
+    match once("tesseract", &args(&["--list-langs"])) {
+        Ok(output) => {
+            let languages = String::from_utf8_lossy(&output);
+            for language in ["eng", "ara", "fra"] {
+                if !languages.lines().any(|line| line.trim() == language) {
+                    issues.push(format!("Tesseract language data is missing: {language}."));
+                }
+            }
+        }
+        Err(error) => issues.push(format!("Tesseract: {error}")),
+    }
+    issues
+}
+
 pub fn self_test() -> Result<(), String> {
     let directory = tempfile::tempdir().map_err(err)?;
     let input = directory.path().join("test.png");
@@ -395,6 +447,30 @@ pub fn self_test() -> Result<(), String> {
             return Err(format!("Empty {target} export."));
         }
     }
+    let word = directory.path().join("output_0.docx");
+    let office_output = office(&word, directory.path(), "pdf", &cancel)?;
+    if reader_sizes(&office_output)?.is_empty() {
+        return Err("LibreOffice produced an empty PDF.".into());
+    }
+    let markdown = directory.path().join("sample.md");
+    fs::write(&markdown, "# Malafaty markup smoke test").map_err(err)?;
+    let html = once("pandoc", &[path_arg(&markdown), "-t".into(), "html".into()])?;
+    if !String::from_utf8_lossy(&html).contains("<h1") {
+        return Err("Pandoc did not convert the Markdown heading.".into());
+    }
+    let svg = directory.path().join("sample.svg");
+    let png = directory.path().join("vector.png");
+    fs::write(&svg, r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>"#).map_err(err)?;
+    once("magick", &[path_arg(&svg), path_arg(&png)])?;
+    image::open(&png).map_err(err)?;
+    let heic = directory.path().join("sample.heic");
+    let heic_fixture = "from PIL import Image; from pillow_heif import register_heif_opener; import sys; register_heif_opener(); Image.new('RGB', (32, 32), 'red').save(sys.argv[1], format='HEIF')";
+    once(python(), &["-c".into(), heic_fixture.into(), path_arg(&heic)])?;
+    let heic_conversion = serde_json::from_value(serde_json::json!({
+        "id":"heic-export", "operation":"convert", "files":[&heic], "target":"png"
+    })).map_err(err)?;
+    let converted_heic = simple_convert(&heic_conversion, &heic, directory.path(), 1, &cancel)?;
+    image::open(converted_heic).map_err(err)?;
     let cropped = directory.path().join("cropped.pdf");
     apply_pdf_tool(&pdf, &cropped, "crop", serde_json::json!({"left":12,"right":12,"top":12,"bottom":12}))?;
     let recognized = recognize(&directory.path().join("page.png"),"eng",None,0,&cancel)?;
@@ -412,6 +488,20 @@ fn simple_convert(task:&Task, input:&Path, dir:&Path, index:usize, cancel:&Atomi
         return Err("Choose a different supported output format.".into());
     }
     let out = dir.join(format!("output_{index}.{target}"));
+    // Fedora's ImageMagick may lack an HEVC decoder. Use the bundled HEIF
+    // decoder for HEIC and rasterize SVG/AVIF before handing them to the PDF engine.
+    let normalized = dir.join(format!("image_{index}.png"));
+    let (input, ext) = match ext.as_str() {
+        "heic" => {
+            pdf_task(serde_json::json!({"operation":"heic-png","input":input,"output":normalized}),cancel)?;
+            (normalized.as_path(), "png".to_owned())
+        }
+        "svg" | "avif" if target == "pdf" => {
+            capture("magick", &[path_arg(input), "-flatten".into(), path_arg(&normalized)], cancel)?;
+            (normalized.as_path(), "png".to_owned())
+        }
+        _ => (input, ext),
+    };
     if ["png","jpg","jpeg","webp","gif","bmp","tif","tiff"].contains(&ext.as_str())
         && ["jpg","png","webp"].contains(&target)
     {

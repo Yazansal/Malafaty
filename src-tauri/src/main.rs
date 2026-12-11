@@ -281,7 +281,32 @@ fn quit_application(app: AppHandle) { app.exit(0); }
 
 fn main() {
     let context = tauri::generate_context!();
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--self-test")) {
+    let mut args = std::env::args_os().skip(1);
+    let command = args.next();
+    if command.as_deref() == Some(std::ffi::OsStr::new("--check-install")) {
+        let result = (|| -> Result<bool, String> {
+            let path = tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default())
+                .map_err(err)?;
+            engines::set_resource_dir(path);
+            let issues = engines::installation_issues();
+            let ok = issues.is_empty();
+            let report = if ok { "All required engines passed.\n".to_owned() } else { issues.join("\n") + "\n" };
+            if let Some(report_path) = args.next() {
+                fs::write(report_path, &report).map_err(err)?;
+            }
+            print!("{report}");
+            Ok(ok)
+        })();
+        match result {
+            Ok(true) => return,
+            Ok(false) => std::process::exit(1),
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(2);
+            }
+        }
+    }
+    if command.as_deref() == Some(std::ffi::OsStr::new("--self-test")) {
         let result = (|| -> Result<(), String> {
             let path = tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default())
                 .map_err(err)?;

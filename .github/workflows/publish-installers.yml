@@ -14,7 +14,7 @@ jobs:
   windows:
     name: Package Windows x64
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v5
         with:
@@ -45,6 +45,11 @@ jobs:
           foreach ($file in @('eng.traineddata', 'ara.traineddata', 'fra.traineddata', 'LICENSE')) {
             Invoke-WebRequest -Uri "$base/$file" -OutFile "$resources/tesseract/tessdata/$file"
           }
+      - name: Bundle Office, markup, and image converters
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/stage-windows-converters.ps1
       - name: Build the NSIS installer
         shell: pwsh
         run: |
@@ -58,6 +63,28 @@ jobs:
           $installers = @(Get-ChildItem -LiteralPath src-tauri/target/release/bundle/nsis -Filter *.exe -File)
           if ($installers.Count -ne 1 -or $installers[0].Length -eq 0) {
             throw "Expected one nonempty NSIS installer for Malafaty $version."
+          }
+          $installed = Join-Path $env:RUNNER_TEMP 'Malafaty installer test'
+          $malafatyBuildPath = $env:Path
+          try {
+            $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+            $setup = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installed" -Wait -PassThru
+            $report = Join-Path $installed 'installation-check.txt'
+            if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report }
+            if ($setup.ExitCode -ne 0 -or !(Test-Path -LiteralPath $report) -or
+                (Get-Content -LiteralPath $report -Raw).Trim() -ne 'All required engines passed.') {
+              throw "The installer runtime check failed (exit $($setup.ExitCode))."
+            }
+            $exe = Join-Path $installed 'malafaty.exe'
+            $env:MALAFATY_SMOKE_FILE = Join-Path $env:RUNNER_TEMP 'malafaty-windows-smoke.txt'
+            $errorLog = Join-Path $env:RUNNER_TEMP 'malafaty-windows-error.txt'
+            $test = Start-Process -FilePath $exe -ArgumentList '--self-test' -RedirectStandardError $errorLog -Wait -PassThru
+            if ($test.ExitCode -ne 0 -or !(Test-Path -LiteralPath $env:MALAFATY_SMOKE_FILE)) {
+              Get-Content -LiteralPath $errorLog
+              throw 'The installed conversion smoke test failed.'
+            }
+          } finally {
+            $env:Path = $malafatyBuildPath
           }
           New-Item -ItemType Directory -Path release-assets -Force | Out-Null
           Copy-Item -LiteralPath $installers[0].FullName -Destination "release-assets/Malafaty-Setup-$version-x64.exe"
@@ -133,10 +160,8 @@ jobs:
         run: |
           set -euo pipefail
           dnf -y install ./release-assets/*.rpm
+          /usr/bin/malafaty --check-install
           /usr/bin/malafaty --self-test
-          soffice --version
-          pandoc --version
-          magick -version
 
   publish:
     name: Publish both installers

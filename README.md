@@ -17,24 +17,13 @@ Open the [latest release](https://github.com/Yazansal/Malafaty/releases/latest) 
 | Windows 10 or 11, 64-bit | `Malafaty-Setup-…-x64.exe` | Run the installer and follow the prompts. It installs for your Windows account. |
 | Fedora 44 or 45, x86_64 | `malafaty-…-1.x86_64.rpm` | Open a terminal in the download folder and install the RPM with DNF. |
 
-On Fedora, DNF installs the required conversion tools. Replace the filename in this example with the RPM you downloaded.
+On Fedora, DNF installs Malafaty and its required system packages in one transaction. Keep the standard Fedora repositories enabled. Replace the filename in this example with the RPM you downloaded.
 
 ```sh
-sudo dnf install ./malafaty-2.0.8-1.x86_64.rpm
+sudo dnf install ./malafaty-2.0.9-1.x86_64.rpm
 ```
 
-On Windows, the installer is unsigned and the app uses WebView2. PDF editing and text recognition (OCR) are included.
-
-<details>
-<summary>Which extra tools do I need on Windows?</summary>
-
-| For this conversion | Install |
-| --- | --- |
-| Office documents to PDF | [LibreOffice](https://www.libreoffice.org/download/download-libreoffice/) |
-| Markdown to HTML or plain text | [Pandoc](https://pandoc.org/installing.html) |
-| Specialized image formats such as HEIC to PNG | [ImageMagick](https://imagemagick.org/script/download.php) |
-
-</details>
+On Windows, setup bundles WebView2 and the PDF, OCR, Office, markup and image conversion tools. It checks them before marking setup complete. If a check fails, read `installation-check.txt` in the application folder.
 
 ## Get started
 
@@ -122,7 +111,7 @@ Run **Publish Malafaty installers** on `main` from [GitHub Actions](https://gith
 <details>
 <summary>Build a signed Windows installer locally</summary>
 
-Install the Windows SDK with SignTool. Use a valid code-signing certificate with its private key in the current user's Personal certificate store. Prepare the Python and Tesseract runtime under `src-tauri/engine-runtime` using the Windows steps in the [release workflow](.github/workflows/publish-installers.yml).
+Install the Windows SDK with SignTool. Use a valid code-signing certificate with its private key in the current user's Personal certificate store. Prepare the Python, Tesseract, Office, markup and image runtimes under `src-tauri/engine-runtime` using the Windows steps in the [release workflow](.github/workflows/publish-installers.yml).
 
 Replace the thumbprint and output directory in this PowerShell command.
 

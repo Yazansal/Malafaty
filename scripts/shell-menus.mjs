@@ -43,7 +43,7 @@ function windowsHooks(){
     `WriteRegStr HKCU "${application}" "FriendlyAppName" "Malafaty"`,
     `WriteRegStr HKCU "${application}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`
   ];
-  const uninstalled = [`DeleteRegKey HKCU "${classes}\\${progId}"`,`DeleteRegKey HKCU "${application}"`];
+  const uninstalled = [String.raw`Delete "$INSTDIR\installation-check.txt"`,`DeleteRegKey HKCU "${classes}\\${progId}"`,`DeleteRegKey HKCU "${application}"`];
   for(const format of formats){
     for(const ext of Object.keys(format.types)){
       const association = `${classes}\\SystemFileAssociations\\.${ext}\\shell`;
@@ -70,7 +70,19 @@ function windowsHooks(){
     }
   }
   const refresh = "System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'";
-  return `!macro NSIS_HOOK_POSTINSTALL\n  ${[...installed,refresh].join('\n  ')}\n!macroend\n\n`
+  const verify = String.raw`Delete "$INSTDIR\installation-check.txt"
+  ClearErrors
+  ExecWait '"$INSTDIR\malafaty.exe" --check-install "$INSTDIR\installation-check.txt"' $0
+  IfErrors malafaty_check_failed
+  StrCmp $0 0 malafaty_check_ok
+  malafaty_check_failed:
+    DetailPrint "Malafaty runtime check failed. See $INSTDIR\installation-check.txt"
+    IfSilent +2
+    MessageBox MB_ICONSTOP "Malafaty could not verify its conversion tools. See $INSTDIR\installation-check.txt for details."
+    SetErrorLevel 1
+    Abort
+  malafaty_check_ok:`;
+  return `!macro NSIS_HOOK_POSTINSTALL\n  ${[verify,...installed,refresh].join('\n  ')}\n!macroend\n\n`
     +`!macro NSIS_HOOK_POSTUNINSTALL\n  ${[...uninstalled,refresh].join('\n  ')}\n!macroend\n`;
 }
 
