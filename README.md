@@ -1,41 +1,139 @@
-# Malafaty V2
+# Malafaty | ملفاتي
 
-Malafaty is an offline PDF toolbox and file converter for Windows and Fedora. Its desktop interface is built from the supplied Stitch screens with Tauri, TypeScript, CSS, and Rust.
+Edit PDFs, convert files, and extract text from scans on **Windows and Fedora**. Malafaty is open source and works in English and Arabic.
+
+Your files stay on your computer. Editing, conversion, and text recognition work offline. At startup, Malafaty checks GitHub for updates and lets you decide when to download one.
+
+**[Download the latest release](https://github.com/Yazansal/Malafaty/releases/latest)** · [Install](#install) · [Convert a PDF to Word](#convert-a-pdf-to-word) · [Edit a PDF](#edit-a-pdf) · [Build from source](#build-from-source)
+
+![Malafaty home screen with a file drop area, pinned conversions, recent files, and the PDF tools sidebar](docs/screenshots/home.png)
 
 ## Install
 
-Download the installer for your operating system from [GitHub Releases](https://github.com/Yazansal/Malafaty/releases).
+Open the [latest release](https://github.com/Yazansal/Malafaty/releases/latest) and expand **Assets**. Choose the file for your system.
 
-- **Windows 10/11 x64** runs the per-user NSIS setup. The installer is unsigned and uses WebView2.
-- **Fedora 44/45 x86_64** installs the RPM with `sudo dnf install ./malafaty-2.0.7-1.x86_64.rpm`. DNF also installs the conversion engines and the Python interpreter required by the bundled PDF libraries.
+| System | File to download | How to install |
+| --- | --- | --- |
+| Windows 10 or 11, 64-bit | `Malafaty-Setup-…-x64.exe` | Run the installer and follow the prompts. It installs for your Windows account. |
+| Fedora 44 or 45, x86_64 | `malafaty-…-1.x86_64.rpm` | Open a terminal in the download folder and install the RPM with DNF. |
 
-The installers provide the PDF engine and local OCR through bundled runtimes and Fedora package dependencies. The PDF viewer, merge, split, compression, page editing, password tools, and OCR work offline after installation. English, Arabic and French OCR are available. Office conversion requires LibreOffice, and some specialized image formats require ImageMagick. Older installers are available as separate GitHub releases.
-
-## Develop
-
-Use Node.js 24 or newer and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform.
+On Fedora, DNF installs the required conversion tools. Replace the filename in this example with the RPM you downloaded.
 
 ```sh
-npm install
+sudo dnf install ./malafaty-2.0.7-1.x86_64.rpm
+```
+
+On Windows, the installer is unsigned and the app uses WebView2. PDF editing and text recognition (OCR) are included.
+
+<details>
+<summary>Which extra tools do I need on Windows?</summary>
+
+| For this conversion | Install |
+| --- | --- |
+| Office documents to PDF | [LibreOffice](https://www.libreoffice.org/download/download-libreoffice/) |
+| Markdown to HTML or plain text | [Pandoc](https://pandoc.org/installing.html) |
+| Specialized image formats such as HEIC to PNG | [ImageMagick](https://imagemagick.org/script/download.php) |
+
+</details>
+
+## Get started
+
+- **Find a tool.** Press <kbd>Ctrl</kbd> + <kbd>K</kbd> and type a tool name, conversion, or recent filename.
+- **Convert several files.** Drop them onto **Home**, then choose a pinned conversion. Open **Queue** to follow progress.
+- **Find the result.** Click **Open output folder** in the completion notification. You can set a default folder in **Settings**.
+- **Switch languages.** Go to **Settings → App language** and choose **English** or **العربية**.
+
+<details>
+<summary>View the Arabic interface · واجهة ملفاتي بالعربية</summary>
+
+![واجهة ملفاتي بالعربية مع أدوات PDF والتحويلات المثبّتة والملفات الأخيرة](docs/screenshots/arabic.png)
+
+</details>
+
+### Convert a PDF to Word
+
+1. On **Home**, choose **PDF to Word**. Click **Add more files** and select a PDF.
+2. Under **Quality & layout**, choose how you want to use the Word file.
+
+   | Choose | Best for |
+   | --- | --- |
+   | **Editable text and tables** | Revising paragraphs or working with table cells. Malafaty supports Arabic and mixed-direction text and uses OCR for scanned pages. |
+   | **Preserve appearance (page images)** | Keeping the page layout intact for printing or sharing. Each Word page contains an image of the PDF page. |
+
+3. Choose an output folder and click **Convert 1 File**. The default naming pattern turns `Studio report.pdf` into `Studio report_converted.docx`.
+
+![PDF-to-Word conversion with editable text and tables selected and a preview of the input report](docs/screenshots/converter.png)
+
+### Edit a PDF
+
+Open **PDF tools → Edit PDF → Open PDF**. Choose **Highlight** and drag across a line of text, or select **Sign** to draw, type, or import a signature. Click **Save PDF** to save a copy.
+
+Use <kbd>Ctrl</kbd> + <kbd>Z</kbd> to undo and <kbd>Ctrl</kbd> + <kbd>Y</kbd> or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> to redo. Drag pages in the left panel to reorder them.
+
+![PDF editor with two highlights on a report, the annotation palette, and page controls](docs/screenshots/editor.png)
+
+If you use **Redact**, Malafaty flattens the affected pages when you save. Interactive annotations on those pages become part of the page image.
+
+### More tools
+
+| What you want to do | Where to start |
+| --- | --- |
+| Search a PDF for a word or phrase | **PDF Viewer** and <kbd>Ctrl</kbd> + <kbd>F</kbd> |
+| Combine files, extract pages, or rearrange a document | **Merge PDF**, **Split PDF**, or **Organize Pages** |
+| Copy text from a scan in Arabic, English, or French | **OCR PDF** |
+| Export selectable PDF tables to a spreadsheet | **PDF to Excel** |
+| Add navigation and page labels | **Edit Bookmarks**, **Table of Contents**, **Page Numbers**, or **Header & Footer** |
+| Fill out a form or create interactive fields | **Form Filler** or **Form Creator** |
+| Prepare a scan for sharing | **Deskew PDF**, **Crop PDF**, **Remove Blank Pages**, or **Compress PDF** |
+| Resize images or convert several at once | **Batch Tools** |
+
+Compression keeps the original PDF and saves a separate copy. If compression would increase the file size, Malafaty keeps the original size.
+
+### Convert from the file manager
+
+- **Windows** — Right-click a supported file and choose **Show more options → Convert to**. If the menu is missing, open **Settings → Enable Explorer menus** in Malafaty.
+- **Fedora** — Right-click a supported file in GNOME Files or KDE Dolphin. Restart GNOME Files after installation to load the menu extension.
+
+Closing the window minimizes Malafaty so conversions can finish. To exit completely, choose **Settings → Quit Malafaty**.
+
+## Build from source
+
+Malafaty uses Tauri 2, TypeScript, CSS, and Rust. PDFium renders pages, pypdf handles PDF changes, and Tesseract recognizes text.
+
+Install Node.js 24 or newer, Rust, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform. For PDF and OCR development, install Tesseract with the required language packs and the [Python dependencies](src-tauri/engine/requirements.txt). Run these commands from the repository root with your Python environment active.
+
+```sh
+python -m pip install -r src-tauri/engine/requirements.txt
+npm ci
 npm run typecheck
 npm run build
 npm run desktop
 ```
 
-For desktop development, install `src-tauri/engine/requirements.txt` into your Python environment and install Tesseract with the desired language packs, or build the runtime from the release workflow. Run **Publish Malafaty installers** in GitHub Actions on `main` to build and publish both installers.
+On Fedora, use `python3` if your environment provides that command. For a browser preview of the interface, run `npm run dev`. Use the desktop app to exercise the native conversion engines.
 
-### Build a signed Windows installer locally
+<details>
+<summary>Package and publish a release</summary>
 
-Use the Tauri Windows build prerequisites, the Windows SDK with SignTool, and an active code-signing certificate in the current user's Personal certificate store. Put the Windows Python and Tesseract runtime under `src-tauri/engine-runtime` before building.
+Run **Publish Malafaty installers** on `main` from [GitHub Actions](https://github.com/Yazansal/Malafaty/actions/workflows/publish-installers.yml). The [release workflow](.github/workflows/publish-installers.yml) prepares the runtimes, builds the Windows installer and Fedora RPM, and checks the installed RPM on Fedora 44 and 45. Once the jobs pass, it publishes both packages and `SHA256SUMS.txt` under the version in `package.json`.
+
+</details>
+
+<details>
+<summary>Build a signed Windows installer locally</summary>
+
+Install the Windows SDK with SignTool. Use a valid code-signing certificate with its private key in the current user's Personal certificate store. Prepare the Python and Tesseract runtime under `src-tauri/engine-runtime` using the Windows steps in the [release workflow](.github/workflows/publish-installers.yml).
+
+Replace the thumbprint and output directory in this PowerShell command.
 
 ```powershell
-./scripts/build-signed-windows.ps1 -CertificateThumbprint <thumbprint> -OutputDirectory <output-directory>
+./scripts/build-signed-windows.ps1 -CertificateThumbprint "YOUR_CERTIFICATE_THUMBPRINT" -OutputDirectory "C:\Builds\Malafaty"
 ```
 
-The script validates the certificate chain, signs the runtime files that need a signature, builds the NSIS installer, and verifies the application and installer signatures before copying the installer to the output directory.
+The [signing script](scripts/build-signed-windows.ps1) validates the certificate chain, signs the required runtime files, builds the NSIS installer, and verifies both the application and installer signatures before copying the installer to the output directory.
 
-The PDF engine uses PDFium for rendering, pypdf for PDF transformations, and Tesseract for text recognition. PDF-to-Word defaults to editable text and tables with original page positions, table colors and graphics. It supports Arabic and mixed-direction text, runs OCR on scanned pages, and can reconstruct ruled tables from scans. Choose **Preserve appearance (page images)** for a Word copy that keeps the original page appearance.
+</details>
 
-On Windows, choose **Open with → Malafaty** or open **Show more options → Convert to**. On Fedora, Malafaty adds file menus to GNOME Files and KDE Dolphin. A new GNOME Files session loads the installed menu extension. Click a completed conversion notification to open its output folder. At startup, Malafaty checks GitHub Releases for a newer installer and offers a download.
+## License
 
-The PDF editor supports continuous scrolling, page insertion, rotation, reordering, annotations, and undo/redo. Select Highlight to choose a color. Pages with a redaction are flattened when exported and the redacted copy removes interactive annotations. Compression preserves the original file and never writes a larger output.
+Malafaty is available under the [MIT License](LICENSE).
