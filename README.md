@@ -20,7 +20,7 @@ Open the [latest release](https://github.com/Yazansal/Malafaty/releases/latest) 
 On Fedora, DNF installs the required conversion tools. Replace the filename in this example with the RPM you downloaded.
 
 ```sh
-sudo dnf install ./malafaty-2.0.7-1.x86_64.rpm
+sudo dnf install ./malafaty-2.0.8-1.x86_64.rpm
 ```
 
 On Windows, the installer is unsigned and the app uses WebView2. PDF editing and text recognition (OCR) are included.

@@ -567,6 +567,9 @@ def scanned_grids(image, page_width, page_height):
                         edge = {"x0":start*x_scale, "x1":position*x_scale, "top":fixed*y_scale, "bottom":fixed*y_scale}
                     else:
                         edge = {"x0":fixed*x_scale, "x1":fixed*x_scale, "top":start*y_scale, "bottom":position*y_scale}
+                    # pdfplumber resizes edges when it joins broken rules.
+                    edge["width"] = edge["x1"] - edge["x0"]
+                    edge["height"] = edge["bottom"] - edge["top"]
                     edges.append({**edge, "orientation":direction})
                 start = position + 1
     if len(edges) > 2000:
