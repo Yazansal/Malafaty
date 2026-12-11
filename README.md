@@ -22,7 +22,7 @@ npm run build
 npm run desktop
 ```
 
-For desktop development, install `src-tauri/engine/requirements.txt` into your Python environment and install Tesseract with the desired language packs, or build the runtime from the release workflow. The Windows and Fedora release jobs run the PDF and OCR smoke tests both before and after packaging.
+For desktop development, install `src-tauri/engine/requirements.txt` into your Python environment and install Tesseract with the desired language packs, or build the runtime from the release workflow. Run **Publish Malafaty installers** in GitHub Actions on `main` to build and publish both installers.
 
 ### Build a signed Windows installer locally
 

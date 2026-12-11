@@ -44,8 +44,9 @@ try {
   },{png:preview});
 
   await page.goto(address+'/#home');
-  const welcome=page.getByRole('dialog',{name:'Welcome to Malafaty'});
+  const welcome=page.locator('dialog.welcome-dialog');
   await welcome.waitFor();
+  await welcome.getByRole('heading',{name:'Welcome to Malafaty',exact:true}).waitFor();
   assert.equal(await welcome.getByRole('tab').count(),4);
   await welcome.getByRole('tab',{name:'Shortcuts'}).click();
   await welcome.getByRole('button',{name:'Finish',exact:true}).click();

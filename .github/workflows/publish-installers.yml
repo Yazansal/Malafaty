@@ -50,14 +50,17 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run desktop:build -- --bundles nsis
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $installer = Get-ChildItem -LiteralPath src-tauri/target/release/bundle/nsis -Filter *.exe -File | Select-Object -First 1
+          $installers = @(Get-ChildItem -LiteralPath src-tauri/target/release/bundle/nsis -Filter *.exe -File)
+          if ($installers.Count -ne 1 -or $installers[0].Length -eq 0) {
+            throw "Expected one nonempty NSIS installer for Malafaty $version."
+          }
           New-Item -ItemType Directory -Path release-assets -Force | Out-Null
-          Copy-Item -LiteralPath $installer.FullName -Destination "release-assets/Malafaty-Setup-$version-x64.exe"
+          Copy-Item -LiteralPath $installers[0].FullName -Destination "release-assets/Malafaty-Setup-$version-x64.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: malafaty-release-windows
@@ -89,11 +92,23 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --only-binary=:all: --target src-tauri/engine-runtime/site-packages -r src-tauri/engine/requirements.txt
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
           npm run desktop:build -- --bundles rpm
-          mkdir -p release-assets
           version=$(node -p 'require("./package.json").version')
-          cp src-tauri/target/release/bundle/rpm/*.rpm "release-assets/malafaty-$version-1.x86_64.rpm"
+          shopt -s nullglob
+          packages=(src-tauri/target/release/bundle/rpm/*.rpm)
+          if [[ ${#packages[@]} -ne 1 ]]; then
+            echo "Expected one Fedora RPM for Malafaty $version." >&2
+            exit 1
+          fi
+          package="${packages[0]}"
+          metadata=$(rpm -qp --queryformat '%{VERSION} %{RELEASE} %{ARCH}' "$package")
+          if [[ "$metadata" != "$version 1 x86_64" ]]; then
+            echo "Unexpected Fedora RPM version, release or architecture: $metadata" >&2
+            exit 1
+          fi
+          mkdir -p release-assets
+          cp -- "$package" "release-assets/malafaty-$version-1.x86_64.rpm"
       - uses: actions/upload-artifact@v4
         with:
           name: malafaty-release-fedora
