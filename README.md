@@ -7,7 +7,7 @@ Malafaty is an offline PDF toolbox and file converter for Windows and Fedora. It
 Download the installer for your operating system from [GitHub Releases](https://github.com/Yazansal/Malafaty/releases).
 
 - **Windows 10/11 x64** runs the per-user NSIS setup. The installer is unsigned and uses WebView2.
-- **Fedora 44 x86_64** installs the RPM with `sudo dnf install ./malafaty-2.0.2-1.x86_64.rpm`.
+- **Fedora 44/45 x86_64** installs the RPM with `sudo dnf install ./malafaty-2.0.7-1.x86_64.rpm`. DNF also installs the conversion engines and the Python interpreter required by the bundled PDF libraries.
 
 The installers provide the PDF engine and local OCR through bundled runtimes and Fedora package dependencies. The PDF viewer, merge, split, compression, page editing, password tools, and OCR work offline after installation. English, Arabic and French OCR are available. Office conversion requires LibreOffice, and some specialized image formats require ImageMagick. Older installers are available as separate GitHub releases.
 

@@ -344,6 +344,11 @@ def self_test(directory):
     for text in ("Malafaty OCR test 12345", "Second test page"):
         document.setFont("Helvetica", 23)
         document.drawString(60, 700, text)
+        if text == "Second test page":
+            document.grid([60, 160, 260], [500, 530, 560])
+            document.setFont("Helvetica", 11)
+            for x, y, value in [(65, 540, "Name"), (165, 540, "Amount"), (65, 510, "Sample"), (165, 510, "25")]:
+                document.drawString(x, y, value)
         document.showPage()
     document.save()
 

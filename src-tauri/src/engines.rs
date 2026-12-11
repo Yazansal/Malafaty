@@ -6,7 +6,14 @@ fn path_arg(path: &Path) -> OsString { path.as_os_str().to_owned() }
 static ENGINE_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
 pub fn set_resource_dir(dir: PathBuf) {
-    let _ = ENGINE_DIR.set(clean_windows_path(&dir).join("engines"));
+    let root = clean_windows_path(&dir).join("engines");
+    #[cfg(target_os = "linux")]
+    let root = if std::env::current_exe().is_ok_and(|exe| exe == Path::new("/usr/bin/malafaty")) {
+        PathBuf::from("/usr/lib/malafaty/engines")
+    } else {
+        root
+    };
+    let _ = ENGINE_DIR.set(root);
 }
 
 fn engine_root() -> Option<&'static Path> {
@@ -16,6 +23,11 @@ fn engine_root() -> Option<&'static Path> {
 fn python() -> &'static str { if cfg!(windows) { "python" } else { "python3" } }
 
 fn program(name: &str) -> PathBuf {
+    // The Fedora RPM installs native wheels built for this interpreter.
+    #[cfg(target_os = "linux")]
+    if name == python() && engine_root().is_some_and(|root| root.join("site-packages").is_dir()) {
+        return PathBuf::from("/usr/bin/python3.14");
+    }
     #[cfg(windows)]
     {
         let bundled = engine_root().and_then(|root| match name {
@@ -45,6 +57,7 @@ fn program(name: &str) -> PathBuf {
 
 fn command(name: &str) -> Command {
     let mut cmd = Command::new(program(name));
+    if name == "pdfinfo" { cmd.env("LC_ALL", "C"); }
     if name == python() {
         cmd.env_remove("PYTHONHOME").env_remove("PYTHONPATH")
             .env("PYTHONNOUSERSITE", "1").env("PYTHONDONTWRITEBYTECODE", "1")
@@ -120,6 +133,7 @@ const PDF_ENGINE: &str = include_str!("../engine/pdf_tools.py");
 struct PdfReaderWorker {
     child: Child,
     output: BufReader<ChildStdout>,
+    errors: fs::File,
     _directory: tempfile::TempDir,
 }
 
@@ -128,11 +142,12 @@ impl PdfReaderWorker {
         let directory = tempfile::tempdir().map_err(err)?;
         let script = directory.path().join("reader.py");
         fs::write(&script, PDF_ENGINE).map_err(err)?;
+        let errors = tempfile::tempfile().map_err(err)?;
         let mut child = command(python()).arg(script).arg("--reader")
-            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(errors.try_clone().map_err(err)?)
             .spawn().map_err(err)?;
         let output = BufReader::new(child.stdout.take().ok_or("PDF reader output is unavailable.")?);
-        Ok(Self { child, output, _directory: directory })
+        Ok(Self { child, output, errors, _directory: directory })
     }
 
     fn call(&mut self, request: &serde_json::Value) -> Result<ReaderResponse, String> {
@@ -141,7 +156,14 @@ impl PdfReaderWorker {
         input.write_all(b"\n").and_then(|_| input.flush()).map_err(err)?;
         let mut line = String::new();
         if self.output.read_line(&mut line).map_err(err)? == 0 {
-            return Err("The PDF reader stopped. Check the installed PDF runtime.".into());
+            use std::io::{Read, Seek, SeekFrom};
+            let size = self.errors.metadata().map_err(err)?.len();
+            self.errors.seek(SeekFrom::Start(size.saturating_sub(4096))).map_err(err)?;
+            let mut bytes = Vec::new();
+            (&self.errors).take(4096).read_to_end(&mut bytes).map_err(err)?;
+            let details = String::from_utf8_lossy(&bytes);
+            return Err(format!("The PDF reader stopped. {}", details.lines().last()
+                .unwrap_or("Check the installed PDF runtime.")));
         }
         serde_json::from_str(&line).map_err(err)
     }
@@ -178,9 +200,15 @@ fn reader_request<T: serde::de::DeserializeOwned>(request: serde_json::Value) ->
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
+mod poppler;
+
 pub fn reader_sizes(path: &Path) -> Result<Vec<(f64, f64)>, String> {
     pdf(path)?;
-    reader_request(serde_json::json!({"operation":"info", "input":path}))
+    let result = reader_request(serde_json::json!({"operation":"info", "input":path}));
+    #[cfg(target_os = "linux")]
+    let result = result.or_else(|error| poppler::sizes(path).map_err(|other| format!("{error}\n{other}")));
+    result
 }
 
 pub fn reader_preview(path: &Path, page: u32, rotation: u32, limit: u32) -> Result<String, String> {
@@ -188,8 +216,12 @@ pub fn reader_preview(path: &Path, page: u32, rotation: u32, limit: u32) -> Resu
     if ![0, 90, 180, 270].contains(&rotation) {
         return Err("Invalid PDF page rotation.".into());
     }
-    reader_request(serde_json::json!({"operation":"preview", "input":path, "page":page,
-        "rotation":rotation, "limit":limit.clamp(320, 2400)}))
+    let limit = limit.clamp(320, 2400);
+    let result = reader_request(serde_json::json!({"operation":"preview", "input":path, "page":page,
+        "rotation":rotation, "limit":limit}));
+    #[cfg(target_os = "linux")]
+    let result = result.or_else(|error| poppler::preview(path, page, rotation, limit).map_err(|other| format!("{error}\n{other}")));
+    result
 }
 
 pub fn reader_text_boxes(path: &Path, page: u32, ocr: bool) -> Result<serde_json::Value, String> {
@@ -346,6 +378,25 @@ pub fn self_test() -> Result<(), String> {
     }
     let cancel = AtomicBool::new(false);
     pdf_task(serde_json::json!({"operation":"self-test","directory":directory.path()}),&cancel)?;
+    let pdf = directory.path().join("original.pdf");
+    if reader_sizes(&pdf)?.len() != 2 {
+        return Err("Installed PDF reader could not read the fixture.".into());
+    }
+    let preview = reader_preview(&pdf, 1, 0, 850)?;
+    if !preview.starts_with("data:image/jpeg;base64,") || preview.len() < 500 {
+        return Err("Installed PDF viewer returned an empty page preview.".into());
+    }
+    for target in ["docx", "xlsx"] {
+        let conversion = serde_json::from_value(serde_json::json!({
+            "id":"pdf-export", "operation":"convert", "files":[&pdf], "target":target
+        })).map_err(err)?;
+        let output = simple_convert(&conversion, &pdf, directory.path(), 0, &cancel)?;
+        if fs::metadata(output).map_err(err)?.len() == 0 {
+            return Err(format!("Empty {target} export."));
+        }
+    }
+    let cropped = directory.path().join("cropped.pdf");
+    apply_pdf_tool(&pdf, &cropped, "crop", serde_json::json!({"left":12,"right":12,"top":12,"bottom":12}))?;
     let recognized = recognize(&directory.path().join("page.png"),"eng",None,0,&cancel)?;
     if !recognized.to_lowercase().contains("ocr test 12345") {
         return Err(format!("OCR self-test returned unexpected text: {recognized}"));

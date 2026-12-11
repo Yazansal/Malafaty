@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "resources": [],
+    "linux": {
+      "rpm": {
+        "files": {
+          "/usr/lib/malafaty/engines/site-packages": "engine-runtime/site-packages"
+        }
+      }
+    }
+  }
+}

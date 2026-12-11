@@ -91,7 +91,7 @@ jobs:
       - name: Build the RPM
         run: |
           set -euo pipefail
-          python3 -m pip install --only-binary=:all: --target src-tauri/engine-runtime/site-packages -r src-tauri/engine/requirements.txt
+          /usr/bin/python3.14 -m pip install --only-binary=:all: --target src-tauri/engine-runtime/site-packages -r src-tauri/engine/requirements.txt
           npm ci --no-audit --no-fund
           npm run desktop:build -- --bundles rpm
           version=$(node -p 'require("./package.json").version')
@@ -115,10 +115,33 @@ jobs:
           path: release-assets/*.rpm
           if-no-files-found: error
 
+  verify-fedora:
+    name: Verify installed RPM on Fedora ${{ matrix.fedora }}
+    needs: fedora
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        fedora: [44, 45]
+    container: fedora:${{ matrix.fedora }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: malafaty-release-fedora
+          path: release-assets
+      - name: Install the release package and exercise its engines
+        shell: bash
+        run: |
+          set -euo pipefail
+          dnf -y install ./release-assets/*.rpm
+          /usr/bin/malafaty --self-test
+          soffice --version
+          pandoc --version
+          magick -version
+
   publish:
     name: Publish both installers
     if: github.ref == 'refs/heads/main'
-    needs: [windows, fedora]
+    needs: [windows, verify-fedora]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

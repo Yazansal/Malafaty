@@ -63,11 +63,15 @@ pub fn enable_explorer_menus() -> Result<(), String> {
             set(&format!(r"{open}\command"), "", &command)?;
             let convert = format!(r"{verbs}\MalafatyV2Convert");
             set(&convert, "MUIVerb", "Convert to")?;
-            let children = format!(r"{convert}\ExtendedSubCommandsKey");
-            set(&children, "", "")?;
+            let legacy = format!(r"{convert}\ExtendedSubCommandsKey");
+            match classes.delete_subkey_all(&legacy) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(err(e)),
+                _ => {}
+            }
+            set(&convert, "SubCommands", "")?;
             for target in targets {
                 let name = if target == "choose" { "zz-choose" } else { &target };
-                let action = format!(r"{children}\Shell\{name}");
+                let action = format!(r"{convert}\shell\{name}");
                 set(&action, "MUIVerb", &menus.titles[&target])?;
                 set(&format!(r"{action}\command"), "",
                     &format!("\"{executable}\" --convert {target} -- \"%1\""))?;
@@ -114,9 +118,7 @@ pub fn receive_launch(app: &AppHandle, arguments: impl IntoIterator<Item = OsStr
         }
         return;
     }
-    if target.is_none() {
-        restore(app);
-    }
+    restore(app);
     if let Ok(mut pending) = app.state::<Launches>().0.lock() {
         pending.push(Launch { files, convert, target });
     }

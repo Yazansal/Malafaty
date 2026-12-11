@@ -80,6 +80,7 @@ const textGeometry=new Map<string,Promise<Glyph[]>>();
 const textModes=new Set<EditorTool>(['highlight','underline','strikeout']);
 let pageThumbnails:IntersectionObserver|undefined;
 let editorUndo:EditorStep[]=[], editorRedo:EditorStep[]=[];
+let pendingMarkup:Promise<boolean>|undefined;
 let editorDraft:{key:string;state:EditorStep;zoom:number;undo:EditorStep[];redo:EditorStep[]}|undefined;
 let sheetGeneration=0;
 const paintedPages=new WeakMap<HTMLCanvasElement,Page>();
@@ -152,15 +153,17 @@ async function announceUpdate():Promise<void> {
    ],'Later');
  } catch { /* Opening local documents works offline. */ }
 }
-async function handleShellLaunches():Promise<void> {
- if(!desktop) return;
- for(const launch of await desktop.core.invoke<ShellLaunch[]>('take_launches')||[]){
+async function handleShellLaunches():Promise<boolean> {
+ if(!desktop) return false;
+ const launches=await desktop.core.invoke<ShellLaunch[]>('take_launches')||[];
+ for(const launch of launches){
    const files=launch.files.map(fromPath);
    if(!files.length) continue;
    if(launch.convert&&launch.target&&Object.hasOwn(targets,launch.target)) {
      const parents=files.map(file=>file.path?.replace(/[^\\/]+$/,''));
      const sameFolder=parents.length&&parents.every(folder=>folder===parents[0]);
-     addJob({id:crypto.randomUUID(),operation:'convert',files,target:launch.target,
+     go('queue');
+     addJob({id:jobId(),operation:'convert',files,target:launch.target,
        folder:settings.folder||(sameFolder?parents[0]:undefined),name:settings.naming,
        quality:85,preset:'word-editable'},'convert');
    } else if(!launch.convert&&files.every(file=>ext(file.name)==='pdf')){
@@ -170,6 +173,7 @@ async function handleShellLaunches():Promise<void> {
      transfer('convert',files);
    }
  }
+ return launches.some(launch=>launch.files.length>0);
 }
 function setVisible(element:HTMLElement|null, visible:boolean):void { element?.classList.toggle('hidden',!visible); }
 function empty(text:string):string { return '<div class="route-empty">'+escape(text)+'</div>'; }
@@ -321,6 +325,7 @@ async function ingest(items:LocalFile[]):Promise<void> {
  } else {
    const single=extraPdfRoute(view)||['pdf-viewer','edit-pdf','split-pdf','organize-pages','protect-pdf','ocr-pdf'].includes(view);
    const merged=single ? allowed.slice(0,1) : [...new Map([...selection(view),...allowed].map(file=>[file.key,file])).values()];
+   if(single&&pdfLoadError&&pdfSource===view+'|'+merged[0].key) pdfSource='';
    staged.set(view,merged);
    previewIndex=0;
    refreshFiles();
@@ -360,10 +365,14 @@ function toggleCategory(id:string, force?:boolean):void {
 }
 function setupShell():void {
  const pdfMenu=$('#cat-pdf')!;
- const itemClass=pdfMenu.querySelector('a')!.className;
+ const template=pdfMenu.querySelector('a')!;
  for(const key of ['sign-pdf',...Object.keys(pdfToolRoutes)] as Route[]){
    const item=document.createElement('li');
-   item.innerHTML='<a href="#'+key+'" class="'+itemClass+'">'+icon(routes[key][1])+'<span>'+routes[key][0]+'</span></a>';
+   const link=template.cloneNode(true) as HTMLAnchorElement;
+   link.href='#'+key;
+   link.querySelector('.material-symbols-outlined')!.textContent=routes[key][1];
+   link.lastElementChild!.textContent=routes[key][0];
+   item.append(link);
    if(key==='sign-pdf') pdfMenu.querySelector('a[href="#edit-pdf"]')?.closest('li')?.after(item);
    else pdfMenu.append(item);
  }
@@ -472,9 +481,13 @@ function keybindings(event:KeyboardEvent):void {
  } else if((current==='edit-pdf'||current==='organize-pages')&&(event.ctrlKey||event.metaKey)&&
            !document.querySelector('dialog[open]')&&
            !(event.target instanceof HTMLElement&&event.target.closest('input,textarea,select,dialog,[contenteditable]'))){
+   if(event.altKey||event.isComposing) return;
    const key=event.key.toLowerCase();
-   if(key==='z'||key==='y'||event.code==='KeyZ'||event.code==='KeyY'){
-     event.preventDefault();restoreEditorStep(key==='y'||event.code==='KeyY'||event.shiftKey);
+   // Prefer the character on this layout. Fall back to the physical key for non-Latin layouts.
+   const command=/^[a-z]$/.test(key)?key:event.code==='KeyZ'?'z':event.code==='KeyY'?'y':'';
+   if(command==='z'||command==='y'){
+     event.preventDefault();event.stopPropagation();
+     restoreEditorStep(command==='y'||event.shiftKey);
    }
  }
 }
@@ -539,18 +552,19 @@ async function bootstrap():Promise<void> {
  };
  workspace.ondrop=event=>{
    event.preventDefault();($('#quick-import-zone')||main)?.removeAttribute('data-drop-active');
-   if(event.dataTransfer?.files.length) void ingest(Array.from(event.dataTransfer.files,fromFile)).catch(e=>notice(message(e),true));
+   if(!desktop&&event.dataTransfer?.files.length) void ingest(Array.from(event.dataTransfer.files,fromFile)).catch(e=>notice(message(e),true));
  };
  window.addEventListener('hashchange',()=>{void render().catch(e=>notice(message(e),true));});
- document.addEventListener('keydown',keybindings);
+ window.addEventListener('keydown',keybindings,true);
  matchMedia('(prefers-color-scheme: light)').addEventListener('change',settingsChanged);
  settingsChanged();updateQueueCount();await render();root.removeAttribute('aria-busy');
- if(!sample&&!stored('welcomed',false)) await welcome();
+ let openedFromShell=false;
  if(desktop){
    await desktop.event?.listen('malafaty://launch',()=>{void handleShellLaunches().catch(e=>notice(message(e),true));});
-   void handleShellLaunches().catch(e=>console.warn('Could not open shell inputs.',e));
-   void announceUpdate();
+   openedFromShell=await handleShellLaunches().catch(e=>{notice(message(e),true);return false;});
  }
+ if(!sample&&!openedFromShell&&!stored('welcomed',false)) await welcome();
+ if(desktop) void announceUpdate();
 }
 void bootstrap().catch(e=>notice(message(e),true));
 
@@ -1049,7 +1063,7 @@ function updatePdfDocument(file?:LocalFile):void {
    }
    pdfLoadError='';
    pdfSource=key;pages=[];pageCount=0;pageIndex=0;zoom=100;splitExcluded.clear();
-   editorUndo=[];editorRedo=[];
+   editorUndo=[];editorRedo=[];pendingMarkup=undefined;
    const token=++pdfInfoId;
    if(editorDraft?.key===key){
      pages=editorDraft.state.pages;pageIndex=editorDraft.state.index;pageCount=pages.length;
@@ -1060,15 +1074,15 @@ function updatePdfDocument(file?:LocalFile):void {
      const info=reader ? desktop.core.invoke<[number,number][]>('pdf_reader_sizes',{path})
        : desktop.core.invoke<number>('pdf_pages',{path}).then(count=>Array.from({length:count},()=>[595,842] as [number,number]));
      void info.then(sizes=>{
-       if(token!==pdfInfoId||current!==view||selection()[0]?.key!==file.key) return;
+       if(token!==pdfInfoId||selection(view)[0]?.key!==file.key) return;
        pageCount=sizes.length;
        if(!pageCount) pdfLoadError='This PDF has no pages.';
        pages=sizes.map(([width,height],i)=>({id:++nextPageId,number:i+1,rotation:0,source:path,width,height}));
-       updatePdfDocument(file);
+       if(current===view) updatePdfDocument(file);
      }).catch(e=>{
-       if(token!==pdfInfoId||current!==view||selection()[0]?.key!==file.key) return;
+       if(token!==pdfInfoId||selection(view)[0]?.key!==file.key) return;
        pdfLoadError=message(e);
-       updatePdfDocument(file);
+       if(current===view) updatePdfDocument(file);
      });
    }
  }
@@ -1260,7 +1274,7 @@ function updateReaderControls():void {
    enable('Add Watermark',Boolean(page));
    enable('Recognize text on this page',Boolean(page?.source&&page.number));
    enable('Save PDF',Boolean(page)&&!editorSaving);
-   enable('Undo',editorUndo.length>0);enable('Redo',editorRedo.length>0);
+   enable('Undo',Boolean(pendingMarkup)||editorUndo.length>0);enable('Redo',editorRedo.length>0);
    const status=$('#editor-status > span',main);
    if(status) status.textContent=page?(placement?'Click a page to place the '+(annotationMode==='sign'?'signature.':'image.'):
      annotationMode==='sign'?'Choose Sign or click the page to create a signature.':
@@ -1288,6 +1302,14 @@ function saveEditorStep(updated:Page[],index=pageIndex):void {
  if(follow) jumpToPage(index);
 }
 function restoreEditorStep(redo:boolean):void {
+ // Wait for text selection to finish so Ctrl+Z cannot undo an earlier page rotation.
+ if(pendingMarkup&&current==='edit-pdf'){
+   const source=pdfSource;
+   void pendingMarkup.then(committed=>{
+     if(committed&&current==='edit-pdf'&&pdfSource===source) restoreEditorStep(redo);
+   });
+   return;
+ }
  const from=redo?editorRedo:editorUndo,to=redo?editorUndo:editorRedo;
  const previous=from.pop();
  if(!previous) return;
@@ -1808,6 +1830,7 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
    }
    if(lineTools.has(pending.tool)) pending.points[1]=endpoint(pending,page,point);
    else if(pending.points.length<8000) pending.points.push(point);
+   paintedPages.delete(sheet);
    paintMarks(sheet,page,pending);
  };
  sheet.onpointerup=event=>{
@@ -1819,14 +1842,23 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
    if(textRequest&&textModes.has(mark.tool as EditorTool)){
      const request=textRequest;
      const source=pdfSource;
-     void request.then(result=>{
-       if(pdfSource!==source||!sheet.isConnected||current!=='edit-pdf') return;
+     const prior=pendingMarkup;
+     const completion:Promise<boolean>=Promise.all([prior,request]).then(([,result])=>{
+       if(pdfSource!==source||!getPage()||current!=='edit-pdf') return false;
        const quads=findTextQuads(result,mark.points[0],lastPoint);
-       if(quads.length){commit({...mark,quads,points:[mark.points[0]]});return;}
-       if(mark.tool==='highlight'){commit({...mark,quads:undefined});return;}
+       if(quads.length){commit({...mark,quads,points:[mark.points[0]]});return true;}
+       if(mark.tool==='highlight'){commit({...mark,quads:undefined});return true;}
        paintMarks(sheet,getPage()||page);
        notice(result.length?'Drag over PDF text to mark it.':'Use Recognize text on this page, then mark the detected words.');
+       return false;
+     }).finally(()=>{
+       if(pendingMarkup===completion){
+         pendingMarkup=undefined;
+         if(current==='edit-pdf') updateReaderControls();
+       }
      });
+     pendingMarkup=completion;
+     updateReaderControls();
      return;
    }
    if(lineTools.has(mark.tool)){
@@ -1850,6 +1882,11 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
  };
 }
 async function savePages():Promise<void> {
+ if(pendingMarkup&&current==='edit-pdf'){
+   const source=pdfSource;
+   await pendingMarkup;
+   if(current!=='edit-pdf'||pdfSource!==source) return;
+ }
  if(!pages.length) throw new Error('Open a PDF with the local PDF engine first.');
  if(!desktop) throw new Error('Open Malafaty Desktop to save page changes.');
  const file=selection()[0];
@@ -2061,7 +2098,7 @@ function renderQueue():void {
  $$('[data-result]',body).forEach(el=>click(el,()=>openOutput(records[Number(el.dataset.result)].outputs[0])));
  $$('[data-retry]',body).forEach(el=>click(el,()=>{
    const old=records[Number(el.dataset.retry)].job!;
-   addJob({...old.task,id:crypto.randomUUID()},old.view);
+   addJob({...old.task,id:jobId()},old.view);
  }));
 }
 async function enqueue(operation:string,options:Partial<Task>={},minimum=1):Promise<void> {
@@ -2069,7 +2106,11 @@ async function enqueue(operation:string,options:Partial<Task>={},minimum=1):Prom
  if(files.length<minimum) throw new Error(minimum>1?'Add at least '+minimum+' files.':'Select a file first.');
  if(!desktop&&!['convert','batch'].includes(operation)) throw new Error('Open Malafaty Desktop to use this PDF or OCR tool.');
  if(current==='convert'&&!options.target) throw new Error('Select an output format.');
- addJob({id:crypto.randomUUID(),operation,files:files.slice(),folder:settings.folder,name:settings.naming,...options},current);
+ addJob({id:jobId(),operation,files:files.slice(),folder:settings.folder,name:settings.naming,...options},current);
+}
+function jobId():string {
+ // getRandomValues is also available in webviews without secure-context randomUUID.
+ return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 }
 function addJob(task:Task,view:Route):void {
  history.push({task,state:'queued',date:Date.now(),name:task.files.length===1?task.files[0].name:task.files.length+' files',controller:new AbortController(),view});

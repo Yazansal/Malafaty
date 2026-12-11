@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 
@@ -31,7 +31,10 @@ try {
         if(command==='take_launches') return [];
         if(command==='check_update') return null;
         if(command==='pdf_reader_sizes') return [[595,842],[595,842],[595,842]];
-        if(command==='pdf_reader_text_boxes') return [];
+        if(command==='pdf_reader_text_boxes'){
+          if(window.pauseText) await new Promise(resolve=>{window.finishText=resolve;});
+          return [];
+        }
         if(command==='pdf_reader_preview'||command==='pdf_page_image') return png;
         if(command==='pdf_tool_info') return {pages:3};
         if(command==='choose_save') return 'C:\\Fixtures\\result.pdf';
@@ -58,7 +61,9 @@ try {
   assert(await palette.evaluate(el=>el.matches(':modal')&&getComputedStyle(el).position==='fixed'));
   await page.keyboard.press('Escape');
   await palette.waitFor({state:'hidden'});
-  assert.equal(await page.locator('#cat-pdf a svg').count(),25);
+  const pdfIcons=page.locator('#cat-pdf a svg');
+  assert.equal(await pdfIcons.count(),25);
+  assert.equal(await pdfIcons.evaluateAll(icons=>new Set(icons.map(icon=>getComputedStyle(icon).color)).size),1);
   assert.equal(await page.locator('#cat-docs, #cat-images').count(),0);
   assert.equal(await page.locator('#right-sidebar [aria-label="Offline mode"]').count(),0);
   assert.equal(await page.locator('main [data-component-id="badge-status"]').count(),0);
@@ -135,8 +140,40 @@ try {
   const redo=page.getByRole('button',{name:'Redo',exact:true});
   await undo.waitFor();
   await page.waitForFunction(()=>!document.querySelector('button[title="Undo (Ctrl+Z)"]').disabled);
-  await undo.click();assert(await redo.isEnabled());
-  await page.keyboard.press('Control+y');assert(await undo.isEnabled());
+  const pageShape=()=>page.locator('[data-page="2"]').evaluate(el=>el.style.aspectRatio);
+  const shape=await pageShape();
+  const countMarks=n=>page.waitForFunction(n=>document.querySelector('#editor-status').textContent.includes(n+' annotations'),n);
+  await countMarks(1);
+  await page.keyboard.press('Control+z');await countMarks(0);
+  assert(await redo.isEnabled());assert.equal(await pageShape(),shape);
+  await page.keyboard.press('Control+Shift+z');await countMarks(1);
+  // A German-layout Z is reported on the physical KeyY.
+  await rect.dispatchEvent('keydown',{ctrlKey:true,key:'z',code:'KeyY'});
+  await countMarks(0);assert.equal(await pageShape(),shape);
+  await page.keyboard.press('Control+y');await countMarks(1);
+  assert(await undo.isEnabled());
+
+  await page.getByRole('button',{name:'Rotate page right'}).click();
+  await page.waitForFunction(before=>document.querySelector('[data-page="2"]').style.aspectRatio!==before,shape);
+  const rotated=await pageShape();
+  await page.evaluate(()=>{window.pauseText=true;});
+  await page.getByRole('button',{name:'Highlight',exact:true}).click();
+  const rotatedPage=page.locator('[data-page="2"] canvas');
+  await rotatedPage.scrollIntoViewIfNeeded();
+  const bounds=await rotatedPage.boundingBox();
+  const scrollBox=await viewport.boundingBox();
+  const y=Math.max(bounds.y,scrollBox.y)+20;
+  await page.mouse.move(bounds.x+24,y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x+68,y);
+  await page.mouse.up();
+  await page.waitForFunction(()=>window.finishText!==undefined);
+  await page.keyboard.press('Control+z');
+  await page.evaluate(()=>window.finishText());
+  await page.waitForFunction(()=>!document.querySelector('button[title="Redo (Ctrl+Y)"]').disabled);
+  await countMarks(1);
+  assert.equal(await pageShape(),rotated);
+  await page.keyboard.press('Control+y');await countMarks(2);
 
   await page.goto(address+'/#crop-pdf');
   await page.getByRole('button',{name:'Open PDF'}).click();

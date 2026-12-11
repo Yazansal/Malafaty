@@ -55,10 +55,11 @@ function windowsHooks(){
         `WriteRegStr HKCU "${association}\\MalafatyV2Open" "MUIVerb" "Open with Malafaty"`,
         `WriteRegStr HKCU "${association}\\MalafatyV2Open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`,
         `WriteRegStr HKCU "${menu}" "MUIVerb" "Convert to"`,
-        `WriteRegStr HKCU "${menu}\\ExtendedSubCommandsKey" "" ""`
+        `DeleteRegKey HKCU "${menu}\\ExtendedSubCommandsKey"`,
+        `WriteRegStr HKCU "${menu}" "SubCommands" ""`
       );
       for(const target of [...format.targets.filter(target=>target!==(suffix[ext]||ext)),'choose']){
-        const verb = menu+'\\ExtendedSubCommandsKey\\Shell\\'+(target==='choose'?'zz-':'')+target;
+        const verb = menu+'\\shell\\'+(target==='choose'?'zz-':'')+target;
         installed.push(
           `WriteRegStr HKCU "${verb}" "MUIVerb" "${titles[target]}"`,
           `WriteRegStr HKCU "${verb}\\command" "" '"$INSTDIR\\malafaty.exe" --convert ${target} -- "%1"'`
