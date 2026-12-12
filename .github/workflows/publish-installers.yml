@@ -45,10 +45,8 @@ jobs:
           foreach ($file in @('eng.traineddata', 'ara.traineddata', 'fra.traineddata', 'LICENSE')) {
             Invoke-WebRequest -Uri "$base/$file" -OutFile "$resources/tesseract/tessdata/$file"
           }
-      - name: Bundle Office, markup, and image converters
+      - name: Stage the core Windows runtime
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: ./scripts/stage-windows-converters.ps1
       - name: Build the NSIS installer
         shell: pwsh

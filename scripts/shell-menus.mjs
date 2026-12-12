@@ -82,8 +82,9 @@ function windowsHooks(){
     SetErrorLevel 1
     Abort
   malafaty_check_ok:`;
-  return `!macro NSIS_HOOK_POSTINSTALL\n  ${[verify,...installed,refresh].join('\n  ')}\n!macroend\n\n`
-    +`!macro NSIS_HOOK_POSTUNINSTALL\n  ${[...uninstalled,refresh].join('\n  ')}\n!macroend\n`;
+  return '!include "${TAURIDIR}\\integration\\components.nsh"\n'+
+    `!macro NSIS_HOOK_POSTINSTALL\n  ${[verify,'!insertmacro InstallSelectedTools',...installed,refresh].join('\n  ')}\n!macroend\n\n`
+    +`!macro NSIS_HOOK_POSTUNINSTALL\n  ${['!insertmacro RemoveOptionalTools',...uninstalled,refresh].join('\n  ')}\n!macroend\n`;
 }
 
 function desktopEntries(){

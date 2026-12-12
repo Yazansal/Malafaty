@@ -8,8 +8,8 @@ An open-source desktop app for Windows and Fedora. Edit PDFs, convert files, and
 
 ## Install
 
-- **Windows 10 or 11 (x64)** — Run the release installer. For Office-to-PDF conversion, accept the optional LibreOffice download on first launch or install it later from Settings.
-- **Fedora 44 or 45 (x86_64)** — Download the RPM and run `sudo dnf install ./malafaty-2.0.10-1.x86_64.rpm` from its folder. DNF installs the required dependencies.
+- **Windows 10 or 11 (x64)** — Run the release installer. PDF tools, OCR and common image conversions are included. Select LibreOffice (Office documents), Pandoc (markup) or ImageMagick (SVG and AVIF) during setup or later in **Settings > Manage**. Downloads and missing WebView2 require internet. LibreOffice may ask for administrator approval.
+- **Fedora 44 or 45 (x86_64)** — Download the RPM and run `sudo dnf install ./malafaty-2.0.11-1.x86_64.rpm` from its folder. DNF installs the required dependencies.
 
 ## Use it
 

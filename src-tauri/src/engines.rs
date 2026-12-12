@@ -16,7 +16,7 @@ pub fn set_resource_dir(dir: PathBuf) {
     let _ = ENGINE_DIR.set(root);
 }
 
-fn engine_root() -> Option<&'static Path> {
+pub(super) fn engine_root() -> Option<&'static Path> {
     ENGINE_DIR.get().map(PathBuf::as_path)
 }
 
@@ -95,6 +95,8 @@ fn capture(name: &str, arguments: &[OsString], cancel: &AtomicBool) -> Result<Ve
         .spawn().map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
                 match name {
+                    "magick" if cfg!(windows) => "Install ImageMagick in Settings > Manage, then retry.".into(),
+                    "pandoc" if cfg!(windows) => "Install Pandoc in Settings > Manage, then retry.".into(),
                     "python" | "python3" | "tesseract" => "A bundled PDF or OCR engine is missing. Reinstall this version of Malafaty.".into(),
                     _ => format!("Required conversion tool {name} is missing. Reinstall Malafaty to restore it.")
                 }
@@ -314,13 +316,22 @@ pub fn find_pdf_text(path: &Path, query: &str) -> Result<Option<usize>, String> 
     Ok(text.split('\x0c').position(|text|text.to_lowercase().contains(&query.to_lowercase())).map(|index|index+1))
 }
 
+pub fn component_available(name: &str) -> bool {
+    match name {
+        "soffice" => office_available(),
+        "pandoc" => once(name, &args(&["--version"])).is_ok(),
+        "magick" => once(name, &args(&["-version"])).is_ok(),
+        _ => false,
+    }
+}
+
 pub fn office_available() -> bool {
     once("soffice", &args(&["--headless", "--version"])).is_ok()
 }
 
 fn office(in_path: &Path, out_dir: &Path, target: &str, cancel: &AtomicBool) -> Result<PathBuf, String> {
     if !office_available() {
-        return Err("This conversion needs LibreOffice. Open Settings and select Install LibreOffice, then retry.".into());
+        return Err("This conversion needs LibreOffice. Open Settings > Manage and install LibreOffice, then retry.".into());
     }
     let profile = tempfile::tempdir().map_err(err)?;
     let profile = tauri::Url::from_directory_path(profile.path()).map_err(|_| "Cannot configure the office engine.")?;
@@ -377,8 +388,6 @@ pub fn installation_issues() -> Vec<String> {
         for (label, relative) in [
             ("Python", "python/python.exe"),
             ("PDF libraries", "site-packages/pypdf/__init__.py"),
-            ("Pandoc", "pandoc/pandoc.exe"),
-            ("ImageMagick", "imagemagick/magick.exe"),
             ("Tesseract", "tesseract/tesseract.exe"),
         ] {
             if !root.join(relative).is_file() {
@@ -390,7 +399,9 @@ pub fn installation_issues() -> Vec<String> {
         ("PDF and HEIC libraries", python(), &["-c", "import pypdf, pypdfium2, pdfplumber, docx, openpyxl, reportlab, cryptography, pillow_heif; from PIL import Image; pillow_heif.libheif_info()"]),
         #[cfg(not(windows))]
         ("LibreOffice", "soffice", &["--headless", "--version"]),
+        #[cfg(not(windows))]
         ("Pandoc", "pandoc", &["--version"]),
+        #[cfg(not(windows))]
         ("ImageMagick", "magick", &["-version"]),
         #[cfg(target_os = "linux")]
         ("PDF fallback reader", "pdfinfo", &["-v"]),
@@ -461,17 +472,21 @@ pub fn self_test() -> Result<(), String> {
             return Err("LibreOffice produced an empty PDF.".into());
         }
     }
-    let markdown = directory.path().join("sample.md");
-    fs::write(&markdown, "# Malafaty markup smoke test").map_err(err)?;
-    let html = once("pandoc", &[path_arg(&markdown), "-t".into(), "html".into()])?;
-    if !String::from_utf8_lossy(&html).contains("<h1") {
-        return Err("Pandoc did not convert the Markdown heading.".into());
+    if !cfg!(windows) || component_available("pandoc") {
+        let markdown = directory.path().join("sample.md");
+        fs::write(&markdown, "# Malafaty markup smoke test").map_err(err)?;
+        let html = once("pandoc", &[path_arg(&markdown), "-t".into(), "html".into()])?;
+        if !String::from_utf8_lossy(&html).contains("<h1") {
+            return Err("Pandoc did not convert the Markdown heading.".into());
+        }
     }
-    let svg = directory.path().join("sample.svg");
-    let png = directory.path().join("vector.png");
-    fs::write(&svg, r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>"#).map_err(err)?;
-    once("magick", &[path_arg(&svg), path_arg(&png)])?;
-    image::open(&png).map_err(err)?;
+    if !cfg!(windows) || component_available("magick") {
+        let svg = directory.path().join("sample.svg");
+        let png = directory.path().join("vector.png");
+        fs::write(&svg, r#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>"#).map_err(err)?;
+        once("magick", &[path_arg(&svg), path_arg(&png)])?;
+        image::open(&png).map_err(err)?;
+    }
     let heic = directory.path().join("sample.heic");
     let heic_fixture = "from PIL import Image; from pillow_heif import register_heif_opener; import sys; register_heif_opener(); Image.new('RGB', (32, 32), 'red').save(sys.argv[1], format='HEIF')";
     once(python(), &["-c".into(), heic_fixture.into(), path_arg(&heic)])?;

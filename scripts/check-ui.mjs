@@ -30,6 +30,9 @@ try {
         if(command==='choose_input') return [file];
         if(command==='take_launches') return [];
         if(command==='check_update') return null;
+        if(command==='supports_component_install') return true;
+        if(command==='detect_engines') return ['Tesseract OCR'];
+        if(command==='install_component') return null;
         if(command==='pdf_reader_sizes') return [[595,842],[595,842],[595,842]];
         if(command==='pdf_reader_text_boxes'){
           if(window.pauseText) await new Promise(resolve=>{window.finishText=resolve;});
@@ -156,6 +159,21 @@ try {
   await page.getByRole('button',{name:'Rotate page right'}).click();
   await page.waitForFunction(before=>document.querySelector('[data-page="2"]').style.aspectRatio!==before,shape);
   const rotated=await pageShape();
+  // While the pointer is still down the gesture, not the previous rotation, owns Undo.
+  await page.getByRole('button',{name:'Draw',exact:true}).click();
+  const drawing=page.locator('[data-page="2"] canvas');
+  await drawing.scrollIntoViewIfNeeded();
+  const drawBounds=await drawing.boundingBox(), clip=await viewport.boundingBox();
+  const top=Math.max(drawBounds.y,clip.y)+30;
+  await page.mouse.move(drawBounds.x+32,top);
+  await page.mouse.down();
+  await page.mouse.move(drawBounds.x+92,top+10);
+  await page.keyboard.press('Control+z');
+  await page.mouse.up();
+  await countMarks(1);
+  assert.equal(await pageShape(),rotated);
+  assert(await redo.isDisabled());
+
   await page.evaluate(()=>{window.pauseText=true;});
   await page.getByRole('button',{name:'Highlight',exact:true}).click();
   const rotatedPage=page.locator('[data-page="2"] canvas');
@@ -169,11 +187,18 @@ try {
   await page.mouse.up();
   await page.waitForFunction(()=>window.finishText!==undefined);
   await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  assert(await undo.isDisabled());
+  assert(await page.getByRole('button',{name:'Rotate page right'}).isDisabled());
   await page.evaluate(()=>window.finishText());
   await page.waitForFunction(()=>!document.querySelector('button[title="Redo (Ctrl+Y)"]').disabled);
   await countMarks(1);
   assert.equal(await pageShape(),rotated);
   await page.keyboard.press('Control+y');await countMarks(2);
+  await undo.click();await countMarks(1);
+  assert.equal(await pageShape(),rotated);
+  await redo.click();await countMarks(2);
+  assert.equal(await pageShape(),rotated);
 
   await page.goto(address+'/#crop-pdf');
   await page.getByRole('button',{name:'Open PDF'}).click();
@@ -195,6 +220,13 @@ try {
   assert(calls.some(([name,args])=>name==='run_task'&&args.task.operation==='organize-pages'&&args.task.pages.join(',')==='2,3,1'));
 
   await page.goto(address+'/#settings');
+  await page.getByRole('button',{name:'Manage',exact:true}).click();
+  const tools=page.getByRole('dialog').filter({hasText:'Conversion tools'});
+  assert.equal(await tools.getByRole('button',{name:/Download and install/}).count(),3);
+  await tools.getByRole('button',{name:'Download and install Pandoc'}).click();
+  await tools.getByText('Pandoc is ready.').waitFor();
+  assert.deepEqual(calls.filter(([cmd])=>cmd==='install_component'),[['install_component',{component:'pandoc'}]]);
+  await tools.getByRole('button',{name:'Done'}).click();
   await page.getByLabel('App language').selectOption('ar');
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
   assert(await sidebarIsOnRight());

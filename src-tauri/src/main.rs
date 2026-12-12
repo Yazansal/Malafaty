@@ -283,6 +283,20 @@ fn main() {
     let context = tauri::generate_context!();
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
+    #[cfg(windows)]
+    if command.as_deref() == Some(std::ffi::OsStr::new("--install-component")) {
+        let result = tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default())
+            .map_err(err).and_then(|path| {
+                engines::set_resource_dir(path);
+                let component = args.next().ok_or("Missing component.")?;
+                integration::install_component_sync(&component.to_string_lossy())
+            });
+        if let Err(error) = result {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if command.as_deref() == Some(std::ffi::OsStr::new("--check-install")) {
         let result = (|| -> Result<bool, String> {
             let path = tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default())
@@ -349,7 +363,7 @@ fn main() {
             pdf_tool_info, apply_pdf_tool, quit_application,
             detect_engines, export_markdown_pdf, save_annotated_pdf, pick_pdf_pages, save_pdf_edits,
             integration::take_launches, integration::check_update, integration::open_update,
-            integration::office_status, integration::install_libreoffice,
+            integration::supports_component_install, integration::install_component,
             integration::enable_explorer_menus
         ])
         .run(context)

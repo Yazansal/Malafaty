@@ -81,6 +81,8 @@ const textModes=new Set<EditorTool>(['highlight','underline','strikeout']);
 let pageThumbnails:IntersectionObserver|undefined;
 let editorUndo:EditorStep[]=[], editorRedo:EditorStep[]=[];
 let pendingMarkup:Promise<boolean>|undefined;
+let undoAfterMarkup:Promise<boolean>|undefined;
+let activeStroke:{sheet:HTMLCanvasElement;cancel:()=>void}|undefined;
 let editorDraft:{key:string;state:EditorStep;zoom:number;undo:EditorStep[];redo:EditorStep[]}|undefined;
 let sheetGeneration=0;
 const paintedPages=new WeakMap<HTMLCanvasElement,Page>();
@@ -144,38 +146,52 @@ function showDialog(title:string,body:string|HTMLElement,actions:[string,()=>voi
  dialog.showModal();
 }
 
-let officeInstalling=false;
-async function offerOffice(manual:boolean):Promise<void> {
- if(!desktop) return;
- const status=await desktop.core.invoke<{supported:boolean;installed:boolean}>('office_status');
- if(!status.supported) { if(manual) notice('LibreOffice is installed with the Fedora package.'); return; }
- if(status.installed) { if(manual) notice('LibreOffice is already installed.'); return; }
- if(!manual&&stored('office-offer-v1',false)) return;
- await new Promise<void>(resolve=>{
-   const dialog=document.createElement('dialog');dialog.className='app-dialog';
-   const ar=settings.language==='ar';
-   dialog.innerHTML='<h2>'+ (ar?'إضافة تحويل مستندات Office':'Add Office document conversions')+'</h2><div class="dialog-content">'+
-     (ar?'ثبّت LibreOffice المجاني لتحويل مستندات Word وExcel وPowerPoint إلى PDF، وتحويل صيغ Office وتصدير HTML إلى PDF. يحتاج التنزيل إلى الإنترنت وقد يطلب Windows موافقة المسؤول. تعمل التحويلات دون إنترنت بعد التثبيت. يمكنك التخطي والتثبيت لاحقًا من الإعدادات.':'Install free LibreOffice for Word, Excel and PowerPoint to PDF, conversions between Office formats, and HTML to PDF export. The download needs internet and Windows may request administrator approval. Conversions work offline afterward. You can skip and install later in Settings.')+
-     '</div><p role="status"></p><div class="dialog-buttons"><button data-skip></button><button class="primary" data-install></button></div>';
-   const skip=$<HTMLButtonElement>('[data-skip]',dialog)!;
-   const install=$<HTMLButtonElement>('[data-install]',dialog)!;
-   const progress=$('p',dialog)!;
-   skip.textContent=ar?'لاحقًا':'Later'; install.textContent=ar?'تنزيل وتثبيت LibreOffice':'Download and install LibreOffice';
-   skip.onclick=()=>dialog.close();
-   dialog.oncancel=event=>{if(officeInstalling)event.preventDefault();};
+async function manageEngines():Promise<void> {
+ if(!desktop){notice('Open Malafaty Desktop to view installed engines.');return;}
+ const api=desktop.core;
+ const [engines,windows]=await Promise.all([
+   api.invoke<string[]>('detect_engines'),api.invoke<boolean>('supports_component_install')
+ ]);
+ const ar=settings.language==='ar';
+ const dialog=document.createElement('dialog');
+ dialog.className='app-dialog';
+ dialog.innerHTML='<h2></h2><div class="dialog-content"></div><p role="status"></p><div class="dialog-buttons"><button class="primary"></button></div>';
+ $('h2',dialog)!.textContent=ar?'أدوات التحويل':'Conversion tools';
+ const content=$('.dialog-content',dialog)!;
+ const status=$('p',dialog)!;
+ const close=$('button',dialog)!;
+ close.textContent=ar?'تم':'Done';
+ close.onclick=()=>dialog.close();
+ let busy=false;
+ dialog.oncancel=event=>{if(busy)event.preventDefault();};
+ dialog.onclose=()=>dialog.remove();
+ const list=document.createElement('p');
+ const refresh=()=>{list.textContent=(ar?'المثبتة — ':'Installed — ')+engines.join(', ');};
+ refresh();content.append(list);
+ if(windows) for(const [id,name,formats] of [
+   ['soffice','LibreOffice',ar?'ملفات Office إلى PDF · 359 MiB (قد يتطلب صلاحيات المسؤول)':'Office to PDF · 359 MiB (may require admin approval)'],
+   ['pandoc','Pandoc','Markdown, HTML, DOCX · 42 MiB'],
+   ['magick','ImageMagick','SVG, AVIF · 12 MiB']
+ ]){
+   if(engines.includes(name)) continue;
+   const row=document.createElement('p');
+   const install=document.createElement('button');
+   install.className='inline-button';
+   install.textContent=(ar?'تنزيل وتثبيت ':'Download and install ')+name;
+   row.append(install,document.createElement('br'),formats);content.append(row);
    install.onclick=async()=>{
-     if(officeInstalling)return;
-     officeInstalling=true;skip.disabled=true;install.disabled=true;
-     progress.textContent=ar?'جارٍ التنزيل والتثبيت. قد يستغرق ذلك عدة دقائق.':'Downloading and installing. This may take several minutes.';
+     if(busy)return;
+     busy=true;buttons(dialog).forEach(b=>b.disabled=true);
+     status.textContent=(ar?'جارٍ تنزيل وتثبيت ':'Downloading and installing ')+name+'…';
      try {
-       await desktop!.core.invoke('install_libreoffice');
-       notice(ar?'تم تثبيت LibreOffice وأصبح جاهزًا.':'LibreOffice is installed and ready.');dialog.close();
-     } catch(error) { progress.textContent=message(error); }
-     finally {officeInstalling=false;skip.disabled=false;install.disabled=false;}
+       await api.invoke('install_component',{component:id});
+       row.remove();engines.push(name);refresh();
+       status.textContent=name+(ar?' جاهز.':' is ready.');
+     } catch(error){status.textContent=message(error);}
+     finally {busy=false;buttons(dialog).forEach(b=>b.disabled=false);}
    };
-   dialog.addEventListener('close',()=>{store('office-offer-v1',true);dialog.remove();resolve();},{once:true});
-   document.body.append(dialog);dialog.showModal();
- });
+ }
+ document.body.append(dialog);dialog.showModal();
 }
 
 async function announceUpdate():Promise<void> {
@@ -522,7 +538,7 @@ function keybindings(event:KeyboardEvent):void {
    const command=/^[a-z]$/.test(key)?key:event.code==='KeyZ'?'z':event.code==='KeyY'?'y':'';
    if(command==='z'||command==='y'){
      event.preventDefault();event.stopPropagation();
-     restoreEditorStep(command==='y'||event.shiftKey);
+     if(!event.repeat) restoreEditorStep(command==='y'||event.shiftKey);
    }
  }
 }
@@ -533,6 +549,7 @@ async function render():Promise<void> {
    key==='sign-pdf'?'edit-pdf':Object.hasOwn(aliases,key)?aliases[key]:Object.hasOwn(routes,key)?key as Route:'home';
  const html=await loadTemplate(view);
  if(id!==renderId) return;
+ activeStroke?.cancel();
  readerResize?.disconnect();pageThumbnails?.disconnect();
  if(!skipTrail&&key!==trail[trailIndex]) {trail=trail.slice(0,trailIndex+1);trail.push(key);trailIndex++;}
  skipTrail=false;updateHistoryNav();
@@ -599,7 +616,7 @@ async function bootstrap():Promise<void> {
    openedFromShell=await handleShellLaunches().catch(e=>{notice(message(e),true);return false;});
  }
  if(!sample&&!openedFromShell&&!stored('welcomed',false)) await welcome();
- if(desktop) { await offerOffice(false); void announceUpdate(); }
+ if(desktop) void announceUpdate();
 }
 void bootstrap().catch(e=>notice(message(e),true));
 
@@ -964,7 +981,7 @@ function bindPdfTool(view:Route):void {
  if(view==='organize-pages') {
    addPicker();
    action('Insert Blank Page',()=>saveEditorStep([...pages,{id:++nextPageId,number:0,rotation:0}]));
-   action('Undo',()=>restoreEditorStep(false));action('Redo',()=>restoreEditorStep(true));
+   bindHistory();
    action('Save PDF',()=>savePages());
  }
  if(view==='protect-pdf') {
@@ -1097,6 +1114,7 @@ function updatePdfDocument(file?:LocalFile):void {
      editorDraft={key:pdfSource,state:{pages,index:pageIndex},zoom,undo:editorUndo,redo:editorRedo};
    }
    pdfLoadError='';
+   activeStroke?.cancel();undoAfterMarkup=undefined;
    pdfSource=key;pages=[];pageCount=0;pageIndex=0;zoom=100;splitExcluded.clear();
    editorUndo=[];editorRedo=[];pendingMarkup=undefined;
    const token=++pdfInfoId;
@@ -1167,9 +1185,10 @@ function renderPageGrid():void {
    saveEditorStep(updated);
  }));
  if(!organizing) return;
- for(const [name,enabled] of [['Save PDF',pages.length>0],['Insert Blank Page',pages.length>0],['Undo',editorUndo.length>0],['Redo',editorRedo.length>0]] as const){
+ for(const [name,enabled] of [['Save PDF',pages.length>0],['Insert Blank Page',pages.length>0]] as const){
    const control=button(name);if(control) control.disabled=!enabled;
  }
+ updateHistoryControls();
  setVisible($('#organize-help',main),pages.length>0);
  bindPageOrder(grid,(from,to)=>saveEditorStep(moved(pages,from,to)));
  observePageThumbnails(grid);
@@ -1259,7 +1278,8 @@ function bindReader(view:Route):void {
    }
    const scroller=$('[data-reader-scroll]',main);
    if(scroller) bindPan(scroller);
-   action('Rotate page left',()=>rotateEditor(-90));action('Rotate page right',()=>rotateEditor(90));
+   click($('[data-rotate="left"]',main),()=>rotateEditor(-90));
+   click($('[data-rotate="right"]',main),()=>rotateEditor(90));
    action('Insert blank or PDF page',insertEditorPages);
    action('Duplicate selected page',()=>{const page=pages[pageIndex];if(page) saveEditorStep([...pages.slice(0,pageIndex+1),{...page,id:++nextPageId},...pages.slice(pageIndex+1)],pageIndex+1);});
    action('Fit Width',()=>changeReaderZoom(100));
@@ -1269,7 +1289,7 @@ function bindReader(view:Route):void {
    });
    action('Clear page annotations',()=>{const page=pages[pageIndex];if(page?.marks?.length) replaceEditorPage({...page,marks:[]});});
    action('Save PDF',savePages);
-   action('Undo',()=>restoreEditorStep(false));action('Redo',()=>restoreEditorStep(true));
+   bindHistory();
  }
 }
 function updateReaderControls():void {
@@ -1303,13 +1323,15 @@ function updateReaderControls():void {
      if((swatch.dataset.originalAriaLabel||swatch.getAttribute('aria-label'))!==name) swatch.setAttribute('aria-label',name);
      swatch.setAttribute('aria-pressed',String(swatch.dataset.color===(highlight?highlightColor:inkColor)));
    });
-   for(const name of ['Rotate page left','Rotate page right','Insert blank or PDF page','Duplicate selected page']) enable(name,Boolean(page));
-   enable('Delete selected page',pages.length>1);
-   enable('Clear page annotations',Boolean(page?.marks?.length));
-   enable('Add Watermark',Boolean(page));
+   const editable=Boolean(page)&&!pendingMarkup&&!activeStroke;
+   for(const control of $$<HTMLButtonElement>('[data-rotate]',main)) control.disabled=!editable;
+   for(const name of ['Insert blank or PDF page','Duplicate selected page']) enable(name,editable);
+   enable('Delete selected page',editable&&pages.length>1);
+   enable('Clear page annotations',editable&&Boolean(page?.marks?.length));
+   enable('Add Watermark',editable);
    enable('Recognize text on this page',Boolean(page?.source&&page.number));
-   enable('Save PDF',Boolean(page)&&!editorSaving);
-   enable('Undo',Boolean(pendingMarkup)||editorUndo.length>0);enable('Redo',editorRedo.length>0);
+   enable('Save PDF',Boolean(page)&&!activeStroke&&!editorSaving);
+   updateHistoryControls();
    const status=$('#editor-status > span',main);
    if(status) status.textContent=page?(placement?'Click a page to place the '+(annotationMode==='sign'?'signature.':'image.'):
      annotationMode==='sign'?'Choose Sign or click the page to create a signature.':
@@ -1327,21 +1349,44 @@ function updateReaderControls():void {
    }
  }
 }
+function bindHistory():void {
+ for(const control of $$<HTMLButtonElement>('[data-history]',main)){
+   control.onclick=()=>restoreEditorStep(control.dataset.history==='redo');
+ }
+ updateHistoryControls();
+}
+function updateHistoryControls():void {
+ const undo=$<HTMLButtonElement>('[data-history="undo"]',main);
+ const redo=$<HTMLButtonElement>('[data-history="redo"]',main);
+ if(undo) undo.disabled=Boolean(undoAfterMarkup)||(!activeStroke&&!pendingMarkup&&!editorUndo.length);
+ if(redo) redo.disabled=Boolean(activeStroke||pendingMarkup)||!editorRedo.length;
+}
 function saveEditorStep(updated:Page[],index=pageIndex):void {
  const follow=pages[index]?.id!==pages[pageIndex]?.id||updated[index]?.id!==pages[pageIndex]?.id;
  editorUndo.push({pages,index:pageIndex});
  if(editorUndo.length>100) editorUndo.shift();
  editorRedo=[]; pages=updated;pageIndex=Math.min(index,pages.length-1);
+ updateHistoryControls();
  if(current==='organize-pages'){renderPageGrid();return;}
  renderReader(selection()[0]);
  if(follow) jumpToPage(index);
 }
 function restoreEditorStep(redo:boolean):void {
- // Wait for text selection to finish so Ctrl+Z cannot undo an earlier page rotation.
- if(pendingMarkup&&current==='edit-pdf'){
-   const source=pdfSource;
-   void pendingMarkup.then(committed=>{
-     if(committed&&current==='edit-pdf'&&pdfSource===source) restoreEditorStep(redo);
+ // A gesture in progress owns the next Undo. Never fall through to an older page edit.
+ if(activeStroke){
+   if(!redo) activeStroke.cancel();
+   return;
+ }
+ if(pendingMarkup){
+   if(redo||undoAfterMarkup) return;
+   const target=pendingMarkup;
+   undoAfterMarkup=target;
+   updateHistoryControls();
+   void target.then(committed=>{
+     if(undoAfterMarkup!==target) return;
+     undoAfterMarkup=undefined;
+     if(committed&&current==='edit-pdf') restoreEditorStep(false);
+     updateHistoryControls();
    });
    return;
  }
@@ -1350,7 +1395,7 @@ function restoreEditorStep(redo:boolean):void {
  if(!previous) return;
  const samePage=pages[pageIndex]?.id===previous.pages[previous.index]?.id;
  to.push({pages,index:pageIndex});
- pages=previous.pages;pageIndex=previous.index;
+ pages=previous.pages;pageIndex=previous.index;updateHistoryControls();
  if(current==='organize-pages'){renderPageGrid();return;}
  renderReader(selection()[0]);
  if(!samePage) jumpToPage(pageIndex);
@@ -1566,7 +1611,7 @@ function renderVisiblePages(scroller:HTMLElement):void {
      target.append(sheet);
      mountAnnotations(sheet,page.id);
    }
-   if(paintedPages.get(sheet)!==page){
+   if(activeStroke?.sheet!==sheet&&paintedPages.get(sheet)!==page){
      paintMarks(sheet,page);
      paintedPages.set(sheet,page);
    }
@@ -1812,7 +1857,8 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
  sheet.onpointerdown=event=>{
    const page=getPage();
    const tool=annotationMode;
-   if(!event.isPrimary||event.button!==0||!page||tool==='pan') return;
+   if(!event.isPrimary||event.button!==0||!page||tool==='pan'||activeStroke||undoAfterMarkup) return;
+   if(pendingMarkup&&!textModes.has(tool)){notice('Finishing text selection. Try again in a moment.');return;}
    event.preventDefault();
    pageIndex=pages.indexOf(page);
    const scroller=sheet.closest<HTMLElement>('[data-reader-scroll]');
@@ -1854,6 +1900,8 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
    }
    pointer=event.pointerId;
    sheet.setPointerCapture(event.pointerId);
+   activeStroke={sheet,cancel:cancelStroke};
+   updateReaderControls();
  };
  sheet.onpointermove=event=>{
    const page=getPage();
@@ -1871,22 +1919,24 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
  sheet.onpointerup=event=>{
    if(event.pointerId!==pointer) return;
    const mark=pending;pending=undefined;pointer=undefined;
+   activeStroke=undefined;
+   updateReaderControls();
    const page=getPage();
    if(!mark||!page) return;
    const lastPoint=position(event,page);
    if(textRequest&&textModes.has(mark.tool as EditorTool)){
      const request=textRequest;
-     const source=pdfSource;
+     const source=pdfSource,token=pdfInfoId;
      const prior=pendingMarkup;
      const completion:Promise<boolean>=Promise.all([prior,request]).then(([,result])=>{
-       if(pdfSource!==source||!getPage()||current!=='edit-pdf') return false;
+       if(pdfInfoId!==token||pdfSource!==source||!getPage()||current!=='edit-pdf') return false;
        const quads=findTextQuads(result,mark.points[0],lastPoint);
        if(quads.length){commit({...mark,quads,points:[mark.points[0]]});return true;}
        if(mark.tool==='highlight'){commit({...mark,quads:undefined});return true;}
        paintMarks(sheet,getPage()||page);
        notice(result.length?'Drag over PDF text to mark it.':'Use Recognize text on this page, then mark the detected words.');
        return false;
-     }).finally(()=>{
+     }).catch(error=>{notice(message(error),true);return false;}).finally(()=>{
        if(pendingMarkup===completion){
          pendingMarkup=undefined;
          if(current==='edit-pdf') updateReaderControls();
@@ -1910,10 +1960,16 @@ function mountAnnotations(sheet:HTMLCanvasElement,pageId:number|undefined):void 
      commit({...mark,...inkStroke(mark.points,smartInk,width,height)});
    } else commit(mark);
  };
- sheet.onpointercancel=sheet.onlostpointercapture=()=>{
+ function cancelStroke():void {
    if(!pending) return;
-   pending=undefined;pointer=undefined;
+   const id=pointer;
+   pending=undefined;pointer=undefined;activeStroke=undefined;
+   if(id!==undefined&&sheet.hasPointerCapture(id)) sheet.releasePointerCapture(id);
    const page=getPage();if(page) paintMarks(sheet,page);
+   updateReaderControls();
+ }
+ sheet.onpointercancel=sheet.onlostpointercapture=event=>{
+   if(event.pointerId===pointer) cancelStroke();
  };
 }
 async function savePages():Promise<void> {
@@ -1980,10 +2036,6 @@ function bindOcr():void {
 
 
 function bindSettings():void {
- const office=document.createElement('div');
- office.innerHTML=quick('Install LibreOffice','download');
- main.append(office);
- click($('button',office),()=>offerOffice(true));
  const api=desktop?.core;
  if(api){
    const panel=document.createElement('section');panel.className='pdf-tool-panel background-settings';
@@ -2028,14 +2080,7 @@ function bindSettings():void {
  const [theme,material]=$$<HTMLSelectElement>('[aria-label="Appearance and materials"] select',main);
  if(theme){theme.selectedIndex=['dark','light','system'].indexOf(settings.theme);theme.onchange=()=>{settings.theme=['dark','light','system'][theme.selectedIndex];settingsChanged();};}
  if(material){material.selectedIndex=settings.material==='opaque'?1:0;material.onchange=()=>{settings.material=material.selectedIndex===1?'opaque':'mica';settingsChanged();};}
- action('Manage',async()=>{
-   if(!desktop){notice('Open Malafaty Desktop to view installed engines.');return;}
-   const engines=await desktop.core.invoke<string[]>('detect_engines');
-   const dialog=document.createElement('dialog');
-   dialog.className='bg-dark-surface-elevated text-dark-on-surface border rounded-xl p-5';
-   dialog.innerHTML='<h2 class="text-title-lg">Local engines</h2><div class="py-3">'+(engines.length?engines.map(escape).join('<br>'):'No optional engines detected.')+'</div>'+quick('Done');
-   root.append(dialog);dialog.showModal();dialog.onclose=()=>dialog.remove();click(button('Done',dialog),()=>dialog.close());
- });
+ action('Manage',manageEngines);
  action('Clear Cache',async()=>{
    if(active) throw new Error('Wait for the current job to finish.');
    readerImages.clear();notice('Preview cache cleared.');

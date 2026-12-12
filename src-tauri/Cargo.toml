@@ -1,6 +1,6 @@
 [package]
 name = "malafaty"
-version = "2.0.10"
+version = "2.0.11"
 description = "Offline PDF toolbox and file converter"
 edition = "2021"
 

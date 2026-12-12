@@ -195,44 +195,54 @@ pub fn open_update(url: String) -> Result<(), String> {
     open::that(url).map_err(err)
 }
 
-#[derive(Serialize)]
-pub struct OfficeStatus {
-    supported: bool,
-    installed: bool,
-}
 
 #[tauri::command]
-pub async fn office_status() -> Result<OfficeStatus, String> {
-    tauri::async_runtime::spawn_blocking(|| OfficeStatus {
-        supported: cfg!(windows),
-        installed: super::engines::office_available(),
-    }).await.map_err(err)
-}
+pub fn supports_component_install() -> bool { cfg!(windows) }
 
 #[tauri::command]
-pub async fn install_libreoffice() -> Result<(), String> {
+pub async fn install_component(component: String) -> Result<(), String> {
     #[cfg(windows)]
-    return tauri::async_runtime::spawn_blocking(|| {
-        use std::os::windows::process::CommandExt;
-        static INSTALLING: Mutex<()> = Mutex::new(());
-        let _guard = INSTALLING.try_lock().map_err(|_| "LibreOffice installation is already running.")?;
-        if super::engines::office_available() { return Ok(()); }
-        let directory = tempfile::tempdir().map_err(err)?;
-        let script = directory.path().join("install-libreoffice.ps1");
-        std::fs::write(&script, include_str!("../integration/install-libreoffice.ps1")).map_err(err)?;
-        let powershell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows directory is unavailable.")?)
-            .join("System32/WindowsPowerShell/v1.0/powershell.exe");
-        let result = std::process::Command::new(powershell)
-            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
-            .arg(&script).creation_flags(0x08000000).output().map_err(err)?;
-        if !result.status.success() {
-            return Err(String::from_utf8_lossy(&result.stderr).trim().to_owned());
-        }
-        if !super::engines::office_available() {
-            return Err("LibreOffice setup finished, but its conversion engine was not detected. Restart Windows if setup requested it, then retry in Settings.".into());
-        }
-        Ok(())
-    }).await.map_err(err)?;
+    return tauri::async_runtime::spawn_blocking(move || install_component_sync(&component)).await.map_err(err)?;
     #[cfg(not(windows))]
-    Err("LibreOffice is managed by the system package manager on Fedora.".into())
+    Err(format!("{component} is managed by the package manager on Fedora."))
+}
+
+#[cfg(windows)]
+pub fn install_component_sync(component: &str) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    use super::engines::{component_available, engine_root};
+
+    let contents = match component {
+        "soffice" => include_str!("../integration/install-libreoffice.ps1"),
+        "pandoc" | "magick" => include_str!("../integration/install-converter.ps1"),
+        _ => return Err("Unknown component.".into()),
+    };
+    static INSTALLING: Mutex<()> = Mutex::new(());
+    let _guard = INSTALLING.try_lock().map_err(|_| "Another installation is already running.")?;
+    if component_available(component) { return Ok(()); }
+    let directory = tempfile::tempdir().map_err(err)?;
+    let script = directory.path().join("install-component.ps1");
+    std::fs::write(&script, contents).map_err(err)?;
+    let powershell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows directory is unavailable.")?)
+        .join("System32/WindowsPowerShell/v1.0/powershell.exe");
+    // A minimal installer PATH or a parent PowerShell 7 session can hide the Windows
+    // PowerShell modules used for downloads and Authenticode validation.
+    let system_modules = powershell.with_file_name("Modules");
+    let mut command = std::process::Command::new(powershell);
+    command.env("PSModulePath", system_modules);
+    command.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+        .arg(&script).creation_flags(0x08000000);
+    if component != "soffice" {
+        command.args(["-Component", component, "-Runtime"]).arg(engine_root().ok_or("Missing engine directory.")?);
+    }
+    let result = command.output().map_err(err)?;
+    if !result.status.success() {
+        let message = String::from_utf8_lossy(&result.stderr);
+        return Err(if message.trim().is_empty() { "Setup failed. Retry in Settings > Manage.".into() }
+            else { message.trim().to_owned() });
+    }
+    if !component_available(component) {
+        return Err("Setup finished but the converter did not respond. Restart Windows if requested, then retry in Settings > Manage.".into());
+    }
+    Ok(())
 }
