@@ -9,9 +9,11 @@ An open-source desktop app for Windows and Fedora. Edit PDFs, convert files, and
 ## Install
 
 - **Windows 10 or 11 (x64)** — Run the release installer. PDF tools, OCR and common image conversions are included. Select LibreOffice (Office documents), Pandoc (markup) or ImageMagick (SVG and AVIF) during setup or later in **Settings > Manage**. Downloads and missing WebView2 require internet. LibreOffice may ask for administrator approval.
-- **Fedora 44 or 45 (x86_64)** — Download the RPM and run `sudo dnf install ./malafaty-2.0.11-1.x86_64.rpm` from its folder. DNF installs the required dependencies.
+- **Fedora 44 or 45 (x86_64)** — Download the RPM and run `sudo dnf install ./malafaty-2.0.12-1.x86_64.rpm` from its folder. DNF installs the required dependencies.
 
 ## Use it
+
+**Close (×)** hides the window while conversions continue in the background. **Minimize (−)** keeps the window on the taskbar by default. To hide it there too, enable **Minimize to the system tray** in Settings. Open Malafaty from the tray menu or launch it again to restore the window. Choose **Quit Malafaty** in the tray menu or Settings to exit. Fedora desktops without a tray fall back to the taskbar.
 
 Drop a file onto **Home**, choose a tool, and open the saved result from the completion notification. Press **Ctrl+K** to find a tool.
 

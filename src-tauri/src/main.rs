@@ -2,6 +2,7 @@
 
 mod engines;
 mod integration;
+mod tray;
 
 use std::{collections::HashMap, fs, io::Write, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -346,8 +347,9 @@ fn main() {
         .manage(integration::Launches::default())
         .on_window_event(|window,event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let _ = window.minimize();
+                if window.label() == "main" && tray::background(window).is_ok() {
+                    api.prevent_close();
+                }
             }
         })
         .setup(|app| {
@@ -361,6 +363,7 @@ fn main() {
             choose_input, choose_folder, choose_save, save_text, read_text, preview_data, open_result,
             run_task, cancel_task, pdf_pages, pdf_page_image, pdf_reader_sizes, pdf_reader_preview, pdf_reader_text_boxes, find_pdf_text,
             pdf_tool_info, apply_pdf_tool, quit_application,
+            tray::configure_tray, tray::minimize_to_tray, tray::show_main_window,
             detect_engines, export_markdown_pdf, save_annotated_pdf, pick_pdf_pages, save_pdf_edits,
             integration::take_launches, integration::check_update, integration::open_update,
             integration::supports_component_install, integration::install_component,

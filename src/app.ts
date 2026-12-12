@@ -49,7 +49,7 @@ const targets:Record<string,string> = {
  csv:'CSV',pptx:'PowerPoint',odp:'OpenDocument Presentation',jpg:'JPEG',png:'PNG',webp:'WebP',
  md:'Markdown',html:'HTML',txt:'Plain Text'
 };
-const defaults={collapsed:false,theme:'dark',material:'mica',folder:'',naming:'{filename}_converted',reveal:false,workers:'0',language:'en'};
+const defaults={collapsed:false,minimizeToTray:false,theme:'dark',material:'mica',folder:'',naming:'{filename}_converted',reveal:false,workers:'0',language:'en'};
 function stored<T>(key:string,fallback:T):T {
  try { return JSON.parse(localStorage.getItem('malafaty:'+key) || 'null') ?? fallback; }
  catch { return fallback; }
@@ -129,7 +129,7 @@ function notice(text:string,error=false,output?:string):void {
    toastTimer=window.setTimeout(()=>{toast.hidden=true;},error?8000:3600);
  }
 }
-function showDialog(title:string,body:string|HTMLElement,actions:[string,()=>void|Promise<void>][],dismissLabel='Cancel'):void {
+function showDialog(title:string,body:string|HTMLElement,actions:[string,()=>void|Promise<void>][],dismissLabel='Cancel'):HTMLDialogElement {
  const dialog=document.createElement('dialog');
  dialog.className='app-dialog';
  const heading=document.createElement('h2');heading.textContent=title;
@@ -143,7 +143,7 @@ function showDialog(title:string,body:string|HTMLElement,actions:[string,()=>voi
  }
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.append(heading,content,buttons);document.body.append(dialog);
- dialog.showModal();
+ dialog.showModal();return dialog;
 }
 
 async function manageEngines():Promise<void> {
@@ -231,12 +231,37 @@ function empty(text:string):string { return '<div class="route-empty">'+escape(t
 function quick(text:string, glyph?:string, attr=''):string {
  return '<button type="button" class="inline-button" '+attr+'>'+(glyph?icon(glyph):'')+escape(text)+'</button>';
 }
+let trayLanguage:string|undefined;
+async function syncTray():Promise<void> {
+ if(!desktop||trayLanguage===settings.language) return;
+ trayLanguage=settings.language;
+ try {await desktop.core.invoke('configure_tray',{arabic:settings.language==='ar'});}
+ catch(error){
+   trayLanguage=undefined;
+   console.warn('Tray unavailable',error);
+   notice('The system tray is unavailable. Malafaty will minimize to the taskbar.');
+ }
+}
+async function requestQuit():Promise<void> {
+ if(!desktop)return;
+ const api=desktop.core;
+ const quit=()=>api.invoke<void>('quit_application');
+ if(active||history.some(job=>job.state==='queued')||editorSaving){
+   await api.invoke('show_main_window');
+   if(!document.querySelector('dialog[open][data-quit]')){
+     showDialog('Quit Malafaty','Work is still in progress. Quit anyway?',[['Quit Malafaty',quit]]).dataset.quit='';
+   }
+   return;
+ }
+ await quit();
+}
 function settingsChanged():void {
  document.documentElement.dataset.theme=settings.theme==='system' ?
    (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark') : settings.theme;
  document.documentElement.dataset.material=settings.material;
  setLanguage(settings.language);
  store('settings',settings);
+ if(trayLanguage!==undefined) void syncTray();
 }
 function languagePicker():HTMLSelectElement {
  const select=document.createElement('select');select.className='field';
@@ -257,7 +282,7 @@ async function welcome():Promise<void> {
    {tab:'Convert & Batch',title:'Convert one file or a batch',text:'Drag files into Malafaty or browse for them.',
      links:[['sync_alt','File Converter','Pick an output format and convert your selected files.'],['image','Batch Tools','Resize, compress, or convert several images together.'],['layers','Conversion Queue & History','Check progress and open the finished files from the queue.']]},
    {tab:'Shortcuts',title:'Find tools and keep work running',text:'Use the sidebar search or Ctrl+K to jump to a tool or recent file.',
-     links:[['settings','Settings','Change the app language, theme, and output folder.'],['minimize','Keep Malafaty running','Close the window to minimize it. Use Quit Malafaty in Settings to exit.']]}
+     links:[['settings','Settings','Change the app language, theme, and output folder.'],['minimize','Keep Malafaty running','Closing the window keeps Malafaty running in the background. Use Quit Malafaty to exit.']]}
  ] as const;
  const dialog=document.createElement('dialog');
  dialog.className='app-dialog welcome-dialog';
@@ -454,10 +479,19 @@ function setupShell():void {
  palette.onclick=e=>{if(e.target===palette) closePalette();};
  click(button('ESC',palette),closePalette);
  const win=desktop?.window.getCurrentWindow();
- for(const [name,fn] of [['Minimize',()=>win?.minimize()],['Maximize',()=>win?.toggleMaximize()],['Close',()=>win?.close()]] as const){
-   const control=button(name,root);
-   if(control) control.disabled=!win;
-   click(control,async()=>{await fn();});
+ for(const control of $$<HTMLButtonElement>('[data-window]',root)){
+   control.disabled=!win;
+   click(control,async()=>{
+     if(!win||!desktop)return;
+     switch(control.dataset.window){
+       case 'minimize':
+         if(settings.minimizeToTray) await desktop.core.invoke('minimize_to_tray');
+         else await win.minimize();
+         break;
+       case 'maximize': await win.toggleMaximize();break;
+       case 'close': await win.close();break;
+     }
+   });
  }
  $('header')?.setAttribute('data-tauri-drag-region','');
  $('header > div:first-child > div:first-child')?.setAttribute('data-tauri-drag-region','');
@@ -612,6 +646,8 @@ async function bootstrap():Promise<void> {
  settingsChanged();updateQueueCount();await render();root.removeAttribute('aria-busy');
  let openedFromShell=false;
  if(desktop){
+   await desktop.event?.listen('malafaty://quit-requested',()=>{void requestQuit().catch(error=>notice(message(error),true));});
+   void syncTray();
    await desktop.event?.listen('malafaty://launch',()=>{void handleShellLaunches().catch(e=>notice(message(e),true));});
    openedFromShell=await handleShellLaunches().catch(e=>{notice(message(e),true);return false;});
  }
@@ -2039,16 +2075,14 @@ function bindSettings():void {
  const api=desktop?.core;
  if(api){
    const panel=document.createElement('section');panel.className='pdf-tool-panel background-settings';
-   panel.innerHTML='<h2>Background operation</h2><p>Closing the window minimizes Malafaty so quick conversions can continue.</p>'+
+   panel.innerHTML='<h2>Background operation</h2><p>Closing the window keeps Malafaty running in the background. Use Quit Malafaty to exit.</p>'+
+     '<label class="tray-preference"><input type="checkbox" data-minimize-tray><span>Minimize to the system tray instead of the taskbar</span></label>'+
      quick('Quit Malafaty','power_settings_new');
    main.append(panel);
-   click($('button',panel),()=>{
-     if(active||history.some(job=>job.state==='queued')){
-       showDialog('Quit Malafaty','Some conversions are still in progress.',[['Quit Malafaty',()=>api.invoke<void>('quit_application')]]);
-       return;
-     }
-     return api.invoke<void>('quit_application');
-   });
+   const trayOption=$<HTMLInputElement>('[data-minimize-tray]',panel)!;
+   trayOption.checked=settings.minimizeToTray;
+   trayOption.onchange=()=>{settings.minimizeToTray=trayOption.checked;settingsChanged();};
+   click($('button',panel),requestQuit);
    if(/Windows/i.test(navigator.userAgent)){
      panel.insertAdjacentHTML('beforeend',quick('Enable Explorer menus','folder_open','data-enable-explorer'));
      click($('[data-enable-explorer]',panel),async()=>{

@@ -177,6 +177,8 @@ button[data-page-grip] { touch-action:none; cursor:grab; }
 [data-artwork] { display:flex; align-items:center; gap:10px; }
 [data-artwork] img,[data-sign-photo] img { max-width:280px; max-height:115px; object-fit:contain; background:#fbfaf8; border-radius:6px; }
 .background-settings { margin-top:12px; }
+.tray-preference { display:flex; align-items:center; gap:9px; margin-block:8px 15px; cursor:pointer; }
+.tray-preference input { width:16px; height:16px; accent-color:var(--accent, #7267f0); }
 .background-settings p { margin-block:6px 11px; }
 .signature-dialog { width:min(590px,95vw); }
 .signature-dialog > *+* { margin-top:10px; }

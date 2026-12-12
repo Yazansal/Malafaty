@@ -38,13 +38,13 @@
         </button>
         <div class="h-4 w-px bg-dark-outline-variant mx-1" aria-hidden="true"></div>
         <div class="flex items-center gap-0.5" aria-label="Window controls">
-          <button type="button" aria-label="Minimize" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+          <button type="button" data-window="minimize" aria-label="Minimize" title="Minimize" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">remove</span>
           </button>
-          <button type="button" aria-label="Maximize" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
+          <button type="button" data-window="maximize" aria-label="Maximize" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-hover transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[15px]" aria-hidden="true">crop_square</span>
           </button>
-          <button type="button" aria-label="Close" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-primary hover:bg-error transition-colors duration-state-change">
+          <button type="button" data-window="close" aria-label="Close" title="Close window and keep running in the background" class="inline-flex items-center justify-center w-8 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-primary hover:bg-error transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
           </button>
         </div>

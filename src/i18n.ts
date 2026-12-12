@@ -51,6 +51,11 @@ convert one file or a batch|تحويل ملف واحد أو مجموعة ملف�
 shortcuts|الاختصارات
 find tools and keep work running|البحث عن الأدوات ومواصلة العمل
 keep malafaty running|إبقاء ملفاتي قيد التشغيل
+minimize to the system tray instead of the taskbar|تصغير إلى علبة النظام بدلاً من شريط المهام
+close window and keep running in the background|إغلاق النافذة ومتابعة التشغيل في الخلفية
+closing the window keeps malafaty running in the background. use quit malafaty to exit.|عند إغلاق النافذة يستمر ملفاتي في العمل في الخلفية. اختر «إنهاء ملفاتي» للخروج.
+work is still in progress. quit anyway?|لا يزال العمل جاريًا. هل تريد الخروج على أي حال؟
+the system tray is unavailable. malafaty will minimize to the taskbar.|علبة النظام غير متاحة. سيتم تصغير ملفاتي إلى شريط المهام.
 background operation|التشغيل في الخلفية
 quit malafaty|إنهاء ملفاتي
 pdf editor|محرّر PDF

@@ -30,6 +30,7 @@ try {
         if(command==='choose_input') return [file];
         if(command==='take_launches') return [];
         if(command==='check_update') return null;
+        if(['configure_tray','minimize_to_tray','quit_application','show_main_window'].includes(command)) return null;
         if(command==='supports_component_install') return true;
         if(command==='detect_engines') return ['Tesseract OCR'];
         if(command==='install_component') return null;
@@ -45,7 +46,8 @@ try {
         if(command==='run_task') return {outputs:[],text:'Real fixture OCR result'};
         throw new Error('Unexpected desktop command: '+command);
       }},
-      window:{getCurrentWindow:()=>({onDragDropEvent:async()=>()=>{},minimize:async()=>{},toggleMaximize:async()=>{},close:async()=>{}})}
+      event:{listen:async(name,callback)=>{if(name==='malafaty://quit-requested')window.quitFromTray=callback;return ()=>{};}},
+      window:{getCurrentWindow:()=>({onDragDropEvent:async()=>()=>{},minimize:()=>window.recordFixtureCall(['window.minimize']),toggleMaximize:async()=>{},close:()=>window.recordFixtureCall(['window.close'])})}
     };
   },{png:preview});
 
@@ -58,6 +60,15 @@ try {
   await welcome.getByRole('button',{name:'Finish',exact:true}).click();
   await welcome.waitFor({state:'hidden'});
   await page.getByRole('main',{name:'Home'}).waitFor();
+  assert(calls.some(([cmd,args])=>cmd==='configure_tray'&&!args.arabic));
+  await page.locator('[data-window="close"]').click();
+  await page.locator('[data-window="minimize"]').click();
+  assert(calls.some(([cmd])=>cmd==='window.close'));
+  assert(calls.some(([cmd])=>cmd==='window.minimize'));
+  assert(!calls.some(([cmd])=>cmd==='quit_application'));
+  await page.evaluate(()=>window.quitFromTray());
+  await page.waitForFunction(()=>document.querySelector('[data-window="close"]')!==null);
+  assert(calls.some(([cmd])=>cmd==='quit_application'));
   await page.keyboard.press('Control+k');
   const palette=page.getByRole('dialog',{name:'Command palette'});
   await palette.waitFor();
@@ -220,6 +231,9 @@ try {
   assert(calls.some(([name,args])=>name==='run_task'&&args.task.operation==='organize-pages'&&args.task.pages.join(',')==='2,3,1'));
 
   await page.goto(address+'/#settings');
+  await page.locator('[data-minimize-tray]').check();
+  await page.locator('[data-window="minimize"]').click();
+  assert(calls.some(([cmd])=>cmd==='minimize_to_tray'));
   await page.getByRole('button',{name:'Manage',exact:true}).click();
   const tools=page.getByRole('dialog').filter({hasText:'Conversion tools'});
   assert.equal(await tools.getByRole('button',{name:/Download and install/}).count(),3);
