@@ -4,9 +4,47 @@ Edit PDFs, convert files, and extract text from scans on **Windows and Fedora**.
 
 Your files stay on your computer. Editing, conversion, and text recognition work offline. At startup, Malafaty checks GitHub for updates and lets you decide when to download one.
 
-**[Download the latest release](https://github.com/Yazansal/Malafaty/releases/latest)** · [Install](#install) · [Convert a PDF to Word](#convert-a-pdf-to-word) · [Edit a PDF](#edit-a-pdf) · [Build from source](#build-from-source)
+**[Download the latest release](https://github.com/Yazansal/Malafaty/releases/latest)** · [Install](#install) · [How it works](#how-malafaty-works) · [Credits](#thanks-to-the-people-behind-the-tools) · [Convert a PDF to Word](#convert-a-pdf-to-word) · [Edit a PDF](#edit-a-pdf) · [Build from source](#build-from-source)
 
 ![Malafaty home screen with a file drop area, pinned conversions, recent files, and the PDF tools sidebar](docs/screenshots/home.png)
+
+## How Malafaty works
+
+Drop a scanned invoice onto **Home** and choose **PDF to Word**. The queue sends the job to the desktop backend. Malafaty reads the PDF locally, uses OCR when the page needs it, then writes a Word file to your output folder. Click the completion notification to find it.
+
+The same queue handles other conversions. Follow your file through the diagram, or open the source files below it.
+
+```mermaid
+flowchart TD
+    app["Drop a file in Malafaty"] --> queue["TypeScript conversion queue"]
+    menu["Choose Convert to in your file manager"] --> queue
+    queue --> backend["Tauri passes the task to Rust"]
+    backend --> kind{"Which conversion?"}
+    kind -->|"PDF to Word"| word["Read pages and reconstruct text and tables"]
+    word -->|"Scan needs recognition"| ocr["Tesseract reads the printed words"]
+    word -->|"Text available"| docx["python-docx writes the Word document"]
+    ocr --> docx
+    kind -->|"Office document to PDF"| office["LibreOffice renders the document"]
+    kind -->|"Image to image"| image["Rust image tools or ImageMagick convert the pixels"]
+    docx --> output["Save the result in the output folder"]
+    office --> output
+    image --> output
+    output --> done["Queue shows the completed job"]
+```
+
+<details>
+<summary>Find a feature in the source code</summary>
+
+| Start here | What lives there |
+| --- | --- |
+| [Interface](src/app.ts) and [file handling](src/files.ts) | Screens, file selection, conversion queue, and calls to the desktop backend |
+| [Rust commands](src-tauri/src/main.rs) and [conversion engines](src-tauri/src/engines.rs) | Receive desktop requests, select a converter, run the job, and save its output |
+| [Word export](src-tauri/engine/pdf_word.py) and [spreadsheet export](src-tauri/engine/pdf_tables.py) | Rebuild editable Word content or extract PDF tables into Excel |
+| [PDF operations](src-tauri/engine/pdf_tools.py) and [additional editing tools](src-tauri/engine/pdf_extra.py) | Render pages, read and change PDF objects, and apply edits |
+| [Desktop integration](src-tauri/src/integration.rs) and [file-manager menus](scripts/shell-menus.mjs) | Open files from the desktop and send quick conversions into the app |
+| [Installer workflow](.github/workflows/publish-installers.yml) | Package, verify, and release the Windows installer and Fedora RPM |
+
+</details>
 
 ## Install
 
@@ -113,7 +151,7 @@ Run **Publish Malafaty installers** on `main` from [GitHub Actions](https://gith
 <details>
 <summary>Build a signed Windows installer locally</summary>
 
-Install the Windows SDK with SignTool. Use a valid code-signing certificate with its private key in the current user's Personal certificate store. Prepare the Python, Tesseract, Office, markup and image runtimes under `src-tauri/engine-runtime` using the Windows steps in the [release workflow](.github/workflows/publish-installers.yml).
+Install the Windows SDK with SignTool. Use a valid code-signing certificate with its private key in the current user's Personal certificate store. Prepare the Python, Tesseract, markup and image runtimes under `src-tauri/engine-runtime` using the Windows steps in the [release workflow](.github/workflows/publish-installers.yml).
 
 Replace the thumbprint and output directory in this PowerShell command.
 
@@ -124,6 +162,32 @@ Replace the thumbprint and output directory in this PowerShell command.
 The [signing script](scripts/build-signed-windows.ps1) validates the certificate chain, signs the required runtime files, builds the NSIS installer, and verifies both the application and installer signatures before copying the installer to the output directory.
 
 </details>
+
+## Thanks to the people behind the tools
+
+A big thank-you to the **Offline Converter contributors**, credited in Malafaty’s [project license](LICENSE) and [PDF-to-Word license notice](src-tauri/engine/PDF_WORD_LICENSE.txt). And to the upstream maintainers who make it possible to open a scan, recognize an Arabic paragraph, and put it into an editable document on your own computer.
+
+<p>
+  <a href="https://tauri.app/"><img src="docs/logos/tauri.svg" height="38" alt="Tauri"></a>&nbsp;&nbsp;
+  <a href="https://www.typescriptlang.org/"><img src="docs/logos/typescript.svg" height="38" alt="TypeScript"></a>&nbsp;&nbsp;
+  <a href="https://rust-lang.org/"><img src="docs/logos/rust.svg" height="38" alt="Rust"></a>&nbsp;&nbsp;
+  <a href="https://www.python.org/"><img src="docs/logos/python.svg" height="38" alt="Python"></a>&nbsp;&nbsp;
+  <a href="https://github.com/py-pdf/pypdf"><img src="docs/logos/pypdf.png" height="38" alt="pypdf"></a>&nbsp;&nbsp;
+  <a href="https://www.libreoffice.org/"><img src="docs/logos/libreoffice.svg" height="38" alt="LibreOffice"></a>&nbsp;&nbsp;
+  <a href="https://imagemagick.org/"><img src="docs/logos/imagemagick.png" height="38" alt="ImageMagick"></a>
+</p>
+
+| What their work makes possible | Projects |
+| --- | --- |
+| Run one desktop interface on Windows and Fedora | [Tauri](https://tauri.app/), [Rust](https://rust-lang.org/), [TypeScript](https://www.typescriptlang.org/), and [Python](https://www.python.org/) |
+| Display the original PDF and render page images | [PDFium](https://pdfium.googlesource.com/pdfium/) through [pypdfium2](https://github.com/pypdfium2-team/pypdfium2), with [Poppler](https://poppler.freedesktop.org/) as a Fedora fallback |
+| Extract characters and table boundaries, then write editable documents | [pdfplumber](https://github.com/jsvine/pdfplumber), [python-docx](https://github.com/python-openxml/python-docx), and [openpyxl](https://openpyxl.readthedocs.io/) |
+| Recognize words in scans | [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) and its [trained language data](https://github.com/tesseract-ocr/tessdata_fast) for Arabic, English, and French |
+| Rearrange, protect, and annotate PDFs | [pypdf](https://github.com/py-pdf/pypdf), [cryptography](https://cryptography.io/), and [ReportLab](https://www.reportlab.com/opensource/) |
+| Render Office documents and convert markup | [LibreOffice](https://www.libreoffice.org/) and [Pandoc](https://pandoc.org/) |
+| Resize, decode, and export images | [image](https://github.com/image-rs/image), [ImageMagick](https://imagemagick.org/), [Pillow](https://python-pillow.org/), and [pillow-heif](https://github.com/bigcat88/pillow_heif) |
+
+Logo artwork courtesy of [Devicon](https://github.com/devicons/devicon), [Simple Icons](https://simpleicons.org/), [pypdf](https://github.com/py-pdf/pypdf), and [ImageMagick](https://imagemagick.org/).
 
 ## License
 
