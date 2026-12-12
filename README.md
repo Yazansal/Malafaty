@@ -20,10 +20,12 @@ Open the [latest release](https://github.com/Yazansal/Malafaty/releases/latest) 
 On Fedora, DNF installs Malafaty and its required system packages in one transaction. Keep the standard Fedora repositories enabled. Replace the filename in this example with the RPM you downloaded.
 
 ```sh
-sudo dnf install ./malafaty-2.0.9-1.x86_64.rpm
+sudo dnf install ./malafaty-2.0.10-1.x86_64.rpm
 ```
 
-On Windows, setup bundles WebView2 and the PDF, OCR, Office, markup and image conversion tools. It checks them before marking setup complete. If a check fails, read `installation-check.txt` in the application folder.
+On Windows, setup bundles WebView2, PDF tools, OCR, Pandoc and image converters, and checks them before finishing. If a check fails, read `installation-check.txt` in the application folder.
+
+LibreOffice is an optional download offered when you first open Malafaty. Install it to enable Word, Excel and PowerPoint to PDF, conversions between Office formats, and HTML to PDF exports. Setup downloads the signed LibreOffice installer and Windows may request administrator approval. After installation, these conversions work offline. Choose **Later** to skip, or install it anytime from **Settings → Install LibreOffice**. Existing LibreOffice installations are detected automatically. PDF to Word, PDF editing and OCR are available with the main installation.
 
 ## Get started
 

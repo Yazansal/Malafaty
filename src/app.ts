@@ -143,6 +143,41 @@ function showDialog(title:string,body:string|HTMLElement,actions:[string,()=>voi
  dialog.append(heading,content,buttons);document.body.append(dialog);
  dialog.showModal();
 }
+
+let officeInstalling=false;
+async function offerOffice(manual:boolean):Promise<void> {
+ if(!desktop) return;
+ const status=await desktop.core.invoke<{supported:boolean;installed:boolean}>('office_status');
+ if(!status.supported) { if(manual) notice('LibreOffice is installed with the Fedora package.'); return; }
+ if(status.installed) { if(manual) notice('LibreOffice is already installed.'); return; }
+ if(!manual&&stored('office-offer-v1',false)) return;
+ await new Promise<void>(resolve=>{
+   const dialog=document.createElement('dialog');dialog.className='app-dialog';
+   const ar=settings.language==='ar';
+   dialog.innerHTML='<h2>'+ (ar?'إضافة تحويل مستندات Office':'Add Office document conversions')+'</h2><div class="dialog-content">'+
+     (ar?'ثبّت LibreOffice المجاني لتحويل مستندات Word وExcel وPowerPoint إلى PDF، وتحويل صيغ Office وتصدير HTML إلى PDF. يحتاج التنزيل إلى الإنترنت وقد يطلب Windows موافقة المسؤول. تعمل التحويلات دون إنترنت بعد التثبيت. يمكنك التخطي والتثبيت لاحقًا من الإعدادات.':'Install free LibreOffice for Word, Excel and PowerPoint to PDF, conversions between Office formats, and HTML to PDF export. The download needs internet and Windows may request administrator approval. Conversions work offline afterward. You can skip and install later in Settings.')+
+     '</div><p role="status"></p><div class="dialog-buttons"><button data-skip></button><button class="primary" data-install></button></div>';
+   const skip=$<HTMLButtonElement>('[data-skip]',dialog)!;
+   const install=$<HTMLButtonElement>('[data-install]',dialog)!;
+   const progress=$('p',dialog)!;
+   skip.textContent=ar?'لاحقًا':'Later'; install.textContent=ar?'تنزيل وتثبيت LibreOffice':'Download and install LibreOffice';
+   skip.onclick=()=>dialog.close();
+   dialog.oncancel=event=>{if(officeInstalling)event.preventDefault();};
+   install.onclick=async()=>{
+     if(officeInstalling)return;
+     officeInstalling=true;skip.disabled=true;install.disabled=true;
+     progress.textContent=ar?'جارٍ التنزيل والتثبيت. قد يستغرق ذلك عدة دقائق.':'Downloading and installing. This may take several minutes.';
+     try {
+       await desktop!.core.invoke('install_libreoffice');
+       notice(ar?'تم تثبيت LibreOffice وأصبح جاهزًا.':'LibreOffice is installed and ready.');dialog.close();
+     } catch(error) { progress.textContent=message(error); }
+     finally {officeInstalling=false;skip.disabled=false;install.disabled=false;}
+   };
+   dialog.addEventListener('close',()=>{store('office-offer-v1',true);dialog.remove();resolve();},{once:true});
+   document.body.append(dialog);dialog.showModal();
+ });
+}
+
 async function announceUpdate():Promise<void> {
  if(!desktop) return;
  const api=desktop.core;
@@ -564,7 +599,7 @@ async function bootstrap():Promise<void> {
    openedFromShell=await handleShellLaunches().catch(e=>{notice(message(e),true);return false;});
  }
  if(!sample&&!openedFromShell&&!stored('welcomed',false)) await welcome();
- if(desktop) void announceUpdate();
+ if(desktop) { await offerOffice(false); void announceUpdate(); }
 }
 void bootstrap().catch(e=>notice(message(e),true));
 
@@ -1945,6 +1980,10 @@ function bindOcr():void {
 
 
 function bindSettings():void {
+ const office=document.createElement('div');
+ office.innerHTML=quick('Install LibreOffice','download');
+ main.append(office);
+ click($('button',office),()=>offerOffice(true));
  const api=desktop?.core;
  if(api){
    const panel=document.createElement('section');panel.className='pdf-tool-panel background-settings';

@@ -6,14 +6,16 @@ $runtime = Join-Path $PSScriptRoot '../src-tauri/engine-runtime'
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('malafaty-converters-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $stage | Out-Null
 
-# Install on the build runner and package the complete Office tree, including
-# filters and license files. The user's machine only receives app-local files.
-choco install libreoffice-fresh --version=26.8.3 --yes --no-progress
-if ($LASTEXITCODE -notin @(0, 1641, 3010)) { throw "LibreOffice setup failed ($LASTEXITCODE)." }
-$office = Join-Path $env:ProgramFiles 'LibreOffice'
-if (!(Test-Path -LiteralPath "$office/program/soffice.com")) { throw 'LibreOffice console launcher is missing.' }
-Copy-Item -LiteralPath $office -Destination (Join-Path $runtime 'libreoffice') -Recurse
-
+# Remove obsolete generated converters when reusing a local staging directory.
+$runtimeRoot = [IO.Path]::GetFullPath($runtime).TrimEnd('\')
+foreach ($name in 'libreoffice', 'office2pdf', 'weasyprint') {
+    $obsolete = Join-Path $runtimeRoot $name
+    if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($obsolete)) -ne $runtimeRoot) {
+        throw 'Converter staging path is outside the runtime directory.'
+    }
+    if (Test-Path -LiteralPath $obsolete) { Remove-Item -LiteralPath $obsolete -Recurse -Force }
+}
+# LibreOffice is an optional download after installation.
 $pandocArchive = 'pandoc-3.14-windows-x86_64.zip'
 gh release download 3.14 --repo jgm/pandoc --pattern $pandocArchive --dir $stage
 if ($LASTEXITCODE -ne 0) { throw 'Could not download Pandoc.' }
@@ -48,6 +50,6 @@ if (!$vs) { throw 'Could not locate the Microsoft C++ redistributable files.' }
 $redist = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC143.CRT" -Directory |
     Sort-Object { [version]$_.Parent.Parent.Name } -Descending | Select-Object -First 1
 if (!$redist) { throw 'Missing x64 Microsoft C++ runtime.' }
-foreach ($destination in 'python', 'tesseract', 'libreoffice/program', 'imagemagick', 'pandoc') {
+foreach ($destination in 'python', 'tesseract', 'imagemagick', 'pandoc') {
     Get-ChildItem -LiteralPath $redist.FullName -Filter *.dll -File | Copy-Item -Destination "$runtime/$destination"
 }

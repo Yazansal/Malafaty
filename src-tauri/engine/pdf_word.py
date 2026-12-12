@@ -499,7 +499,32 @@ def add_page_art(document, image, visible, width, height, masks):
                      ink[0]*x_ratio, ink[1]*y_ratio)
 
 
-def rich_page(document, meta, artwork, width, height, scale, dpi):
+def scan_backdrops(meta, original, artwork, characters):
+    """Find raster scans with searchable glyphs printed into the bitmap."""
+    left, top, right, bottom = meta.cropbox
+    sx = artwork.width / (right - left)
+    sy = artwork.height / (bottom - top)
+    for image in meta.images:
+        bounds = (image["x0"], image["top"], image["x1"], image["bottom"])
+        glyphs = [char for char in characters if char["text"].strip() and
+                  inside((char["x0"] + char["x1"]) / 2, (char["top"] + char["bottom"]) / 2, bounds)]
+        if not glyphs:
+            continue
+        # A normal caption over a photo changes when PDF text is removed.
+        # A hidden search layer does not. Look at individual glyph regions
+        # so visible captions elsewhere on the same image do not hide a scan.
+        for char in glyphs[::max(1, len(glyphs) // 32)]:
+            box = (math.floor((char["x0"]-left)*sx), math.floor((char["top"]-top)*sy),
+                   math.ceil((char["x1"]-left)*sx), math.ceil((char["bottom"]-top)*sy))
+            if box[0] >= box[2] or box[1] >= box[3]:
+                continue
+            region = artwork.crop(box)
+            if ImageChops.difference(region, original.crop(box)).getbbox() is None:
+                yield bounds
+                break
+
+
+def rich_page(document, meta, page, artwork, width, height, scale, dpi):
     visible = meta.cropbox
     left, top, _, _ = visible
     tables = detect_tables(meta, visible)
@@ -525,7 +550,11 @@ def rich_page(document, meta, artwork, width, height, scale, dpi):
                 artwork_masks.append((rule["x0"]-pad, rule["top"]-pad, rule["x1"]+pad, rule["bottom"]+pad))
             events.append((box[1], box[0], "line", box, fragment))
     if artwork is not None and (meta.images or meta.curves or meta.lines or meta.rects):
-        add_page_art(document, page_pixels(artwork, max(dpi, 144)), visible, width, height, artwork_masks)
+        pixels = page_pixels(artwork, max(dpi, 144))
+        if meta.images:
+            original = page_pixels(page, max(dpi, 144))
+            artwork_masks.extend(scan_backdrops(meta, original, pixels, characters))
+        add_page_art(document, pixels, visible, width, height, artwork_masks)
     hyperlinks = meta.hyperlinks
     for _, _, kind, box, data in sorted(events, key=lambda item: item[:2]):
         if kind == "table":
@@ -580,7 +609,24 @@ def scanned_grids(image, page_width, page_height):
             if len({box[0] for box in boxes}) >= 2 and len({box[1] for box in boxes}) >= 2]
 
 
-def scan_text(document, page, scale):
+def scan_layer_languages(meta):
+    # A scan can contain a partial or badly spaced invisible search layer.
+    # Restrict this heuristic to page-sized images so digital tables and
+    # long identifiers in regular documents keep their native formatting.
+    page_area = meta.width * meta.height
+    if not any(image["width"] * image["height"] >= .75 * page_area for image in meta.images):
+        return None
+    text = "".join(char["text"] for char in meta.chars)
+    sparse = len(text.strip()) < 48
+    cramped = len(re.findall(r"[A-Za-z]{18,}", text)) >= 2
+    damaged = bool(re.search(r"(?:\(cid:\d+\)|\ufffd){2,}", text))
+    if sparse or cramped or damaged:
+        # Keep all bundled languages available for mixed-script pages.
+        return "eng+ara+fra" if text.isascii() else "ara+eng+fra"
+    return None
+
+
+def scan_text(document, page, scale, languages="ara+eng+fra", native_text=None):
     tesseract = os.environ.get("MALAFATY_TESSERACT")
     if not tesseract:
         return False
@@ -593,7 +639,7 @@ def scan_text(document, page, scale):
     lines = {}
     for mode in ((6, 11) if grids else (3, 11)):
         try:
-            result = subprocess.run([tesseract, "stdin", "stdout", "-l", "ara+eng+fra", "--psm", str(mode),
+            result = subprocess.run([tesseract, "stdin", "stdout", "-l", languages, "--psm", str(mode),
                                      "-c", "tessedit_create_tsv=1"],
                                     input=stream.getvalue(), capture_output=True, timeout=65, check=True,
                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -619,6 +665,16 @@ def scan_text(document, page, scale):
     if not lines:
         return False
     words = [word for group in lines.values() for word in group]
+    if native_text is not None:
+        # A sparse but accurate layer can belong to an illustrated cover.
+        # Only replace it when OCR adds content or recovers word boundaries.
+        tokens = [word["text"] for word in words]
+        recognized = "".join(tokens).casefold()
+        original = "".join(native_text.split()).casefold()
+        if len(recognized) < max(5, .85 * len(original)):
+            return False
+        if len(tokens) <= len(native_text.split()) and len(recognized) <= len(original):
+            return False
     events = []
     reserved = []
     for boxes in grids:
@@ -675,7 +731,11 @@ def convert_pdf_word(source, output, dpi, layout):
                     meta = metadata.pages[index] if metadata else None
                     scanned = meta is None or not any(char.get("text", "").strip() for char in meta.chars)
                     section = page_section(document, index, width, height, 0)
-                    if scanned:
+                    layer_languages = scan_layer_languages(meta) if meta is not None and not scanned else None
+                    if layer_languages and scan_text(document, page, scale, layer_languages,
+                                                     "".join(char["text"] for char in meta.chars)):
+                        section.left_margin = section.right_margin = Pt(10)
+                    elif scanned:
                         if layout or not scan_text(document, page, scale):
                             scan_page(document, page, width, height, dpi)
                         else:
@@ -683,9 +743,9 @@ def convert_pdf_word(source, output, dpi, layout):
                     else:
                         if decorations is not None:
                             with closing(decorations[index]) as artwork:
-                                rich_page(document, meta, artwork, width, height, scale, dpi)
+                                rich_page(document, meta, page, artwork, width, height, scale, dpi)
                         else:
-                            rich_page(document, meta, None, width, height, scale, dpi)
+                            rich_page(document, meta, page, None, width, height, scale, dpi)
         document.save(output)
     finally:
         if decorations is not None:

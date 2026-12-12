@@ -314,7 +314,14 @@ pub fn find_pdf_text(path: &Path, query: &str) -> Result<Option<usize>, String> 
     Ok(text.split('\x0c').position(|text|text.to_lowercase().contains(&query.to_lowercase())).map(|index|index+1))
 }
 
+pub fn office_available() -> bool {
+    once("soffice", &args(&["--headless", "--version"])).is_ok()
+}
+
 fn office(in_path: &Path, out_dir: &Path, target: &str, cancel: &AtomicBool) -> Result<PathBuf, String> {
+    if !office_available() {
+        return Err("This conversion needs LibreOffice. Open Settings and select Install LibreOffice, then retry.".into());
+    }
     let profile = tempfile::tempdir().map_err(err)?;
     let profile = tauri::Url::from_directory_path(profile.path()).map_err(|_| "Cannot configure the office engine.")?;
     let args = [OsString::from(format!("-env:UserInstallation={profile}")),"--headless".into(),"--convert-to".into(),target.into(),
@@ -370,7 +377,6 @@ pub fn installation_issues() -> Vec<String> {
         for (label, relative) in [
             ("Python", "python/python.exe"),
             ("PDF libraries", "site-packages/pypdf/__init__.py"),
-            ("LibreOffice", "libreoffice/program/soffice.com"),
             ("Pandoc", "pandoc/pandoc.exe"),
             ("ImageMagick", "imagemagick/magick.exe"),
             ("Tesseract", "tesseract/tesseract.exe"),
@@ -382,6 +388,7 @@ pub fn installation_issues() -> Vec<String> {
     }
     let probes: &[(&str, &str, &[&str])] = &[
         ("PDF and HEIC libraries", python(), &["-c", "import pypdf, pypdfium2, pdfplumber, docx, openpyxl, reportlab, cryptography, pillow_heif; from PIL import Image; pillow_heif.libheif_info()"]),
+        #[cfg(not(windows))]
         ("LibreOffice", "soffice", &["--headless", "--version"]),
         ("Pandoc", "pandoc", &["--version"]),
         ("ImageMagick", "magick", &["-version"]),
@@ -448,9 +455,11 @@ pub fn self_test() -> Result<(), String> {
         }
     }
     let word = directory.path().join("output_0.docx");
-    let office_output = office(&word, directory.path(), "pdf", &cancel)?;
-    if reader_sizes(&office_output)?.is_empty() {
-        return Err("LibreOffice produced an empty PDF.".into());
+    if !cfg!(windows) || office_available() {
+        let office_output = office(&word, directory.path(), "pdf", &cancel)?;
+        if reader_sizes(&office_output)?.is_empty() {
+            return Err("LibreOffice produced an empty PDF.".into());
+        }
     }
     let markdown = directory.path().join("sample.md");
     fs::write(&markdown, "# Malafaty markup smoke test").map_err(err)?;

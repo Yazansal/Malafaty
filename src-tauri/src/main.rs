@@ -349,6 +349,7 @@ fn main() {
             pdf_tool_info, apply_pdf_tool, quit_application,
             detect_engines, export_markdown_pdf, save_annotated_pdf, pick_pdf_pages, save_pdf_edits,
             integration::take_launches, integration::check_update, integration::open_update,
+            integration::office_status, integration::install_libreoffice,
             integration::enable_explorer_menus
         ])
         .run(context)

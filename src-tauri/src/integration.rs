@@ -194,3 +194,45 @@ pub fn open_update(url: String) -> Result<(), String> {
     }
     open::that(url).map_err(err)
 }
+
+#[derive(Serialize)]
+pub struct OfficeStatus {
+    supported: bool,
+    installed: bool,
+}
+
+#[tauri::command]
+pub async fn office_status() -> Result<OfficeStatus, String> {
+    tauri::async_runtime::spawn_blocking(|| OfficeStatus {
+        supported: cfg!(windows),
+        installed: super::engines::office_available(),
+    }).await.map_err(err)
+}
+
+#[tauri::command]
+pub async fn install_libreoffice() -> Result<(), String> {
+    #[cfg(windows)]
+    return tauri::async_runtime::spawn_blocking(|| {
+        use std::os::windows::process::CommandExt;
+        static INSTALLING: Mutex<()> = Mutex::new(());
+        let _guard = INSTALLING.try_lock().map_err(|_| "LibreOffice installation is already running.")?;
+        if super::engines::office_available() { return Ok(()); }
+        let directory = tempfile::tempdir().map_err(err)?;
+        let script = directory.path().join("install-libreoffice.ps1");
+        std::fs::write(&script, include_str!("../integration/install-libreoffice.ps1")).map_err(err)?;
+        let powershell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows directory is unavailable.")?)
+            .join("System32/WindowsPowerShell/v1.0/powershell.exe");
+        let result = std::process::Command::new(powershell)
+            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+            .arg(&script).creation_flags(0x08000000).output().map_err(err)?;
+        if !result.status.success() {
+            return Err(String::from_utf8_lossy(&result.stderr).trim().to_owned());
+        }
+        if !super::engines::office_available() {
+            return Err("LibreOffice setup finished, but its conversion engine was not detected. Restart Windows if setup requested it, then retry in Settings.".into());
+        }
+        Ok(())
+    }).await.map_err(err)?;
+    #[cfg(not(windows))]
+    Err("LibreOffice is managed by the system package manager on Fedora.".into())
+}
