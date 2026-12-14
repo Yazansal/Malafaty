@@ -48,7 +48,8 @@ const targets:Record<string,string> = {
  pdf:'PDF',docx:'Word Document',xlsx:'Excel Spreadsheet',jpg:'JPEG',png:'PNG',webp:'WebP',
  md:'Markdown',html:'HTML',txt:'Plain Text'
 };
-const defaults={collapsed:false,minimizeToTray:false,theme:'dark',material:'mica',folder:'',naming:'{filename}_converted',reveal:false,workers:'0',language:'en'};
+const palettes={violet:'Violet',ocean:'Ocean',jade:'Jade',ember:'Ember',rose:'Rose',graphite:'Graphite'};
+const defaults={collapsed:false,minimizeToTray:false,theme:'dark',palette:'violet',borderless:false,material:'mica',folder:'',naming:'{filename}_converted',reveal:false,workers:'0',language:'en'};
 function stored<T>(key:string,fallback:T):T {
  try { return JSON.parse(localStorage.getItem('malafaty:'+key) || 'null') ?? fallback; }
  catch { return fallback; }
@@ -57,6 +58,7 @@ function store<T>(key:string,value:T): void {
  try { localStorage.setItem('malafaty:'+key,JSON.stringify(value)); } catch { /* Storage is optional. */ }
 }
 const settings={...defaults,...stored('settings',defaults)};
+if(!Object.hasOwn(palettes,settings.palette)) settings.palette=defaults.palette;
 let pins=stored<string[]>('pins',defaultPins).map(key=>key==='word-to-pdf'?'pdf-to-text':key).filter(key=>Object.hasOwn(shortcuts,key));
 let recent=stored<Recent[]>('recent',[]);
 const historical=stored<{name:string;operation:string;state:JobState;date:number;outputs:string[];error?:string}[]>('history',[]);
@@ -264,10 +266,17 @@ async function requestQuit():Promise<void> {
  }
  await quit();
 }
+let nativeBorderless=false;
 function settingsChanged():void {
  document.documentElement.dataset.theme=settings.theme==='system' ?
    (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark') : settings.theme;
+ document.documentElement.dataset.palette=settings.palette;
+ document.documentElement.toggleAttribute('data-borderless',settings.borderless);
  document.documentElement.dataset.material=settings.material;
+ if(desktop&&nativeBorderless!==settings.borderless){
+   nativeBorderless=settings.borderless;
+   void desktop.core.invoke('set_borderless',{enabled:nativeBorderless}).catch(error=>notice(message(error),true));
+ }
  setLanguage(settings.language);
  store('settings',settings);
  if(trayLanguage!==undefined) void syncTray();
@@ -472,7 +481,7 @@ function setupShell():void {
  click(button('Back',root),()=>historyBack(-1));
  click(button('Forward',root),()=>historyBack(1));
  click($('#command-palette-trigger'),()=>openPalette());
- click($('header button[aria-label^="Conversion queue"]'),()=>go('queue'));
+ click($('[data-title-queue]'),()=>go('queue'));
  for(const control of ['Settings','About Malafaty','Batch Tools']) {
    $$<HTMLButtonElement>('button[aria-label="'+control+'"]',root).forEach(el=>click(el,()=>go(control==='Settings'?'settings':control==='Batch Tools'?'batch':'about')));
  }
@@ -1843,7 +1852,7 @@ function renderReader(file?:LocalFile):void {
    media.dataset.renderKey=key;
    if(!file){
      media.innerHTML='<div class="editor-empty">'+icon('picture_as_pdf')+'<span>Drop PDFs here or open files in tabs.</span>'+
-       '<button type="button" class="editor-action">'+icon('folder_open')+'<span>Choose files</span></button></div>';
+       '<button type="button" class="editor-action">'+icon('open_pdf')+'<span>Choose files</span></button></div>';
      click($('button',media),()=>choose());
    } else if(desktop) media.innerHTML='<div class="preview-message">'+escape(pdfLoadError||'Reading PDF.')+'</div>';
    else void showPreview(media,file);
@@ -2492,29 +2501,36 @@ function bindSettings():void {
      });
    }
  }
- const language=section('Appearance and materials');
- if(language){
-   const control=document.createElement('label');control.className='language-setting';
-   const caption=document.createElement('span');caption.textContent='App language';
-   control.append(caption,languagePicker());language.append(control);
+ $('[data-language-picker]',main)!.append(languagePicker());
+ const theme=$<HTMLSelectElement>('[data-theme-mode]',main)!;
+ const material=$<HTMLSelectElement>('[data-backdrop]',main)!;
+ theme.value=settings.theme;
+ material.value=settings.material;
+ theme.onchange=()=>{settings.theme=theme.value;settingsChanged();};
+ material.onchange=()=>{settings.material=material.value;settingsChanged();};
+ const options=$('.theme-options',main)!;
+ for(const [value,name] of Object.entries(palettes)){
+   const label=document.createElement('label');
+   label.innerHTML='<input type="radio" name="color-theme" value="'+value+'">'+
+     '<span class="theme-sample" data-palette="'+value+'" aria-hidden="true"><span></span></span>'+
+     '<span class="theme-name"><span>'+name+'</span>'+icon('check_circle')+'</span>';
+   const radio=label.querySelector('input')!;
+   radio.checked=value===settings.palette;
+   radio.onchange=()=>{if(radio.checked){settings.palette=value;settingsChanged();}};
+   options.append(label);
  }
+ const borderless=$<HTMLInputElement>('[data-borderless-switch]',main)!;
+ borderless.checked=settings.borderless;
+ borderless.onchange=()=>{settings.borderless=borderless.checked;settingsChanged();};
  const output=$<HTMLInputElement>('[aria-label="Output and file handling"] input[readonly]',main);
  if(output) {output.value=settings.folder;output.placeholder=desktop?'Default output folder':'Browser downloads';output.dataset.outputFolder='';}
  const naming=$<HTMLInputElement>('[aria-label="Output and file handling"] input:not([readonly])',main);
  if(naming){naming.value=settings.naming;naming.onchange=()=>{settings.naming=naming.value || defaults.naming;settingsChanged();};}
  action('Browse',chooseFolder);
- const revealSwitch=$<HTMLButtonElement>('[role=switch]',main);
- const paint=()=>{
-   if(!revealSwitch) return;
-   revealSwitch.setAttribute('aria-checked',String(settings.reveal));
-   revealSwitch.classList.toggle('bg-dark-primary',settings.reveal);
-   revealSwitch.classList.toggle('bg-dark-outline-variant',!settings.reveal);
-   const thumb=revealSwitch.firstElementChild as HTMLElement|null;if(thumb) thumb.style.left=settings.reveal?'1.125rem':'.125rem';
- };
- if(revealSwitch){revealSwitch.disabled=!desktop;click(revealSwitch,()=>{settings.reveal=!settings.reveal;settingsChanged();paint();});paint();}
- const [theme,material]=$$<HTMLSelectElement>('[aria-label="Appearance and materials"] select',main);
- if(theme){theme.selectedIndex=['dark','light','system'].indexOf(settings.theme);theme.onchange=()=>{settings.theme=['dark','light','system'][theme.selectedIndex];settingsChanged();};}
- if(material){material.selectedIndex=settings.material==='opaque'?1:0;material.onchange=()=>{settings.material=material.selectedIndex===1?'opaque':'mica';settingsChanged();};}
+ const revealSwitch=$<HTMLInputElement>('[data-reveal-folder]',main)!;
+ revealSwitch.checked=settings.reveal;
+ revealSwitch.disabled=!desktop;
+ revealSwitch.onchange=()=>{settings.reveal=revealSwitch.checked;settingsChanged();};
  action('Manage',manageEngines);
  action('Clear Cache',async()=>{
    if(active) throw new Error('Wait for the current job to finish.');
@@ -2563,7 +2579,7 @@ function updateQueueCount():void {
  const count=history.filter(job=>job.state==='running'||job.state==='queued').length;
  const el=$('[data-component-id="badge-numeric"]');
  if(el) el.textContent=String(count);
- $('header button[aria-label^="Conversion queue"]')?.setAttribute('aria-label','Conversion queue: '+count+' active tasks');
+ $('[data-title-queue]')?.setAttribute('aria-label','Conversion queue: '+count+' active tasks');
 }
 function persistHistory():void {
  const saved=history.filter(job=>['completed','failed','cancelled'].includes(job.state)).slice().reverse().map(job=>({

@@ -1,3 +1,18 @@
+/* Local variable fonts for Arabic screens, including mixed Arabic/Latin labels. */
+@font-face {
+  font-family:Alexandria;
+  src:url("./fonts/alexandria-arabic.woff2") format("woff2");
+  font-weight:400 700;
+  font-display:swap;
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC;
+}
+@font-face {
+  font-family:Alexandria;
+  src:url("./fonts/alexandria-latin.woff2") format("woff2");
+  font-weight:400 700;
+  font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-200B,U+2010-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 :root {
   --font-ui: Inter, "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
@@ -63,6 +78,11 @@ header [data-tauri-drag-region] { -webkit-user-select:none;user-select:none; }
 .pdf-canvas-wrap img, .pdf-canvas-wrap canvas { display:block; width:100%; height:auto; max-height:none; }
 .pdf-canvas-wrap canvas { position:absolute; inset:0; touch-action:none; }
 #workspace { min-height:0; overflow:hidden; }
+.import-description { flex:1 1 400px; }
+.conversion-layout { container-type:inline-size; }
+@container (max-width:780px) {
+  .conversion-layout > * { grid-column:1 / -1; }
+}
 #workspace > main:has(.reader-grid) { display:grid; grid-template-rows:auto auto minmax(0,1fr); overflow:hidden; min-height:0; height:100%; }
 #workspace > main > .reader-grid { min-height:0; grid-template-rows:minmax(0,1fr); }
 .reader-grid > * { min-height:0; min-width:0; }
@@ -92,6 +112,8 @@ body:has(.pdf-editor) #toast { bottom:90px; }
 .editor-search:has(input:placeholder-shown) button { display:none; }
 .pdf-editor button { display:inline-flex; align-items:center; justify-content:center; gap:5px; border-radius:6px; padding:5px; min-height:28px; white-space:nowrap; }
 .pdf-editor button .material-symbols-outlined,.editor-search > .material-symbols-outlined { font-size:17px; flex:none; }
+/* Use a little of the button padding for detail without changing the toolbar's wrapping. */
+.pdf-editor :is(.editor-heading,.editor-toolbar,.editor-pages > .editor-tools,.editor-status) button .material-symbols-outlined { font-size:19px; margin:-1px; }
 .pdf-editor button:enabled:hover { background:rgb(var(--dark-surface-hover)); color:rgb(var(--dark-on-surface)); }
 .pdf-editor button[aria-pressed=true],.pdf-editor button[aria-pressed=true]:hover { background:rgb(var(--dark-primary-container)); color:rgb(var(--dark-on-primary-container)); }
 .pdf-editor .editor-save,.pdf-editor .editor-action { padding:6px 10px; }
@@ -212,7 +234,7 @@ button[data-page-grip] { touch-action:none; cursor:grab; }
 .editor-page-grip { display:grid; place-items:center; min-width:24px; min-height:30px; color:rgb(var(--dark-on-surface-variant)); }
 .editor-page-grip:hover { color:rgb(var(--accent-highlight)); }
 .annotation-text-form { display:grid; gap:12px; }
-.annotation-text-form label,.language-setting { display:flex; align-items:center; gap:10px; }
+.annotation-text-form label { display:flex; align-items:center; gap:10px; }
 [data-editor-tool=underline] canvas,[data-editor-tool=strikeout] canvas { cursor:cell; }
 [data-editor-tool=line] canvas,[data-editor-tool=rectangle] canvas,[data-editor-tool=oval] canvas,[data-editor-tool=arrow] canvas { cursor:crosshair; }
 [data-editor-tool=eraser] canvas { cursor:alias; }
@@ -249,7 +271,7 @@ button[data-page-grip] { touch-action:none; cursor:grab; }
 [data-artwork] img,[data-sign-photo] img { max-width:280px; max-height:115px; object-fit:contain; background:#fbfaf8; border-radius:6px; }
 .background-settings { margin-top:12px; }
 .tray-preference { display:flex; align-items:center; gap:9px; margin-block:8px 15px; cursor:pointer; }
-.tray-preference input { width:16px; height:16px; accent-color:var(--accent, #7267f0); }
+.tray-preference input { width:16px; height:16px; accent-color:rgb(var(--dark-primary)); }
 .background-settings p { margin-block:6px 11px; }
 .signature-dialog { width:min(590px,95vw); }
 .signature-dialog > *+* { margin-top:10px; }
@@ -269,8 +291,12 @@ button[data-page-grip] { touch-action:none; cursor:grab; }
   72% { opacity:1; transform:translate(var(--x),var(--y)) rotate(var(--spin)); }
   100% { opacity:0; transform:translate(var(--x),calc(var(--y) + 110px)) rotate(var(--spin)); }
 }
-:root[lang=ar], [lang=ar] { --font-ui:"thmanyah sans","Segoe UI",Tahoma,"Noto Sans Arabic","DejaVu Sans",sans-serif; }
-:root[lang=ar] { --font-mono:"JetBrains Mono",Consolas,"thmanyah sans",monospace; }
+[lang=ar] {
+  --font-ui:Alexandria,"Segoe UI",Tahoma,"Noto Sans Arabic","DejaVu Sans",sans-serif;
+  font-family:var(--font-ui);
+  letter-spacing:normal;
+}
+:root[lang=ar] { --font-mono:"JetBrains Mono",Consolas,Alexandria,monospace; }
 :root[dir=rtl] :is(#workspace,#right-sidebar) { direction:rtl; }
 :root[dir=rtl] #tool-search { padding-inline:2rem .75rem; }
 :root[dir=rtl] #tool-search-icon { left:auto; right:.75rem; }
@@ -283,10 +309,10 @@ button[data-page-grip] { touch-action:none; cursor:grab; }
 .markdown-content ul { list-style:disc; padding-left:1.4em; margin-bottom:.75em; }
 .markdown-content ol { list-style:decimal; padding-left:1.4em; margin-bottom:.75em; }
 .markdown-content pre { padding:.65em; background:#ececf1; border-radius:6px; overflow:auto; }
-.markdown-content blockquote { border-left:3px solid #a78bfa; padding-left:10px; margin:8px 0; }
+.markdown-content blockquote { border-inline-start:3px solid rgb(var(--accent-highlight)); padding-inline-start:10px; margin:8px 0; }
 .markdown-content h1,.markdown-content h2,.markdown-content h3 { margin:0 0 .5em; }
 .job-meter { width:100%; height:3px; background:rgb(var(--dark-outline-variant)); overflow:hidden; }
-.job-meter::before { content:""; display:block; height:100%; width:36%; animation:queue-sweep 1.8s ease-in-out infinite alternate; background:linear-gradient(90deg,#6366f1,#a78bfa); }
+.job-meter::before { content:""; display:block; height:100%; width:36%; animation:queue-sweep 1.8s ease-in-out infinite alternate; background:linear-gradient(90deg,rgb(var(--accent-indigo)),rgb(var(--accent-highlight))); }
 .material-symbols-outlined svg { width:100%;height:100%; }
 [data-material=opaque] .glass-card,[data-material=opaque] .glass-chrome { backdrop-filter:none; -webkit-backdrop-filter:none; }
 @keyframes spin { to { transform:rotate(360deg); } }
@@ -300,7 +326,6 @@ button[data-page-grip] { touch-action:none; cursor:grab; }
   #command-palette-trigger { min-width:0; }
   #command-palette-trigger > span:nth-child(2),header [lang=ar] { display:none; }
   #right-sidebar:not(.w-16) { width:190px; }
-  :is([aria-label="File preview"],[data-original-aria-label="File preview"]) { grid-column:1 / -1; }
 }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
 

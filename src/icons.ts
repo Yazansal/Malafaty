@@ -1,10 +1,9 @@
 const file = 'M6 2h8l4 4v16H6z M14 2v5h4';
 const folder = 'M3 6h7l2 2h9v12H3z';
-const check = 'm6 12 4 4 8-8';
+const check = 'M6 12l4 4 8-8';
 const search = 'M10.5 4a6.5 6.5 0 1 0 .01 0 M16 16l5 5';
 const grid = 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z';
 const paths: Record<string,string> = {
- line:'M3 19 21 5', fit_width:'M3 4v16M21 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3',
  add:'M12 4v16 M4 12h16',remove:'M4 12h16',close:'m5 5 14 14 M19 5 5 19',
  arrow_back:'M20 12H4m7-7-7 7 7 7',arrow_forward:'M4 12h16m-7-7 7 7-7 7',
  arrow_upward:'M12 20V4m-7 7 7-7 7 7',arrow_downward:'M12 4v16m-7-7 7 7 7-7',
@@ -38,24 +37,16 @@ const paths: Record<string,string> = {
  content_cut:'M7 13l12-10 M7 11l12 10 M6 8a3 3 0 1 0 0 .1 M6 16a3 3 0 1 0 0 .1',
  compress:'M4 5h16m-16 14h16M12 2v8m-3-3 3 3 3-3m-3 15v-8m-3 3 3-3 3 3',
  edit_document:file+' m9 17 1-4 5-5 3 3-5 5z',
- draw:'m4 19 1-5L16 3l5 5L10 19z M14 5l5 5',ink_highlighter:'m4 15 2-5L16 2l6 6-10 9z m1 1-2 5h5l3-3',
  ink_eraser:'m4 13 9-9 7 7-9 9H8z M8 9l7 7 M12 20h10',
- title:'M4 5h16M12 5v15m-4 0h8',signature:'M2 15c5-1 9-11 7-12-3-1-8 13-4 16 2 1 4-4 5-4 1 0 0 3 2 3s2-3 3-3l1 2h6',
- arrow_selector_tool:'M5 3l14 11-7 1-3 6z',pan_tool:'M8 12V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 5-3 8-7 8h-2c-2 0-3-1-5-3l-3-4a1.5 1.5 0 0 1 2-2z',layers:'m2 9 10-6 10 6-10 6z M2 13l10 6 10-6M2 17l10 6 10-6',
+ layers:'m2 9 10-6 10 6-10 6z M2 13l10 6 10-6M2 17l10 6 10-6',
  document_scanner:'M8 2H3v5m13-5h5v5M3 17v5h5m13-5v5h-5 M7 7h10v10H7z M9 11h6m-6 3h6',
  menu_book:'M3 4h5l4 2 4-2h5v15h-5l-4 2-4-2H3z M12 6v15',
  note_add:file+' M12 10v8m-4-4h8',save:'M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-7h8v7',
  delete:'M4 6h16M8 6V3h8v3M6 6l1 15h10l1-15M10 9v8m4-8v8',
  rotate_left:'M4 9a8 8 0 1 1 1 8 M4 3v6h6',rotate_right:'M20 9a8 8 0 1 0-1 8m1-14v6h-6',
- undo:'M4 4v7h7M4 11l5-4c5-4 12 0 12 7v2',redo:'M20 4v7h-7m7 0-5-4C10 3 3 7 3 14v2',
- fit_screen:'M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M7 8h10v8H7z',
  tune:'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-5 0v6',
  view_agenda:'M3 4h18v6H3z M3 14h18v6H3z',keep:'m8 3 8 0-1 6 3 3v2H6v-2l3-3z M12 14v7',
  drag_indicator:'M9 5h.1m5.9 0h.1M9 12h.1m5.9 0h.1M9 19h.1m5.9 0h.1',
- format_underlined:'M6 3v8a6 6 0 0 0 12 0V3 M4 21h16',
- strikethrough_s:'M16 5c-2-3-8-3-8 1 0 2 2 3 5 4m1 4c2 1 3 2 3 4 0 4-7 4-10 1 M4 12h16',
- arrow_outward:'M5 19 19 5m-9 0h9v9',
- circle:'M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18',
  code:'m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18',
  content_copy:'M8 7h12v14H8z M16 7V3H4v14h4',
  pause:'M9 4v16m6-16v16',play_arrow:'M8 4l12 8-12 8z',
@@ -72,7 +63,41 @@ const paths: Record<string,string> = {
  contrast:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 3v18m0-3 6-6m-6 1 5-5m-5 0 3-3',
  format_color_text:'m4 16 6-13 6 13m-9-5h6M3 21h18',
  check_box:'M4 4h16v16H4z m3 8 3 3 7-7',
- category:'m7 3 5 8H2z M21 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0z M6 14h12v7H6z',
+ // PDF editor — text and annotation tools
+ arrow_selector_tool:'M4 2.5 20 12l-7 1.4 4.1 6.2-3.3 2.1-4-6.3-4.6 5z',
+ pan_tool:'M7 13V5.7a1.75 1.75 0 0 1 3.5 0V10 3.7a1.75 1.75 0 0 1 3.5 0V10 5a1.75 1.75 0 0 1 3.5 0v6-3.2a1.75 1.75 0 0 1 3.5 0V14a8 8 0 0 1-8 8c-3.6 0-5.3-1.3-7.3-4.1L2.6 13a1.8 1.8 0 0 1 2.8-2.2Z',
+ add_text:'M3 8V4h15v4M10.5 4v16M7 20h7M18.5 12v7M15 15.5h7',
+ ink_highlighter:'M7 10.5 15 2.5a1.8 1.8 0 0 1 2.5 0l4 4a1.8 1.8 0 0 1 0 2.5l-8 8H9L7 15ZM10 7.5l6.5 6.5M7 15l-2 2h4M2 21h13',
+ format_underlined:'M5 3h4m6 0h4M7 3v9a5 5 0 0 0 10 0V3M4 21h16',
+ strikethrough_s:'M17.2 6.2C16.5 2 7 1.7 7 6.8c0 1.3.7 2.2 2.1 2.9M15 14.3c1.4.7 2.2 1.6 2.2 3 0 5.1-10.1 4.8-10.7.3M3 12h18',
+ // Markup
+ draw:'m3 21 1.3-5.3L16.7 3.3a1.8 1.8 0 0 1 2.6 0l1.4 1.4a1.8 1.8 0 0 1 0 2.6L8.3 19.7ZM14 6l4 4M4.3 15.7l4 4M13 21h8',
+ line:'M6.4 17.6 17.6 6.4M7 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0M21 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ rectangle:'M4 5h16a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 4 5Z',
+ oval:'M22 12a10 7.5 0 1 1-20 0 10 7.5 0 1 1 20 0Z',
+ arrow_outward:'M4 20 20 4M9.5 4H20v10.5',
+ detect_shapes:'M3 4h8v8H3zM20.5 16.5a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0ZM18 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z',
+ erase_annotation:'M8 20l-5-5a1.8 1.8 0 0 1 0-2.5l9.3-9.3a1.8 1.8 0 0 1 2.6 0l5.4 5.4a1.8 1.8 0 0 1 0 2.6L11.5 20ZM7.5 8l8 8M11.5 20H22',
+ // PDF tools
+ add_image:'M12 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M3 17l5-5 6 6m-2-2 4-4 5 5M11.3 8.5a1.3 1.3 0 1 1-2.6 0 1.3 1.3 0 1 1 2.6 0M18.5 2v7M15 5.5h7',
+ signature:'M2 16C8 12 13 3 10 3 6.5 3 4 17 7.5 17c2.1 0 4.4-6 5.8-6 1.3 0-.7 5 1 5 1.4 0 3-3 4-3S19 15 22 15M3 21h18',
+ redact:'M4 4.5h10M3 9h18v6H3ZM6 15l4-6m1 6 4-6m1 6 4-6M4 19.5h13',
+ watermark:'M12 2C10 5 5.5 9.5 5.5 13a6.5 6.5 0 1 0 13 0C18.5 9.5 14 5 12 2ZM9 13a3 3 0 0 0 3 3M3 22h18',
+ recognize_text:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7.5 17 12 7l4.5 10M9 14h6',
+ clear_annotations:'M9.8 11.6 15.7 3a2 2 0 0 1 3.2 2.4l-6 8M2 19c3-1.5 2.2-5.5 5.5-7a4.5 4.5 0 0 1 6 5.5C12 22 6 22 2 19ZM16 20h6m-5-4h4',
+ // Document, page and view controls
+ open_pdf:'M2.5 18V5.5a2 2 0 0 1 2-2h5l2.5 3h6.5a2 2 0 0 1 2 2M2.5 18l2.8-6.5A1.7 1.7 0 0 1 7 10.4h14.8l-3.2 8a2 2 0 0 1-2 1.3H4.1A1.7 1.7 0 0 1 2.5 18Z',
+ undo:'M8.5 4 3 9.5 8.5 15M3 9.5h11a7 7 0 0 1 7 7V20',
+ redo:'M15.5 4 21 9.5 15.5 15M21 9.5H10a7 7 0 0 0-7 7V20',
+ save_pdf:'M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8 3v6h7V3M7 21v-7h10v7',
+ rotate_page_left:'M2.5 2v5h5M2.5 7a9.5 9.5 0 1 1 1.5 11M9 9h5.5v7H9Z',
+ rotate_page_right:'M21.5 2v5h-5M21.5 7A9.5 9.5 0 1 0 20 18M15 9H9.5v7H15Z',
+ insert_page:'M5 2.5h10l4 4v15H5zM14 2.5V8h5M12 10v8m-4-4h8',
+ duplicate_page:'M8 7h10a2 2 0 0 1 2 2v12H8zM4 17V5a2 2 0 0 1 2-2h10',
+ extract_page:'M18 10V7l-5-5H4v20h14v-4M13 2v5h5M10 14h12m-4-4 4 4-4 4',
+ delete_page:'M3 6h18M9 6V3h6v3M6 6l1 14a1.5 1.5 0 0 0 1.5 1h7a1.5 1.5 0 0 0 1.5-1l1-14M10 10v7m4-7v7',
+ fit_width:'M2 4v16M22 4v16M6 12h12M9 8.5 5.5 12 9 15.5m6-7 3.5 3.5-3.5 3.5',
+ fit_screen:'M3 7V3h4m10 0h4v4M3 17v4h4m10 0h4v-4M8 6h8v12H8Z',
  minimize:'M5 19h14',
  power_settings_new:'M12 2v10M7 6a8 8 0 1 0 10 0'
 };

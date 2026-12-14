@@ -1,0 +1,152 @@
+/* Each miniature uses the same palette and light-mode mapping as the app. */
+[data-palette=ocean] {
+  --dark-primary:28 103 206; --dark-primary-container:19 54 92; --dark-on-primary-container:207 234 255;
+  --dark-background:9 17 29; --dark-surface:14 25 41; --dark-surface-sidebar:17 31 50;
+  --dark-surface-elevated:23 40 61; --dark-surface-hover:32 54 81; --dark-outline-variant:37 61 87;
+  --dark-on-surface-variant:165 188 214;
+  --accent-violet:63 150 255; --accent-highlight:119 199 255; --accent-indigo:43 133 195;
+  --light-primary:18 91 181; --light-secondary:16 105 148;
+  --light-primary-container:214 235 255; --light-on-primary-container:12 50 95;
+  --light-background:236 244 252; --light-surface-sidebar:245 250 255;
+  --light-surface-hover:225 239 252; --light-outline-variant:206 222 239;
+}
+[data-palette=jade] {
+  --dark-primary:3 124 101; --dark-primary-container:13 66 57; --dark-on-primary-container:185 250 227;
+  --dark-background:9 19 19; --dark-surface:14 28 27; --dark-surface-sidebar:17 33 33;
+  --dark-surface-elevated:23 43 42; --dark-surface-hover:31 57 54; --dark-outline-variant:36 62 60;
+  --dark-on-surface-variant:163 191 182;
+  --accent-violet:26 180 149; --accent-highlight:100 226 189; --accent-indigo:24 153 163;
+  --light-primary:0 111 91; --light-secondary:6 108 122;
+  --light-primary-container:204 244 228; --light-on-primary-container:6 69 54;
+  --light-background:236 246 243; --light-surface-sidebar:245 252 249;
+  --light-surface-hover:220 241 233; --light-outline-variant:204 227 219;
+}
+[data-palette=ember] {
+  --dark-primary:189 72 21; --dark-primary-container:82 43 25; --dark-on-primary-container:255 222 189;
+  --dark-background:24 17 14; --dark-surface:32 24 20; --dark-surface-sidebar:38 28 23;
+  --dark-surface-elevated:49 37 31; --dark-surface-hover:65 46 36; --dark-outline-variant:71 52 43;
+  --dark-on-surface-variant:205 182 165;
+  --accent-violet:248 136 64; --accent-highlight:255 181 116; --accent-indigo:213 99 49;
+  --light-primary:166 60 14; --light-secondary:160 75 23;
+  --light-primary-container:255 226 201; --light-on-primary-container:100 40 9;
+  --light-background:251 244 236; --light-surface-sidebar:255 249 243;
+  --light-surface-hover:250 232 216; --light-outline-variant:231 215 199;
+}
+[data-palette=rose] {
+  --dark-primary:197 43 93; --dark-primary-container:86 30 58; --dark-on-primary-container:255 214 235;
+  --dark-background:23 13 22; --dark-surface:32 19 30; --dark-surface-sidebar:37 23 35;
+  --dark-surface-elevated:49 30 44; --dark-surface-hover:65 40 56; --dark-outline-variant:72 46 62;
+  --dark-on-surface-variant:201 173 191;
+  --accent-violet:244 98 148; --accent-highlight:255 157 192; --accent-indigo:202 77 156;
+  --light-primary:177 25 81; --light-secondary:155 38 109;
+  --light-primary-container:255 221 233; --light-on-primary-container:97 16 52;
+  --light-background:252 241 246; --light-surface-sidebar:255 247 250;
+  --light-surface-hover:249 226 236; --light-outline-variant:237 210 223;
+}
+[data-palette=graphite] {
+  --dark-primary:207 211 219; --dark-on-primary:23 24 27;
+  --dark-primary-container:59 62 69; --dark-on-primary-container:244 245 248;
+  --dark-background:16 17 19; --dark-surface:23 24 26; --dark-surface-sidebar:29 30 33;
+  --dark-surface-elevated:36 37 41; --dark-surface-hover:48 50 55; --dark-outline-variant:56 58 63;
+  --dark-on-surface-variant:177 180 186;
+  --accent-violet:170 177 190; --accent-highlight:224 227 234; --accent-indigo:128 135 149;
+  --light-primary:48 52 60; --light-secondary:72 77 86;
+  --light-primary-container:222 224 229; --light-on-primary-container:28 32 41;
+  --light-background:239 240 241; --light-surface-sidebar:247 248 249;
+  --light-surface-hover:230 232 235; --light-outline-variant:213 216 222;
+}
+
+/* Keep the title bar in physical window order, including while switching languages. */
+#app-shell > header > :first-child { flex:none; }
+kbd { direction:ltr; }
+:root[dir=rtl] :is(#command-palette-trigger,[data-title-queue]) { direction:rtl; }
+:root[data-theme=light] :is(#app-shell > header,.welcome-dialog) img[src$="malafaty-logo.png"] { filter:brightness(.16); }
+@media (max-width:950px) {
+  #app-shell > header { gap:8px; padding-inline:8px; }
+  #app-shell > header [data-title-queue] > [data-design-text-token] { display:none; }
+}
+
+.appearance-settings { container-type:inline-size; }
+.appearance-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.appearance-options label { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.appearance-options label > span,.theme-picker legend,#borderless-description {
+  font-size:13px; color:rgb(var(--dark-on-surface-variant));
+}
+.appearance-options select { width:100%; min-width:0; height:36px; color:rgb(var(--dark-on-surface)); }
+.theme-picker { padding:0; margin:0; min-inline-size:0; }
+.theme-picker legend { padding:0; margin-bottom:8px; }
+.theme-options { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
+.theme-options label {
+  position:relative; min-width:0; padding:4px; cursor:pointer; border:1px solid rgb(var(--dark-outline-variant));
+  border-radius:10px; background:rgb(var(--dark-surface)); color:rgb(var(--dark-on-surface));
+}
+.theme-options input { position:absolute; width:1px; height:1px; opacity:0; }
+.theme-options label:hover { border-color:rgb(var(--dark-outline)); }
+.theme-options label:has(:checked) {
+  background:rgb(var(--dark-primary-container)); color:rgb(var(--dark-on-primary-container));
+  border-color:rgb(var(--accent-highlight)); box-shadow:0 0 0 1px rgb(var(--accent-highlight));
+}
+.theme-options label:has(:focus-visible) { outline:2px solid rgb(var(--accent-highlight)); outline-offset:3px; }
+.theme-name { display:flex; align-items:center; justify-content:space-between; padding:6px 4px 2px; font-weight:550; }
+.theme-name .material-symbols-outlined { visibility:hidden; color:rgb(var(--accent-highlight)); font-size:16px; }
+.theme-options input:checked ~ .theme-name .material-symbols-outlined { visibility:visible; }
+
+/* Miniature workspace with a folded page, action bar and right-hand tool rail. */
+.theme-sample {
+  display:block; position:relative; height:68px; border-radius:6px; overflow:hidden; direction:ltr;
+  background:linear-gradient(rgb(var(--dark-surface-elevated)) 0 0) 0 0 / 100% 10px no-repeat,
+    linear-gradient(to right,rgb(var(--dark-background)) 69%,rgb(var(--dark-surface-sidebar)) 69%);
+  border:1px solid rgb(var(--dark-outline-variant));
+}
+.theme-sample::before,.theme-sample::after,.theme-sample > span,.theme-sample > span::before,.theme-sample > span::after {
+  content:""; position:absolute; display:block;
+}
+.theme-sample::before {
+  left:6px; top:3px; width:4px; height:4px; border-radius:50%;
+  background:rgb(var(--accent-highlight)); box-shadow:7px 0 rgb(var(--dark-outline)),14px 0 rgb(var(--dark-outline));
+}
+.theme-sample::after {
+  right:5%; top:17px; width:21%; height:7px; background:rgb(var(--dark-primary)); border-radius:2px;
+  box-shadow:0 12px rgb(var(--dark-outline-variant)),0 24px rgb(var(--dark-outline-variant));
+}
+.theme-sample > span {
+  top:18px; left:34.5%; width:31px; height:40px; transform:translateX(-50%);
+  background:linear-gradient(45deg, rgb(var(--light-primary-container)) 50%, rgb(var(--dark-background)) 51%) top right / 9px 9px no-repeat,
+    linear-gradient(#fff,#f0f1f4);
+  box-shadow:0 2px 4px #10132226; border-radius:2px;
+}
+.theme-sample > span::before { top:9px; left:5px; width:14px; height:2px; background:#a7afbd; box-shadow:0 5px #c6cbd4; }
+.theme-sample > span::after {
+  content:"PDF"; left:-3px; right:-3px; bottom:5px; height:12px; border-radius:2px;
+  font:800 9px/12px "Segoe UI",sans-serif; letter-spacing:.4px; text-align:center;
+  background:rgb(var(--dark-primary)); color:rgb(var(--dark-on-primary));
+}
+.appearance-toggle {
+  display:flex; gap:16px; align-items:center; justify-content:space-between; cursor:pointer;
+  border-top:1px solid rgb(var(--dark-outline-variant)); padding-top:14px;
+}
+#borderless-description { display:block; margin-top:2px; }
+.setting-switch {
+  appearance:none; cursor:pointer; flex:none; width:40px; height:23px; border-radius:15px;
+  background:rgb(var(--dark-outline)); padding:3px; display:flex; align-items:center;
+}
+.setting-switch::before { content:""; width:17px; height:17px; border-radius:50%; background:white; }
+.setting-switch:checked { background:rgb(var(--dark-primary)); justify-content:flex-end; }
+.setting-switch:checked::before { background:rgb(var(--dark-on-primary)); }
+@container (max-width:690px) {
+  .theme-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .appearance-options { gap:8px; }
+  .theme-sample { height:63px; }
+}
+@container (max-width:420px) {
+  .appearance-options { grid-template-columns:1fr; }
+  .theme-options { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+/* Square UI surfaces without losing input boundaries, focus rings or selections. */
+:root[data-borderless] *, :root[data-borderless] *::before, :root[data-borderless] *::after,
+:root[data-borderless] ::-webkit-scrollbar-thumb { border-radius:0 !important; }
+:root[data-borderless] :is(.glass-chrome,.glass-card,.app-dialog,.command-panel,.pdf-tool-panel,
+  .editor-panel,.editor-pages,.editor-toolbar,.editor-tabs,.editor-status,#toast) {
+  border-color:transparent; box-shadow:none;
+}

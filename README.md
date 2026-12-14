@@ -18,6 +18,8 @@ An open-source desktop app for Windows and Fedora. Edit PDFs, convert files, and
 
 Drop a file onto **Home**, choose a tool, and open the saved result from the completion notification. Press **Ctrl+K** to find a tool.
 
+In **Settings > Appearance & language**, choose a color theme and select **Dark**, **Light**, or **Match system**. Turn on **Borderless UI** for square corners and fewer panel borders. The window controls stay on the right in both English and Arabic.
+
 - **PDF to Word** — Export editable text and tables. Malafaty keeps illustrated covers and handwritten notebook pages as images when it detects them. Choose **Preserve appearance** to keep every page as an image.
 - **Edit PDF** — Open PDFs in tabs, select and copy text, search, sign, and annotate. Drag the divider to resize page previews or drag a page handle to reorder pages. Save a copy with Ctrl+S.
 - **OCR** — Extract Arabic, English, or French text from scans.
@@ -60,6 +62,8 @@ A big thank-you to the **Offline Converter contributors**, credited in Malafaty�
 | Resize, decode, and export images | [image](https://github.com/image-rs/image), [ImageMagick](https://imagemagick.org/), [Pillow](https://python-pillow.org/), and [pillow-heif](https://github.com/bigcat88/pillow_heif) |
 
 Logo artwork courtesy of [Devicon](https://github.com/devicons/devicon), [Simple Icons](https://simpleicons.org/), [pypdf](https://github.com/py-pdf/pypdf), and [ImageMagick](https://imagemagick.org/).
+
+The Arabic interface uses [Alexandria](https://github.com/Gue3bara/Alexandria), bundled for offline use under the [SIL Open Font License 1.1](public/fonts/Alexandria-OFL.txt).
 
 ## License
 

@@ -25,6 +25,39 @@ pub fn restore(app: &AppHandle) {
     }
 }
 
+// The webview already uses a custom title bar. Windows 11 also draws its
+// own rounded frame outside the webview, which CSS cannot reach.
+#[tauri::command]
+pub fn set_borderless(window: tauri::Window, enabled: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::E_INVALIDARG;
+        use windows_sys::Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_COLOR_DEFAULT, DWMWA_COLOR_NONE,
+            DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DEFAULT, DWMWCP_DONOTROUND,
+        };
+        let hwnd = window.hwnd().map_err(err)?.0;
+        let corners = if enabled { DWMWCP_DONOTROUND } else { DWMWCP_DEFAULT };
+        let border = if enabled { DWMWA_COLOR_NONE } else { DWMWA_COLOR_DEFAULT };
+        for (attribute, value) in [
+            (DWMWA_WINDOW_CORNER_PREFERENCE, corners as u32),
+            (DWMWA_BORDER_COLOR, border),
+        ] {
+            // SAFETY: both attributes take one 32-bit value. DWM reads it
+            // synchronously. Older Windows versions lack these attributes.
+            let status = unsafe {
+                DwmSetWindowAttribute(hwnd, attribute as u32, std::ptr::from_ref(&value).cast(), 4)
+            };
+            if status < 0 && status != E_INVALIDARG {
+                return Err(format!("Window appearance update failed ({status:#x})."));
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (window, enabled);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn enable_explorer_menus() -> Result<(), String> {
     #[cfg(windows)]

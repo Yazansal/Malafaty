@@ -371,7 +371,7 @@ fn main() {
             detect_engines, save_annotated_pdf, pick_pdf_pages, save_pdf_edits,
             integration::take_launches, integration::check_update, integration::open_update,
             integration::supports_component_install, integration::install_component,
-            integration::enable_explorer_menus
+            integration::enable_explorer_menus, integration::set_borderless
         ])
         .run(context)
         .expect("error while running Malafaty");

@@ -31,7 +31,7 @@ try {
         if(command==='choose_input') return window.pickFiles||[file];
         if(command==='take_launches') return [];
         if(command==='check_update') return null;
-        if(['configure_tray','minimize_to_tray','quit_application','show_main_window'].includes(command)) return null;
+        if(['configure_tray','minimize_to_tray','quit_application','show_main_window','set_borderless'].includes(command)) return null;
         if(command==='supports_component_install') return true;
         if(command==='detect_engines') return ['Tesseract OCR'];
         if(command==='install_component') return null;
@@ -133,6 +133,10 @@ try {
   const firstTool=page.locator('[data-editor-mode]').first();
   assert.equal(await firstTool.getAttribute('data-editor-mode'),'select');
   assert.equal(await firstTool.getAttribute('aria-pressed'),'true');
+  const toolIcons=await page.locator('.editor-toolbar button').evaluateAll(buttons=>
+    buttons.map(button=>button.querySelector('svg[aria-hidden="true"]')?.innerHTML));
+  assert(toolIcons.every(Boolean),'Each PDF tool needs an icon');
+  assert.equal(new Set(toolIcons).size,toolIcons.length,'PDF tools must have distinct icons in compact mode');
   const firstWord=page.locator('[data-page="0"] .pdf-text span').first();
   await firstWord.waitFor();
   assert.equal((await firstWord.textContent()).trim(),'Example');
@@ -334,11 +338,52 @@ try {
   await tools.getByText('Pandoc is ready.').waitFor();
   assert.deepEqual(calls.filter(([cmd])=>cmd==='install_component'),[['install_component',{component:'pandoc'}]]);
   await tools.getByRole('button',{name:'Done'}).click();
+  const appearance=page.locator('.appearance-settings');
+  const paletteColors=async()=>page.evaluate(()=>{
+    const style=getComputedStyle(document.documentElement);
+    return ['--dark-primary','--dark-background'].map(name=>style.getPropertyValue(name).trim());
+  });
+  const titleBar=async()=>page.locator('#app-shell > header').evaluate(header=>{
+    const positions=['minimize','maximize','close'].map(id=>
+      header.querySelector('[data-window="'+id+'"]').getBoundingClientRect().left);
+    return {positions,overflow:header.scrollWidth>header.clientWidth};
+  });
+  const englishBar=await titleBar();
+  const [minimize,maximize,close]=englishBar.positions;
+  assert(minimize<maximize&&maximize<close&&close>page.viewportSize().width-60);
+  assert(!englishBar.overflow);
+  const picker=appearance.locator('input[name="color-theme"]');
+  const mode=appearance.locator('[data-theme-mode]');
+  const borderless=appearance.locator('[data-borderless-switch]');
+  for(const value of ['dark','light']){
+    await mode.selectOption(value);
+    const colors=[];
+    for(const option of await appearance.locator('.theme-options label').all()){
+      await option.click();
+      colors.push(await paletteColors());
+    }
+    assert.equal(colors.length,6);
+    for(const i of [0,1]) assert.equal(new Set(colors.map(c=>c[i])).size,colors.length);
+  }
+  await appearance.getByText('Ocean',{exact:true}).click();
+  await mode.selectOption('system');
+  for(const colorScheme of ['light','dark']){
+    await page.emulateMedia({colorScheme});
+    await page.waitForFunction(theme=>document.documentElement.dataset.theme===theme,colorScheme);
+    assert.equal(await page.locator('html').getAttribute('data-palette'),'ocean');
+  }
+  await borderless.check();
+  assert.equal(await appearance.evaluate(el=>getComputedStyle(el).borderRadius),'0px');
+  assert.equal(await page.locator('[data-reveal-folder]').isChecked(),false);
   await page.getByLabel('App language').selectOption('ar');
   assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+  // Exercise both bundled files. A computed font stack alone also passes on fallback.
+  assert.equal(await page.evaluate(async()=>(await document.fonts.load('600 14px Alexandria','ملفاتي PDF')).length),2);
+  assert.deepEqual(await titleBar(),englishBar);
+  assert.equal(await appearance.getByRole('switch',{name:'واجهة بلا حدود'}).isChecked(),true);
   assert(await sidebarIsOnRight());
   assert.equal(await page.locator('#right-sidebar').evaluate(el=>getComputedStyle(el).direction),'rtl');
-  assert.match(await page.locator('main h1').evaluate(el=>getComputedStyle(el).fontFamily),/thmanyah sans/i);
+  assert.match(await page.locator('main h1').evaluate(el=>getComputedStyle(el).fontFamily),/^Alexandria\b/i);
   await page.goto(address+'/#edit-pdf');
   await page.locator('.editor-heading [data-open-pdf]').click();
   await page.locator('[data-reader-pages] img').first().waitFor();
@@ -346,9 +391,14 @@ try {
   assert.equal((await thumbs.boundingBox()).width,resized);
   assert((await thumbs.boundingBox()).x<(await page.locator('[data-reader-scroll]').boundingBox()).x);
   assert.equal(await firstTool.getAttribute('aria-label'),'تحديد');
+  await page.goto(address+'/#about');
+  await page.getByRole('button',{name:'تراخيص المصادر المفتوحة'}).click();
+  await page.locator('#credits-panel summary').click();
+  assert.match(await page.locator('#credits-panel pre').innerText(),/The Alexandria Project Authors/);
   await page.goto(address+'/#home');
   await page.locator('main .conversion-name').filter({hasText:/^PDF to Word$/}).first().waitFor();
   await page.locator('main').getByText('الصور to PDF',{exact:true}).waitFor();
+  assert(await page.locator('#quick-import-zone h2').evaluate(el=>el.clientHeight<=parseFloat(getComputedStyle(el).lineHeight)+1));
   await page.keyboard.press('Control+k');
   await page.getByRole('textbox',{name:'البحث عن الأدوات والملفات الأخيرة'}).fill('تنظيم الصفحات');
   await page.keyboard.press('Enter');
@@ -358,6 +408,14 @@ try {
   await page.goto(address+'/#settings');
   await page.getByLabel('لغة التطبيق').selectOption('en');
   assert.equal(await page.locator('html').getAttribute('dir'),'ltr');
+  assert.doesNotMatch(await page.locator('main h1').evaluate(el=>getComputedStyle(el).fontFamily),/Alexandria/i);
+  assert.deepEqual(await titleBar(),englishBar);
+  assert.equal(await mode.inputValue(),'system');
+  assert(await picker.and(page.locator('[value="ocean"]')).isChecked());
+  assert(await borderless.isChecked());
+  await borderless.uncheck();
+  assert.notEqual(await appearance.evaluate(el=>getComputedStyle(el).borderRadius),'0px');
+  assert.deepEqual(calls.filter(([cmd])=>cmd==='set_borderless').map(([,args])=>args.enabled),[true,true,false]);
   assert.deepEqual(errors,[]);
   console.log('Passed: welcome, palette, sidebar, previews, OCR, PDF navigation, editor annotations and history, page reordering, and Arabic UI.');
 } finally {

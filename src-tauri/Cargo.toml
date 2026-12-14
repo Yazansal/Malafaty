@@ -23,5 +23,6 @@ image = { version = "0.25", default-features = false, features = ["bmp", "gif", 
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
 sha2 = "0.11"
 brotli-decompressor = "6"

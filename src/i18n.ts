@@ -438,15 +438,23 @@ local processing engine|محرك المعالجة المحلي
 local ocr language packs|حزم لغات التعرّف الضوئي المحلية
 available languages depend on your tesseract installation|تعتمد اللغات المتاحة على حزم Tesseract المثبّتة
 manage|إدارة
-appearance and materials|المظهر وتصميم النافذة
-appearance & surface material|المظهر وتصميم النافذة
-theme mode|سمة التطبيق
-dark (primary)|داكنة (افتراضية)
-light|فاتحة
+appearance & language|المظهر واللغة
+theme mode|وضع العرض
+dark|داكن
+light|فاتح
 match system|مطابقة النظام
-window backdrop material|خلفية النافذة
-mica & frosted glass (recommended)|ميكا وزجاج مصنفر (موصى به)
-opaque high-contrast|خلفية معتمة عالية التباين
+window backdrop|خلفية النافذة
+frosted glass|زجاج مصنفر
+opaque|معتمة
+color theme|ألوان التطبيق
+violet|بنفسجي
+ocean|محيطي
+jade|يشمي
+ember|جمري
+rose|وردي
+graphite|رمادي فحمي
+borderless ui|واجهة بلا حدود
+use square corners and hide panel borders.|استخدم زوايا قائمة وأخفِ حدود اللوحات.
 storage and reset|التخزين وإعادة الضبط
 temporary conversion cache|ذاكرة التحويل المؤقتة
 manage temporary conversion files|إدارة ملفات التحويل المؤقتة
@@ -478,7 +486,8 @@ build details and actions|تفاصيل الإصدار
 check installed engines|التحقّق من المحركات المثبّتة
 open-source licenses|تراخيص المصادر المفتوحة
 third-party & open-source components|مكوّنات الطرف الثالث والمصادر المفتوحة
-malafaty can use separately installed conversion engines. their licenses are provided by their distributors. typography: thmanyah sans (when installed), inter, and jetbrains mono.|يمكن لملفاتي استخدام محركات تحويل مثبّتة بشكل منفصل. يوفّر موزّعوها تراخيصها. الخطوط: ثمانية سانس (عند تثبيته)، وInter، وJetBrains Mono.
+malafaty can use separately installed conversion engines. their licenses are provided by their distributors. inter and jetbrains mono are used when installed.|يمكن لملفاتي استخدام محركات تحويل مثبّتة بشكل منفصل. يوفّر موزّعوها تراخيصها. يستخدم التطبيق خطّي Inter وJetBrains Mono عند توفّرهما.
+alexandria arabic font — sil open font license 1.1|خط الإسكندرية (Alexandria) — رخصة الخطوط المفتوحة SIL 1.1
 export html|تصدير HTML
 markdown editor and preview|محرّر ماركداون والمعاينة
 markdown source|مصدر ماركداون

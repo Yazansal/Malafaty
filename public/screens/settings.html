@@ -4,6 +4,39 @@
             <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Settings</h1>
           </div>
         </section>
+        <section class="appearance-settings rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4" aria-labelledby="appearance-title">
+          <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
+            <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">palette</span>
+            <h2 id="appearance-title" class="font-title text-title-lg text-dark-on-surface">Appearance &amp; language</h2>
+          </div>
+          <div class="appearance-options">
+            <label data-language-picker><span>App language</span></label>
+            <label><span>Theme mode</span>
+              <select class="field" data-theme-mode>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="system">Match system</option>
+              </select>
+            </label>
+            <label><span>Window backdrop</span>
+              <select class="field" data-backdrop>
+                <option value="mica">Frosted glass</option>
+                <option value="opaque">Opaque</option>
+              </select>
+            </label>
+          </div>
+          <fieldset class="theme-picker">
+            <legend>Color theme</legend>
+            <div class="theme-options"></div>
+          </fieldset>
+          <label class="appearance-toggle">
+            <span>
+              <span class="font-title text-title-md">Borderless UI</span>
+              <span id="borderless-description">Use square corners and hide panel borders.</span>
+            </span>
+            <input type="checkbox" role="switch" class="setting-switch" aria-label="Borderless UI" aria-describedby="borderless-description" data-borderless-switch>
+          </label>
+        </section>
         <section aria-label="Output and file handling" class="rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
           <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
             <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">folder_copy</span>
@@ -13,13 +46,13 @@
             <label class="flex flex-col gap-1.5">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Default output folder</span>
               <div class="flex items-center gap-1.5 min-w-0">
-                <input type="text" value="C:\Users\Documents\Malafaty\Output" readonly class="flex-1 min-w-0 h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface-variant focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+                <input type="text" dir="auto" value="C:\Users\Documents\Malafaty\Output" readonly class="flex-1 min-w-0 h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface-variant focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
                 <button type="button" class="shrink-0 h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant hover:bg-dark-surface-hover text-body-sm text-dark-on-surface">Browse</button>
               </div>
             </label>
             <label class="flex flex-col gap-1.5">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Default naming template</span>
-              <input type="text" value="{filename}_converted" class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
+              <input type="text" dir="auto" value="{filename}_converted" class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
             </label>
           </div>
           <div class="flex flex-col gap-3 pt-1">
@@ -28,9 +61,7 @@
                 <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Open output folder after conversion</div>
                 <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Open the folder whenever a conversion finishes.</div>
               </div>
-              <button type="button" role="switch" aria-checked="false" data-origin-click="toggleSwitch(this)" class="w-10 h-6 rounded-full bg-dark-surface border border-dark-outline-variant p-0.5 flex items-center justify-start transition-colors duration-state-change">
-                <span class="w-5 h-5 rounded-full bg-dark-on-surface-variant shadow"></span>
-              </button>
+              <input type="checkbox" role="switch" class="setting-switch" data-reveal-folder aria-label="Open output folder after conversion">
             </div>
           </div>
         </section>
@@ -47,29 +78,6 @@
                 <button type="button" class="text-label-sm font-label text-accent-highlight hover:underline shrink-0">Manage</button>
               </div>
             </div>
-          </div>
-        </section>
-        <section aria-label="Appearance and materials" class="rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
-          <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
-            <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">palette</span>
-            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Appearance &amp; Surface Material</h2>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <label class="flex flex-col gap-1.5">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Theme mode</span>
-              <select class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
-                <option selected>Dark (Primary)</option>
-                <option>Light</option>
-                <option>Match system</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Window backdrop material</span>
-              <select class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
-                <option selected>Mica &amp; Frosted Glass (Recommended)</option>
-                <option>Opaque High-Contrast</option>
-              </select>
-            </label>
           </div>
         </section>
         <section aria-label="Storage and reset" class="rounded-xl bg-dark-surface border border-dark-outline-variant p-5 flex flex-wrap items-center justify-between gap-4">

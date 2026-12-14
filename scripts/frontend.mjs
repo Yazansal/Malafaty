@@ -11,6 +11,10 @@ const out = resolve(root, 'dist');
 function build() {
   generateShellMenus(root);
   cpSync(join(root,'public'), out, { recursive:true });
+  const about = join(out,'screens','about.html');
+  const license = readFileSync(join(out,'fonts','Alexandria-OFL.txt'),'utf8').trim();
+  writeFileSync(about,readFileSync(about,'utf8').replace('<!-- Alexandria-OFL -->',
+    () => license.replaceAll('&','&amp;').replaceAll('<','&lt;')));
   const output = join(out,'js');
   mkdirSync(output, { recursive:true });
   for (const file of readdirSync(join(root,'src')).filter(name => name.endsWith('.ts'))) {
@@ -57,7 +61,9 @@ if (process.argv.includes('--preview')) {
       ? 'const {'+exposed+'}=(()=>{\n'+body+'\nreturn {'+exposed+'};\n})();'
       : '(()=>{\n'+body+'\n})();';
   }).join('\n');
-  const css=['utilities','reference','app'].map(name=>readFileSync(join(out,name+'.css'),'utf8')).join('\n')
+  const css=['utilities','reference','app','appearance'].map(name=>readFileSync(join(out,name+'.css'),'utf8')).join('\n')
+    .replace(/url\("\.\/fonts\/([a-z-]+\.woff2)"\)/g,(_,file)=>
+      'url("data:font/woff2;base64,'+readFileSync(join(out,'fonts',file)).toString('base64')+'")')
     .replace(/url\("\.\/art\/(cursor-[a-z]+\.svg)"\)/g,(_,file)=>
       'url("data:image/svg+xml;base64,'+readFileSync(join(out,'art',file)).toString('base64')+'")');
   const html=readFileSync(join(out,'index.html'),'utf8')

@@ -15,12 +15,12 @@
     }
     .ambient-bg {
       background-image:
-        radial-gradient(ellipse 60% 40% at 20% 0%, rgba(139, 92, 246, 0.06), transparent 70%),
-        radial-gradient(ellipse 50% 35% at 85% 15%, rgba(99, 102, 241, 0.05), transparent 70%);
+        radial-gradient(ellipse 60% 40% at 20% 0%, rgb(var(--accent-violet) / .06), transparent 70%),
+        radial-gradient(ellipse 50% 35% at 85% 15%, rgb(var(--accent-indigo) / .05), transparent 70%);
     }
     /* Custom subtle scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(161, 161, 170, 0.2); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(161, 161, 170, 0.35); }
+    ::-webkit-scrollbar-thumb { background: rgb(var(--dark-on-surface-variant) / .2); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgb(var(--dark-on-surface-variant) / .35); }
   

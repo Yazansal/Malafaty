@@ -1,6 +1,6 @@
-<div id="app-shell" class="flex flex-col bg-dark-background ambient-bg"><header class="sticky top-0 z-30 h-11 px-3 flex items-center justify-between gap-4 bg-dark-background/85 glass-chrome border-b border-dark-outline-variant">
+<div id="app-shell" class="flex flex-col bg-dark-background ambient-bg"><header dir="ltr" class="sticky top-0 z-30 h-11 px-3 flex items-center justify-between gap-4 bg-dark-background/85 glass-chrome border-b border-dark-outline-variant">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="flex items-center gap-2.5 pl-1">
+        <div translate="no" class="flex items-center gap-2.5 pl-1">
           <img src="./art/malafaty-logo.png" alt="Malafaty logo" class="w-6 h-6 object-contain shrink-0">
           <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface tracking-tight whitespace-nowrap">
             Malafaty <span class="text-dark-on-surface-variant font-normal mx-1">|</span> <span dir="rtl" lang="ar" class="font-medium">ملفاتي</span>
@@ -16,17 +16,17 @@
           </button>
         </nav>
       </div>
-      <div class="flex-1 max-w-md">
+      <div class="flex-1 min-w-0 max-w-md">
         <button id="command-palette-trigger" type="button" data-origin-click="toggleCommandPalette(true)" class="w-full h-7 px-3 rounded bg-dark-surface-elevated/90 border border-dark-outline-variant hover:border-accent-violet/40 hover:bg-dark-surface-hover flex items-center justify-between gap-2 text-dark-on-surface-variant transition-colors duration-state-change">
           <span class="flex items-center gap-2 min-w-0">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">search</span>
             <span data-design-text-token="body-sm" class="font-body text-body-sm truncate">Search tools, conversions, or recent files...</span>
           </span>
-          <kbd data-design-text-token="mono-sm" class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-dark-on-surface-variant shrink-0">Ctrl + K</kbd>
+          <kbd dir="ltr" data-design-text-token="mono-sm" class="font-mono text-mono-sm px-1.5 py-0.5 rounded-sm bg-dark-surface border border-dark-outline-variant text-dark-on-surface-variant shrink-0">Ctrl + K</kbd>
         </button>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" aria-label="Conversion queue: 2 active tasks" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface transition-colors duration-state-change">
+        <button type="button" data-title-queue aria-label="Conversion queue: 2 active tasks" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded bg-dark-surface-elevated/80 border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface transition-colors duration-state-change">
           <span class="material-symbols-outlined text-[16px] text-accent-highlight" aria-hidden="true">sync</span>
           <span data-design-text-token="label-sm" class="font-label text-label-sm">Queue</span>
           <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-primary text-dark-on-primary tabular-nums">
