@@ -74,6 +74,26 @@ jobs:
               throw "The installer runtime check failed (exit $($setup.ExitCode))."
             }
             $exe = Join-Path $installed 'malafaty.exe'
+            # Verify a repeat install and a partial repair on the disposable runner.
+            $intact = Join-Path $installed 'engines/python/python.exe'
+            $missing = Join-Path $installed 'engines/site-packages/pypdf/__init__.py'
+            $damaged = Join-Path $installed 'engines/python/LICENSE.txt'
+            $expected = (Get-FileHash -LiteralPath $missing, $damaged).Hash
+            $stamp = [datetime]::new(2011, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
+            (Get-Item -LiteralPath $intact).LastWriteTimeUtc = $stamp
+            foreach ($pass in @('repeat', 'repair')) {
+              if ($pass -eq 'repair') {
+                Remove-Item -LiteralPath $missing
+                Set-Content -LiteralPath $damaged -Value 'damaged'
+              }
+              Remove-Item -LiteralPath $report
+              $setup = Start-Process -FilePath $installers[0].FullName -ArgumentList "/S /D=$installed" -Wait -PassThru
+              if ($setup.ExitCode -ne 0 -or (Get-Content -LiteralPath $report -Raw).Trim() -ne 'All required engines passed.' -or
+                  (Get-Item -LiteralPath $intact).LastWriteTimeUtc -ne $stamp -or
+                  (Compare-Object $expected (Get-FileHash -LiteralPath $missing, $damaged).Hash)) {
+                throw "Setup failed the $pass check."
+              }
+            }
             $env:MALAFATY_SMOKE_FILE = Join-Path $env:RUNNER_TEMP 'malafaty-windows-smoke.txt'
             $errorLog = Join-Path $env:RUNNER_TEMP 'malafaty-windows-error.txt'
             $test = Start-Process -FilePath $exe -ArgumentList '--self-test' -RedirectStandardError $errorLog -Wait -PassThru

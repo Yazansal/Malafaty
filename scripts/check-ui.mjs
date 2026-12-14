@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn}
+ from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 
@@ -27,7 +28,7 @@ try {
     window.__TAURI__={
       core:{invoke:async (command,args)=>{
         await window.recordFixtureCall([command,args]);
-        if(command==='choose_input') return [file];
+        if(command==='choose_input') return window.pickFiles||[file];
         if(command==='take_launches') return [];
         if(command==='check_update') return null;
         if(['configure_tray','minimize_to_tray','quit_application','show_main_window'].includes(command)) return null;
@@ -37,8 +38,12 @@ try {
         if(command==='pdf_reader_sizes') return [[595,842],[595,842],[595,842]];
         if(command==='pdf_reader_text_boxes'){
           if(window.pauseText) await new Promise(resolve=>{window.finishText=resolve;});
-          return [];
+          if(args.path.endsWith('Second.pdf')&&!args.ocr) return [];
+          return [[0,[[.12,.15],[.3,.15],[.12,.2],[.3,.2]],args.ocr?'Scanned':'Example'],
+                  [0,[[.31,.15],[.4,.15],[.31,.2],[.4,.2]],' text']];
         }
+        if(command==='find_pdf_text') return [1];
+        if(command==='save_pdf_edits') return args.output;
         if(command==='pdf_reader_preview'||command==='pdf_page_image') return png;
         if(command==='pdf_tool_info') return {pages:3};
         if(command==='choose_save') return 'C:\\Fixtures\\result.pdf';
@@ -76,7 +81,8 @@ try {
   await page.keyboard.press('Escape');
   await palette.waitFor({state:'hidden'});
   const pdfIcons=page.locator('#cat-pdf a svg');
-  assert.equal(await pdfIcons.count(),25);
+  assert.equal(await pdfIcons.count(),24);
+  assert.equal(await page.locator('#cat-pdf a[href="#pdf-viewer"]').count(),0);
   assert.equal(await pdfIcons.evaluateAll(icons=>new Set(icons.map(icon=>getComputedStyle(icon).color)).size),1);
   assert.equal(await page.locator('#cat-docs, #cat-images').count(),0);
   assert.equal(await page.locator('#right-sidebar [aria-label="Offline mode"]').count(),0);
@@ -108,17 +114,83 @@ try {
   assert.equal(await page.locator('[data-input-preview]').isVisible(),false);
   await page.getByRole('button',{name:'Add more files'}).click();
   await page.locator('[data-input-preview] img').waitFor();
+  const outputs=()=>page.locator('#target-format option').evaluateAll(options=>options.map(o=>o.value).sort());
+  assert.deepEqual(await outputs(),['docx','jpg','png','txt','xlsx']);
+  await page.locator('main [data-remove]').click();
+  await page.evaluate(()=>{window.pickFiles=['C:\\Fixtures\\Notes.docx'];});
+  await page.getByRole('button',{name:'Add more files'}).click();
+  await page.locator('main [data-remove]').waitFor();
+  assert.deepEqual(await outputs(),['html','md','txt']);
+  await page.evaluate(()=>{window.pickFiles=undefined;});
 
   await page.goto(address+'/#pdf-viewer');
-  await page.getByRole('main',{name:'PDF Viewer'}).waitFor();
+  await page.getByRole('main',{name:'Edit PDF'}).waitFor();
+  await page.evaluate(()=>{window.pickFiles=['C:\\Fixtures\\First.pdf','C:\\Fixtures\\Second.pdf'];});
   await page.getByRole('button',{name:'Open PDF'}).click();
   await page.locator('[data-reader-preview] img[alt="Page 1"]').waitFor();
+  const editorTabs=page.locator('[data-editor-tabs] [role=tab]');
+  assert.equal(await editorTabs.count(),2);
+  const firstTool=page.locator('[data-editor-mode]').first();
+  assert.equal(await firstTool.getAttribute('data-editor-mode'),'select');
+  assert.equal(await firstTool.getAttribute('aria-pressed'),'true');
+  const firstWord=page.locator('[data-page="0"] .pdf-text span').first();
+  await firstWord.waitFor();
+  assert.equal((await firstWord.textContent()).trim(),'Example');
+  const startWord=await firstWord.boundingBox();
+  const endWord=await page.locator('[data-page="0"] .pdf-text span').last().boundingBox();
+  const lineY=startWord.y+startWord.height/2;
+  await page.mouse.move(startWord.x+1,lineY);
+  await page.mouse.down();
+  await page.mouse.move(endWord.x+endWord.width+16,lineY,{steps:6});
+  await page.mouse.up();
+  assert.equal(await page.evaluate(()=>getSelection().toString().trim()),'Example text');
+  await page.keyboard.press('Escape');
+  await firstWord.dblclick();
+  assert.match(await page.evaluate(()=>getSelection().toString()),/Example/);
+  await page.getByRole('button',{name:'Highlight',exact:true}).click();
+  assert.match(await page.locator('[data-editor-position]').innerText(),/1 annotations?/);
+  await page.getByRole('button',{name:'Extract selected page'}).click();
+  await page.waitForFunction(()=>!document.querySelector('.editor-save').disabled);
+  assert(calls.some(([cmd,args])=>cmd==='save_pdf_edits'&&args.edits.length===1&&args.edits[0].vectors[0].style==='highlight'));
+  await page.getByRole('button',{name:'Dismiss notification'}).click();
+  assert.equal(await page.locator('[data-dirty]').count(),1);
+  await page.keyboard.press('Control+z');
+  assert.equal(await page.locator('[data-dirty]').count(),0);
+  await page.keyboard.press('Escape');
+  const thumbs=page.locator('[data-reader-pages]');
+  await thumbs.locator('img').first().waitFor();
+  const divider=page.getByRole('separator',{name:'Resize page thumbnails'});
+  const oldWidth=(await thumbs.boundingBox()).width;
+  await divider.press('ArrowLeft');
+  assert((await thumbs.boundingBox()).width<oldWidth);
+  const gripBox=await divider.boundingBox();
+  const gripX=gripBox.x+gripBox.width/2,gripY=gripBox.y+gripBox.height/2;
+  await page.mouse.move(gripX,gripY);await page.mouse.down();
+  await page.mouse.move(gripX-18,gripY,{steps:3});await page.mouse.up();
+  const resized=(await thumbs.boundingBox()).width;
+  assert(resized<oldWidth-20);
+  const toggle=page.locator('[data-toggle-pages]');
+  await toggle.click();assert(!await thumbs.isVisible());
+  await toggle.click();assert(await thumbs.isVisible());
   await page.getByRole('button',{name:'Next page'}).click();
   await page.locator('[data-reader-preview] img[alt="Page 2"]').waitFor();
   assert(calls.some(([name,args])=>name==='pdf_reader_preview'&&args.page===2));
 
-  await page.getByRole('button',{name:'Open in Editor'}).click();
-  await page.getByRole('main',{name:'Edit PDF'}).waitFor();
+  await page.getByRole('button',{name:'Rotate page right'}).click();
+  await editorTabs.nth(1).click();
+  assert.equal(await page.locator('[data-page-input]').inputValue(),'1');
+  assert(await page.locator('[data-history=undo]').isDisabled());
+  await page.locator('[data-page="0"] .pdf-text span').filter({hasText:'Scanned'}).waitFor();
+  await editorTabs.first().click();
+  assert.equal(await page.locator('[data-page-input]').inputValue(),'2');
+  assert(await page.locator('[data-history=undo]').isEnabled());
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('Example');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-page="0"] [data-match]').first().waitFor();
+  await thumbs.locator('[data-reader-index="2"]').click();
+  await page.evaluate(()=>{window.pickFiles=undefined;});
   await page.locator('[data-reader-preview] canvas').first().waitFor();
   const viewport=page.getByLabel('Scrollable PDF editor');
   assert(await viewport.evaluate(el=>el.scrollHeight>el.clientHeight));
@@ -156,7 +228,7 @@ try {
   await page.waitForFunction(()=>!document.querySelector('button[title="Undo (Ctrl+Z)"]').disabled);
   const pageShape=()=>page.locator('[data-page="2"]').evaluate(el=>el.style.aspectRatio);
   const shape=await pageShape();
-  const countMarks=n=>page.waitForFunction(n=>document.querySelector('#editor-status').textContent.includes(n+' annotations'),n);
+  const countMarks=n=>page.waitForFunction(n=>document.querySelector('#editor-status').textContent.includes(n+' annotation'),n);
   await countMarks(1);
   await page.keyboard.press('Control+z');await countMarks(0);
   assert(await redo.isEnabled());assert.equal(await pageShape(),shape);
@@ -185,7 +257,10 @@ try {
   assert.equal(await pageShape(),rotated);
   assert(await redo.isDisabled());
 
+  // Native text was already prefetched on open. Delay a fresh OCR pass instead.
   await page.evaluate(()=>{window.pauseText=true;});
+  await page.locator('[data-editor-ocr]').click();
+  await page.waitForFunction(()=>window.finishText!==undefined);
   await page.getByRole('button',{name:'Highlight',exact:true}).click();
   const rotatedPage=page.locator('[data-page="2"] canvas');
   await rotatedPage.scrollIntoViewIfNeeded();
@@ -211,6 +286,24 @@ try {
   await redo.click();await countMarks(2);
   assert.equal(await pageShape(),rotated);
 
+  await page.evaluate(()=>{window.pauseText=false;});
+  await page.keyboard.press('Control+w');
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(await editorTabs.count(),2);
+  await page.keyboard.press('Control+s');
+  await page.waitForFunction(()=>!document.querySelector('[data-dirty]'));
+  assert(calls.some(([cmd,args])=>cmd==='save_pdf_edits'&&args.edits.length===3&&args.edits[2].rotation===90));
+  await page.keyboard.press('Control+w');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-editor-tabs] [role=tab]').length===1);
+  await page.keyboard.press('Control+w');
+  await page.locator('.editor-empty').waitFor();
+  assert.equal(await editorTabs.count(),0);
+  await page.goto(address+'/#home');
+  await page.locator('[data-recent]').first().click();
+  await page.locator('[data-editor-tabs] [role=tab]').waitFor();
+  assert.equal(await page.evaluate(()=>location.hash),'#edit-pdf');
+  await page.keyboard.press('Control+w');
+  await page.locator('.editor-empty').waitFor();
   await page.goto(address+'/#crop-pdf');
   await page.getByRole('button',{name:'Open PDF'}).click();
   await page.getByRole('spinbutton',{name:'Left',exact:true}).fill('14');
@@ -236,7 +329,7 @@ try {
   assert(calls.some(([cmd])=>cmd==='minimize_to_tray'));
   await page.getByRole('button',{name:'Manage',exact:true}).click();
   const tools=page.getByRole('dialog').filter({hasText:'Conversion tools'});
-  assert.equal(await tools.getByRole('button',{name:/Download and install/}).count(),3);
+  assert.equal(await tools.getByRole('button',{name:/Download and install/}).count(),2);
   await tools.getByRole('button',{name:'Download and install Pandoc'}).click();
   await tools.getByText('Pandoc is ready.').waitFor();
   assert.deepEqual(calls.filter(([cmd])=>cmd==='install_component'),[['install_component',{component:'pandoc'}]]);
@@ -246,9 +339,16 @@ try {
   assert(await sidebarIsOnRight());
   assert.equal(await page.locator('#right-sidebar').evaluate(el=>getComputedStyle(el).direction),'rtl');
   assert.match(await page.locator('main h1').evaluate(el=>getComputedStyle(el).fontFamily),/thmanyah sans/i);
+  await page.goto(address+'/#edit-pdf');
+  await page.locator('.editor-heading [data-open-pdf]').click();
+  await page.locator('[data-reader-pages] img').first().waitFor();
+  assert(await sidebarIsOnRight());
+  assert.equal((await thumbs.boundingBox()).width,resized);
+  assert((await thumbs.boundingBox()).x<(await page.locator('[data-reader-scroll]').boundingBox()).x);
+  assert.equal(await firstTool.getAttribute('aria-label'),'تحديد');
   await page.goto(address+'/#home');
   await page.locator('main .conversion-name').filter({hasText:/^PDF to Word$/}).first().waitFor();
-  await page.getByText('الصور to PDF',{exact:true}).waitFor();
+  await page.locator('main').getByText('الصور to PDF',{exact:true}).waitFor();
   await page.keyboard.press('Control+k');
   await page.getByRole('textbox',{name:'البحث عن الأدوات والملفات الأخيرة'}).fill('تنظيم الصفحات');
   await page.keyboard.press('Enter');

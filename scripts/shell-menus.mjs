@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const formats = [
@@ -8,24 +8,14 @@ const formats = [
     bmp:'image/bmp', tif:'image/tiff', tiff:'image/tiff', ico:'image/vnd.microsoft.icon',
     avif:'image/avif', heic:'image/heic', svg:'image/svg+xml'
   }, targets:['pdf','png','jpg','webp'] },
-  { name:'document', types:{
-    doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    odt:'application/vnd.oasis.opendocument.text', rtf:'application/rtf'
-  }, targets:['pdf','docx','odt'] },
-  { name:'spreadsheet', types:{
-    xls:'application/vnd.ms-excel', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    ods:'application/vnd.oasis.opendocument.spreadsheet', csv:'text/csv', tsv:'text/tab-separated-values'
-  }, targets:['pdf','xlsx','ods','csv'] },
-  { name:'presentation', types:{
-    ppt:'application/vnd.ms-powerpoint', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    odp:'application/vnd.oasis.opendocument.presentation'
-  }, targets:['pdf','pptx','odp'] },
+  { name:'document', types:{docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'},
+    targets:['html','txt','md'] },
   { name:'text', types:{txt:'text/plain',md:'text/markdown',markdown:'text/markdown',html:'text/html',htm:'text/html'},
-    targets:['pdf','html','txt','md'] }
+    targets:['html','txt','md'] }
 ];
-const titles = { pdf:'PDF', docx:'Word (.docx)', xlsx:'Excel (.xlsx)', pptx:'PowerPoint (.pptx)',
-  odt:'OpenDocument Text', ods:'OpenDocument Spreadsheet', odp:'OpenDocument Presentation',
-  csv:'CSV', txt:'Plain text', md:'Markdown', html:'HTML', png:'PNG', jpg:'JPEG', webp:'WebP',
+const retired = ['doc','odt','rtf','xls','xlsx','ods','csv','tsv','ppt','pptx','odp'];
+const titles = { pdf:'PDF', docx:'Word (.docx)', xlsx:'Excel (.xlsx)',
+  txt:'Plain text', md:'Markdown', html:'HTML', png:'PNG', jpg:'JPEG', webp:'WebP',
   choose:'Choose format in Malafaty' };
 const suffix = {jpeg:'jpg',markdown:'md',htm:'html'};
 const allTypes = Object.assign({}, ...formats.map(format=>format.types));
@@ -44,6 +34,16 @@ function windowsHooks(){
     `WriteRegStr HKCU "${application}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`
   ];
   const uninstalled = [String.raw`Delete "$INSTDIR\installation-check.txt"`,`DeleteRegKey HKCU "${classes}\\${progId}"`,`DeleteRegKey HKCU "${application}"`];
+  // Remove only Malafaty-owned associations left by the previous version.
+  for(const ext of retired){
+    const verbs = `${classes}\\SystemFileAssociations\\.${ext}\\shell`;
+    installed.push(
+      `DeleteRegValue HKCU "${application}\\SupportedTypes" ".${ext}"`,
+      `DeleteRegValue HKCU "${classes}\\.${ext}\\OpenWithProgids" "${progId}"`,
+      `DeleteRegKey HKCU "${verbs}\\MalafatyV2Open"`,
+      `DeleteRegKey HKCU "${verbs}\\MalafatyV2Convert"`
+    );
+  }
   for(const format of formats){
     for(const ext of Object.keys(format.types)){
       const association = `${classes}\\SystemFileAssociations\\.${ext}\\shell`;
@@ -56,6 +56,7 @@ function windowsHooks(){
         `WriteRegStr HKCU "${association}\\MalafatyV2Open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`,
         `WriteRegStr HKCU "${menu}" "MUIVerb" "Convert to"`,
         `DeleteRegKey HKCU "${menu}\\ExtendedSubCommandsKey"`,
+        `DeleteRegKey HKCU "${menu}\\shell"`,
         `WriteRegStr HKCU "${menu}" "SubCommands" ""`
       );
       for(const target of [...format.targets.filter(target=>target!==(suffix[ext]||ext)),'choose']){
@@ -83,8 +84,8 @@ function windowsHooks(){
     Abort
   malafaty_check_ok:`;
   return '!include "${TAURIDIR}\\integration\\components.nsh"\n'+
-    `!macro NSIS_HOOK_POSTINSTALL\n  ${[verify,'!insertmacro InstallSelectedTools',...installed,refresh].join('\n  ')}\n!macroend\n\n`
-    +`!macro NSIS_HOOK_POSTUNINSTALL\n  ${['!insertmacro RemoveOptionalTools',...uninstalled,refresh].join('\n  ')}\n!macroend\n`;
+    `!macro NSIS_HOOK_POSTINSTALL\n  ${['!insertmacro InstallRuntime',verify,'!insertmacro InstallSelectedTools',...installed,refresh].join('\n  ')}\n!macroend\n\n`
+    +`!macro NSIS_HOOK_POSTUNINSTALL\n  ${['!insertmacro RemoveRuntime',...uninstalled,'RMDir "$INSTDIR"',refresh].join('\n  ')}\n!macroend\n`;
 }
 
 function desktopEntries(){
@@ -114,6 +115,9 @@ export function generateShellMenus(root) {
   const dolphin = join(directory,'dolphin');
   mkdirSync(dolphin,{recursive:true});
   writeFileSync(join(directory,'windows.nsh'),windowsHooks());
+  for(const file of readdirSync(dolphin)){
+    if(/^malafaty-(document|spreadsheet|presentation|text)-\d+\.desktop$/.test(file)) unlinkSync(join(dolphin,file));
+  }
   const {desktop,open,conversion}=desktopEntries();
   writeFileSync(join(directory,'malafaty.desktop'),desktop);
   writeFileSync(join(dolphin,'malafaty-open.desktop'),open);
@@ -123,5 +127,5 @@ export function generateShellMenus(root) {
   const shellFormats = Object.fromEntries(formats.flatMap(({types,targets})=>Object.keys(types).map(ext=>[
     ext,[...targets.filter(target=>(suffix[ext]||ext)!==target),'choose']
   ])));
-  writeFileSync(join(directory,'formats.json'),JSON.stringify({formats:shellFormats,titles}));
+  writeFileSync(join(directory,'formats.json'),JSON.stringify({formats:shellFormats,titles,retired}));
 }

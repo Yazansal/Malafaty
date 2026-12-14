@@ -3,7 +3,6 @@ const arabic: Record<string,string> = Object.fromEntries(
 file converter|محوّل الملفات
 file import|استيراد الملفات
 conversion queue & history|قائمة التحويل وسجلّه
-pdf viewer|عارض PDF
 merge pdf|دمج ملفات PDF
 split pdf|تقسيم PDF
 compress pdf|ضغط PDF
@@ -199,9 +198,12 @@ add a blank page or insert all pages from a pdf.|أدرج صفحة فارغة أ
 choose pdf|اختيار ملف PDF
 duplicate selected page|تكرار الصفحة المحددة
 duplicate page|تكرار الصفحة
+extract selected page|استخراج الصفحة المحددة
 delete selected page|حذف الصفحة المحددة
 remove page|إزالة الصفحة
 rotate page|تدوير الصفحة
+rotate page left (−90°)|تدوير الصفحة لليسار (−90°)
+rotate page right (+90°)|تدوير الصفحة لليمين (+90°)
 rotate page left|تدوير الصفحة لليسار
 rotate page right|تدوير الصفحة لليمين
 drag page thumbnails to reorder them. with a thumbnail focused, use the arrow keys to move it.|اسحب مصغّرات الصفحات لإعادة ترتيبها. يمكنك أيضًا تحديد مصغّر وتحريكه بمفاتيح الأسهم.
@@ -213,6 +215,35 @@ redo|إعادة
 undo (ctrl+z)|تراجع (Ctrl+Z)
 redo (ctrl+y)|إعادة (Ctrl+Y)
 save|حفظ
+select|تحديد
+line|خط
+choose files|اختيار الملفات
+drop pdfs here or open files in tabs.|أفلت ملفات PDF هنا أو افتحها في علامات تبويب.
+open documents|المستندات المفتوحة
+open pdf (ctrl+o)|فتح ملف PDF ‏(Ctrl+O)
+save pdf (ctrl+s)|حفظ PDF ‏(Ctrl+S)
+open another pdf|فتح ملف PDF آخر
+close document|إغلاق المستند
+convert original pdf|تحويل ملف PDF الأصلي
+toggle page thumbnails|إظهار مصغّرات الصفحات أو إخفاؤها
+resize page thumbnails|تغيير عرض مصغّرات الصفحات
+drag to resize. double-click to reset.|اسحب لتغيير العرض. انقر مرتين لاستعادة العرض الافتراضي.
+page number|رقم الصفحة
+fit page|ملاءمة الصفحة
+find text|بحث عن نص
+find text (ctrl+f)|بحث عن نص (Ctrl+F)
+previous match|النتيجة السابقة
+next match|النتيجة التالية
+discard unsaved pdf changes and quit?|هل تريد تجاهل التغييرات غير المحفوظة في ملفات PDF والخروج؟
+discard unsaved changes?|هل تريد تجاهل التغييرات غير المحفوظة؟
+discard changes|تجاهل التغييرات
+detecting text…|جارٍ اكتشاف النص…
+recognizing text…|جارٍ التعرّف على النص…
+selectable text|نص قابل للتحديد
+text unavailable|النص غير متاح
+no text · try ocr|لا يوجد نص · جرّب التعرّف الضوئي
+text is ready to select and copy.|النص جاهز للتحديد والنسخ.
+no text was recognized.|لم يتم التعرّف على أي نص.
 pdf editing toolbar|شريط أدوات محرّر PDF
 annotation tools|أدوات التعليق
 markup tools|أدوات التأشير
@@ -251,13 +282,8 @@ zoom in|تكبير العرض
 fit width|ملاءمة العرض
 previous page|الصفحة السابقة
 next page|الصفحة التالية
-document outline|مخطّط المستند
 outline|المخطّط
-pdf reader controls|عناصر التحكّم بقارئ PDF
 scrollable pdf editor|محرّر PDF قابل للتمرير
-scrollable pdf pages|صفحات PDF قابلة للتمرير
-open in editor|فتح في المحرّر
-find in document (ctrl + f)...|بحث في المستند (Ctrl + F)…
 select a file to preview its contents.|اختر ملفًا لمعاينة محتواه.
 universal conversion|تحويل الملفات
 input files|ملفات الإدخال
@@ -444,7 +470,7 @@ ocr & text|التعرّف الضوئي والنص
 installed engines|المحركات المثبّتة
 included local engines|محركات المعالجة المحلية
 pdf & document engine|محرك PDF والمستندات
-native vector rendering, lossless page merging, splitting, compression, aes-256 encryption, and bidirectional office conversion.|عرض متّجهي ودمج الصفحات دون فقدان الجودة وتقسيم الملفات وضغطها وتشفيرها باستخدام AES-256، وتحويل مستندات Office في الاتجاهين.
+native vector rendering, lossless page merging, splitting, compression, aes-256 encryption, and pdf export to word and excel.|عرض متّجهي ودمج الصفحات دون فقدان الجودة وتقسيمها وضغطها وتشفيرها بنظام AES-256 وتصدير PDF إلى Word وExcel.
 local text recognition with installed language packs and plain-text export.|تعرّف ضوئي محلي باستخدام حزم اللغات المثبّتة، مع تصدير النص العادي.
 image conversion|تحويل الصور
 convert and resize images locally in batches.|حوّل الصور وغيّر أحجامها محليًا على دفعات.
@@ -454,7 +480,6 @@ open-source licenses|تراخيص المصادر المفتوحة
 third-party & open-source components|مكوّنات الطرف الثالث والمصادر المفتوحة
 malafaty can use separately installed conversion engines. their licenses are provided by their distributors. typography: thmanyah sans (when installed), inter, and jetbrains mono.|يمكن لملفاتي استخدام محركات تحويل مثبّتة بشكل منفصل. يوفّر موزّعوها تراخيصها. الخطوط: ثمانية سانس (عند تثبيته)، وInter، وJetBrains Mono.
 export html|تصدير HTML
-export pdf|تصدير PDF
 markdown editor and preview|محرّر ماركداون والمعاينة
 markdown source|مصدر ماركداون
 rendered html preview|معاينة HTML
@@ -465,7 +490,8 @@ download update|تنزيل التحديث
 later|لاحقًا
 images to pdf|الصور to PDF
 unpin pdf to word|إلغاء تثبيت PDF to Word
-unpin word to pdf|إلغاء تثبيت Word to PDF
+unpin pdf to text|إلغاء تثبيت PDF to Text
+no shared output format|لا توجد صيغة إخراج مشتركة
 unpin pdf to excel|إلغاء تثبيت PDF to Excel
 unpin png to jpg|إلغاء تثبيت PNG to JPG
 unpin images to pdf|إلغاء تثبيت الصور to PDF

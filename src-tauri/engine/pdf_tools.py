@@ -55,6 +55,7 @@ def text_geometry(document, number):
             return max(0,min(1,dx.value/width)), max(0,min(1,dy.value/height))
         glyphs = []
         line = 0
+        space = False
         for index in range(min(text.count_chars(),120000)):
             codepoint = pdfium.raw.FPDFText_GetUnicode(text,index)
             if codepoint > 0x10ffff:
@@ -62,21 +63,35 @@ def text_geometry(document, number):
             character = chr(codepoint)
             if character in "\r\n":
                 line += 1
-            if character.isspace() or not character.isprintable():
+                space = False
+                continue
+            if character.isspace():
+                space = True
+                continue
+            if not character.isprintable():
                 continue
             left,bottom,right,top = text.get_charbox(index,loose=True)
             corners = [map_point(x,y) for x,y in ((left,top),(right,top),(left,bottom),(right,bottom))]
             if corners[0] != corners[3]:
-                glyphs.append([line,corners])
+                glyphs.append([line, corners, (" " if space else "") + character])
+                space = False
         return glyphs
 
 
 def scan_geometry(document, number):
-    bitmap = page_bitmap(document, number, 0, 2600)
+    words = recognize_words(page_bitmap(document, number, 0, 2600), "eng+ara", 3)
+    # Decorative covers and sparse slides can fail automatic page segmentation.
+    if not words:
+        words = recognize_words(page_bitmap(document, number, 0, 1300), "ara+eng", 11)
+    return words
+
+
+def recognize_words(bitmap, languages, segmentation):
     pixels = io.BytesIO()
     bitmap.save(pixels,format="PNG")
     result = subprocess.run([os.environ.get("MALAFATY_TESSERACT","tesseract"),"stdin","stdout",
-                             "-l","eng+ara","-c","tessedit_create_tsv=1"],input=pixels.getvalue(),capture_output=True,
+                             "-l",languages,"--psm",str(segmentation),"-c","tessedit_create_tsv=1"],
+                            input=pixels.getvalue(),capture_output=True,
                             check=True,timeout=90,creationflags=0x08000000 if os.name == "nt" else 0)
     words = []
     lines = {}
@@ -89,7 +104,8 @@ def scan_geometry(document, number):
         l,t = max(0,x1)/bitmap.width,max(0,y1)/bitmap.height
         r,b = min(bitmap.width,x1+width)/bitmap.width,min(bitmap.height,y1+height)/bitmap.height
         if r>l and b>t:
-            words.append([n,[[l,t],[r,t],[l,b],[r,b]]])
+            prefix = " " if words and words[-1][0] == n else ""
+            words.append([n, [[l,t],[r,t],[l,b],[r,b]], prefix + row["text"].strip()])
     return words
 
 
@@ -356,6 +372,10 @@ def self_test(directory):
     render(original, 1, 0, rendered)
     assert rendered.stat().st_size > 100
     assert "OCR test 12345" in next(text_pages(original))
+    with pdfium.PdfDocument(original) as pdf:
+        glyphs = text_geometry(pdf, 1)
+        assert "".join(glyph[2] for glyph in glyphs) == "Malafaty OCR test 12345"
+        assert all(0 <= n <= 1 for _, quad, _ in glyphs for point in quad for n in point)
 
     merged = directory / "merged.pdf"
     merge([(original, "2"), (original, "1")], merged)

@@ -33,14 +33,31 @@ fn program(name: &str) -> PathBuf {
         let bundled = engine_root().and_then(|root| match name {
             "python" => Some(root.join("python").join("python.exe")),
             "tesseract" => Some(root.join("tesseract").join("tesseract.exe")),
-            "soffice" => Some(root.join("libreoffice/program/soffice.com")),
             "pandoc" => Some(root.join("pandoc/pandoc.exe")),
             "magick" => Some(root.join("imagemagick/magick.exe")),
             _ => None,
         });
         if let Some(path) = bundled.filter(|file| file.is_file()) { return path; }
-        if name == "soffice" || name == "tesseract" {
-            let relative = if name == "soffice" { "LibreOffice\\program\\soffice.com" } else { "Tesseract-OCR\\tesseract.exe" };
+        // A setup process may have inherited an older PATH.
+        if matches!(name, "pandoc" | "magick") {
+            for base in ["LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"] {
+                let Some(root) = std::env::var_os(base).map(PathBuf::from) else { continue };
+                if name == "pandoc" {
+                    let path = root.join("Pandoc/pandoc.exe");
+                    if path.is_file() { return path; }
+                } else if base != "LOCALAPPDATA" {
+                    if let Ok(items) = fs::read_dir(root) {
+                        if let Some(path) = items.flatten()
+                            .filter(|entry| entry.file_name().to_string_lossy().starts_with("ImageMagick-"))
+                            .map(|entry| entry.path().join("magick.exe")).filter(|path| path.is_file()).max() {
+                            return path;
+                        }
+                    }
+                }
+            }
+        }
+        if name == "tesseract" {
+            let relative = "Tesseract-OCR\\tesseract.exe";
             for prefix in ["ProgramFiles", "ProgramFiles(x86)"] {
                 if let Some(root) = std::env::var_os(prefix) {
                     let path = PathBuf::from(root).join(relative);
@@ -268,12 +285,11 @@ pub fn apply_pdf_tool(input: &Path, output: &Path, tool: &str, options: serde_js
 
 pub fn detect() -> Vec<String> {
     let mut engines = Vec::new();
-    if once(python(), &args(&["-c", "import pypdf, pypdfium2"])).is_ok() { engines.push("PDF tools and PDFium viewer".into()); }
-    let checks = [
-        ("soffice","--version","LibreOffice"),("pandoc","--version","Pandoc"),
-        ("magick","-version","ImageMagick"),("tesseract","--version","Tesseract OCR"),
-    ];
-    engines.extend(checks.iter().filter(|(name, arg, _)| once(name,&args(&[arg])).is_ok()).map(|(_,_,label)| (*label).to_string()));
+    if once(python(), &args(&["-c", "import pypdf, pypdfium2"])).is_ok() { engines.push("PDF tools and PDFium".into()); }
+    for (name, label) in [("pandoc", "Pandoc"), ("magick", "ImageMagick")] {
+        if component_available(name) { engines.push(label.into()); }
+    }
+    if once("tesseract", &args(&["--version"])).is_ok() { engines.push("Tesseract OCR".into()); }
     engines
 }
 
@@ -308,39 +324,24 @@ fn extract_pdf_text(path:&Path, output:&Path, cancel:&AtomicBool) -> Result<(),S
     pdf_task(serde_json::json!({"operation":"text","input":path,"output":output}),cancel).map(drop)
 }
 
-pub fn find_pdf_text(path: &Path, query: &str) -> Result<Option<usize>, String> {
+pub fn find_pdf_text(path: &Path, query: &str) -> Result<Vec<usize>, String> {
     let directory = tempfile::tempdir().map_err(err)?;
     let output = directory.path().join("text.txt");
     extract_pdf_text(path,&output,&AtomicBool::new(false))?;
     let text = fs::read_to_string(output).map_err(err)?;
-    Ok(text.split('\x0c').position(|text|text.to_lowercase().contains(&query.to_lowercase())).map(|index|index+1))
+    let needle = query.to_lowercase();
+    Ok(text.split('\x0c').enumerate().filter_map(|(index, page)| {
+        page.to_lowercase().contains(&needle).then_some(index + 1)
+    }).collect())
 }
 
 pub fn component_available(name: &str) -> bool {
-    match name {
-        "soffice" => office_available(),
-        "pandoc" => once(name, &args(&["--version"])).is_ok(),
-        "magick" => once(name, &args(&["-version"])).is_ok(),
-        _ => false,
-    }
-}
-
-pub fn office_available() -> bool {
-    once("soffice", &args(&["--headless", "--version"])).is_ok()
-}
-
-fn office(in_path: &Path, out_dir: &Path, target: &str, cancel: &AtomicBool) -> Result<PathBuf, String> {
-    if !office_available() {
-        return Err("This conversion needs LibreOffice. Open Settings > Manage and install LibreOffice, then retry.".into());
-    }
-    let profile = tempfile::tempdir().map_err(err)?;
-    let profile = tauri::Url::from_directory_path(profile.path()).map_err(|_| "Cannot configure the office engine.")?;
-    let args = [OsString::from(format!("-env:UserInstallation={profile}")),"--headless".into(),"--convert-to".into(),target.into(),
-        "--outdir".into(),path_arg(out_dir),path_arg(in_path)];
-    capture("soffice",&args,cancel)?;
-    let output = out_dir.join(in_path.file_name().ok_or("Unknown input file name.")?).with_extension(target);
-    if !output.is_file() { return Err("LibreOffice could not convert this file to the selected format.".into()); }
-    Ok(output)
+    let (flag, expected) = match name {
+        "pandoc" => ("--version", "pandoc"),
+        "magick" => ("-version", "ImageMagick"),
+        _ => return false,
+    };
+    once(name, &args(&[flag])).is_ok_and(|output| String::from_utf8_lossy(&output).contains(expected))
 }
 
 fn built_in_image(input: &Path, output: &Path, task: &Task) -> Result<(), String> {
@@ -397,8 +398,6 @@ pub fn installation_issues() -> Vec<String> {
     }
     let probes: &[(&str, &str, &[&str])] = &[
         ("PDF and HEIC libraries", python(), &["-c", "import pypdf, pypdfium2, pdfplumber, docx, openpyxl, reportlab, cryptography, pillow_heif; from PIL import Image; pillow_heif.libheif_info()"]),
-        #[cfg(not(windows))]
-        ("LibreOffice", "soffice", &["--headless", "--version"]),
         #[cfg(not(windows))]
         ("Pandoc", "pandoc", &["--version"]),
         #[cfg(not(windows))]
@@ -465,13 +464,6 @@ pub fn self_test() -> Result<(), String> {
             return Err(format!("Empty {target} export."));
         }
     }
-    let word = directory.path().join("output_0.docx");
-    if !cfg!(windows) || office_available() {
-        let office_output = office(&word, directory.path(), "pdf", &cancel)?;
-        if reader_sizes(&office_output)?.is_empty() {
-            return Err("LibreOffice produced an empty PDF.".into());
-        }
-    }
     if !cfg!(windows) || component_available("pandoc") {
         let markdown = directory.path().join("sample.md");
         fs::write(&markdown, "# Malafaty markup smoke test").map_err(err)?;
@@ -507,7 +499,7 @@ pub fn self_test() -> Result<(), String> {
 fn simple_convert(task:&Task, input:&Path, dir:&Path, index:usize, cancel:&AtomicBool) -> Result<PathBuf,String> {
     let target = task.target.as_deref().ok_or("Select an output format.")?;
     let ext = extension(input);
-    let allowed = ["pdf","docx","odt","xlsx","ods","csv","pptx","odp","jpg","png","webp","md","html","txt"];
+    let allowed = ["pdf","docx","xlsx","jpg","png","webp","md","html","txt"];
     if !allowed.contains(&target) || ((ext == target || (ext=="jpeg" && target=="jpg")) && task.operation=="convert") {
         return Err("Choose a different supported output format.".into());
     }
@@ -579,13 +571,6 @@ fn simple_convert(task:&Task, input:&Path, dir:&Path, index:usize, cancel:&Atomi
         return Ok(out);
     }
     if IMAGES.contains(&ext.as_str()) { return Err("Choose PNG, JPEG, WebP or PDF output for images.".into()); }
-    if ["pdf","docx","odt","xlsx","ods","csv","pptx","odp","html","txt"].contains(&target) {
-        let profile = tempfile::tempdir_in(dir).map_err(err)?;
-        return office(input,profile.path(),target,cancel).and_then(|file| {
-            fs::rename(file,&out).map_err(err)?;
-            Ok(out)
-        });
-    }
     Err("No local engine supports this input/output combination.".into())
 }
 
@@ -680,14 +665,6 @@ fn recognize(input:&Path,language:&str,page:Option<u32>,rotation:u32,cancel:&Ato
         output.push(String::from_utf8_lossy(&data).trim().to_string());
     }
     Ok(output.join("\n\n"))
-}
-
-pub fn export_markdown_pdf(app:&AppHandle,html:&str,folder:Option<PathBuf>) -> Result<(),String> {
-    let dir=tempfile::tempdir().map_err(err)?;
-    let input=dir.path().join("malafaty-export.html");
-    fs::write(&input,html).map_err(err)?;
-    let output=office(&input,dir.path(),"pdf",&AtomicBool::new(false))?;
-    save_output(&output,&output_folder(app,folder)?,"malafaty-export","pdf").map(drop)
 }
 
 pub fn run(app:&AppHandle,task:Task,cancel:&AtomicBool) -> Result<ResultFiles,String> {

@@ -5,7 +5,7 @@ use tauri::Emitter;
 
 const RELEASES: &str = "https://github.com/Yazansal/Malafaty/releases";
 const API: &str = "https://api.github.com/repos/Yazansal/Malafaty/releases?per_page=30";
-const TARGETS: &[&str] = &["pdf", "docx", "xlsx", "txt", "png", "jpg", "webp", "md", "html", "odt", "ods", "pptx", "odp", "csv"];
+const TARGETS: &[&str] = &["pdf", "docx", "xlsx", "txt", "png", "jpg", "webp", "md", "html"];
 
 #[derive(Default)]
 pub struct Launches(Mutex<Vec<Launch>>);
@@ -35,6 +35,7 @@ pub fn enable_explorer_menus() -> Result<(), String> {
         #[derive(Deserialize)]
         struct Menus {
             formats: HashMap<String, Vec<String>>,
+            retired: Vec<String>,
             titles: HashMap<String, String>,
         }
         let menus: Menus = serde_json::from_str(include_str!("../integration/generated/formats.json")).map_err(err)?;
@@ -54,6 +55,24 @@ pub fn enable_explorer_menus() -> Result<(), String> {
         set(&format!(r"{prog_id}\shell\open\command"), "", &command)?;
         set(app, "FriendlyAppName", "Malafaty")?;
         set(&format!(r"{app}\shell\open\command"), "", &command)?;
+        let remove_menu = |path: &str| -> Result<(), String> {
+            match classes.delete_subkey_all(path) {
+                Ok(()) => Ok(()),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                Err(e) => Err(err(e)),
+            }
+        };
+        for extension in menus.retired {
+            let verbs = format!(r"SystemFileAssociations\.{extension}\shell");
+            remove_menu(&format!(r"{verbs}\MalafatyV2Open"))?;
+            remove_menu(&format!(r"{verbs}\MalafatyV2Convert"))?;
+            for (path, value) in [(format!(r"{app}\SupportedTypes"), format!(".{extension}")),
+                                  (format!(r".{extension}\OpenWithProgids"), prog_id.to_owned())] {
+                if let Ok(key) = classes.open_subkey_with_flags(path, winreg::enums::KEY_SET_VALUE) {
+                    let _ = key.delete_value(value);
+                }
+            }
+        }
         for (extension, targets) in menus.formats {
             set(&format!(r"{app}\SupportedTypes"), &format!(".{extension}"), "")?;
             set(&format!(r".{extension}\OpenWithProgids"), prog_id, "")?;
@@ -63,11 +82,8 @@ pub fn enable_explorer_menus() -> Result<(), String> {
             set(&format!(r"{open}\command"), "", &command)?;
             let convert = format!(r"{verbs}\MalafatyV2Convert");
             set(&convert, "MUIVerb", "Convert to")?;
-            let legacy = format!(r"{convert}\ExtendedSubCommandsKey");
-            match classes.delete_subkey_all(&legacy) {
-                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(err(e)),
-                _ => {}
-            }
+            remove_menu(&format!(r"{convert}\ExtendedSubCommandsKey"))?;
+            remove_menu(&format!(r"{convert}\shell"))?;
             set(&convert, "SubCommands", "")?;
             for target in targets {
                 let name = if target == "choose" { "zz-choose" } else { &target };
@@ -213,7 +229,6 @@ pub fn install_component_sync(component: &str) -> Result<(), String> {
     use super::engines::{component_available, engine_root};
 
     let contents = match component {
-        "soffice" => include_str!("../integration/install-libreoffice.ps1"),
         "pandoc" | "magick" => include_str!("../integration/install-converter.ps1"),
         _ => return Err("Unknown component.".into()),
     };
@@ -226,15 +241,13 @@ pub fn install_component_sync(component: &str) -> Result<(), String> {
     let powershell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows directory is unavailable.")?)
         .join("System32/WindowsPowerShell/v1.0/powershell.exe");
     // A minimal installer PATH or a parent PowerShell 7 session can hide the Windows
-    // PowerShell modules used for downloads and Authenticode validation.
+    // PowerShell modules used for downloads and extraction.
     let system_modules = powershell.with_file_name("Modules");
     let mut command = std::process::Command::new(powershell);
     command.env("PSModulePath", system_modules);
     command.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&script).creation_flags(0x08000000);
-    if component != "soffice" {
-        command.args(["-Component", component, "-Runtime"]).arg(engine_root().ok_or("Missing engine directory.")?);
-    }
+    command.args(["-Component", component, "-Runtime"]).arg(engine_root().ok_or("Missing engine directory.")?);
     let result = command.output().map_err(err)?;
     if !result.status.success() {
         let message = String::from_utf8_lossy(&result.stderr);
@@ -245,4 +258,50 @@ pub fn install_component_sync(component: &str) -> Result<(), String> {
         return Err("Setup finished but the converter did not respond. Restart Windows if requested, then retry in Settings > Manage.".into());
     }
     Ok(())
+}
+
+// Only the compiled manifest supplies names, lengths and hashes. The setup
+// package contains the concatenated file contents in the same order.
+#[cfg(windows)]
+pub fn prepare_runtime(root: &Path, archive: Option<&Path>) -> Result<bool, String> {
+    use sha2::{Digest, Sha256};
+    use std::{fs, io::{Read, Write}};
+
+    let manifest = include_str!(concat!(env!("OUT_DIR"), "/runtime-manifest.txt"));
+    if manifest.is_empty() { return Err("No packaged runtime.".into()); }
+    let mut decoder = match archive {
+        Some(path) => Some(brotli_decompressor::Decompressor::new(fs::File::open(path).map_err(err)?, 65536)),
+        None if !root.is_dir() => return Ok(false),
+        None => None,
+    };
+    let mut bytes = Vec::new();
+    for line in manifest.lines() {
+        let mut entry = line.splitn(3, '\t');
+        let hash = entry.next().unwrap();
+        let size: usize = entry.next().unwrap().parse().map_err(err)?;
+        let path = root.join(entry.next().unwrap());
+        let matches = |data: &[u8]| {
+            use std::fmt::Write;
+            let mut actual = String::with_capacity(64);
+            for byte in Sha256::digest(data) { write!(actual, "{byte:02x}").unwrap(); }
+            actual == hash
+        };
+        let intact = fs::metadata(&path).is_ok_and(|m| m.len() == size as u64)
+            && fs::read(&path).is_ok_and(|data| matches(&data));
+        if let Some(input) = &mut decoder {
+            bytes.resize(size, 0);
+            input.read_exact(&mut bytes).map_err(err)?;
+            if intact { continue; }
+            if !matches(&bytes) { return Err("Damaged runtime archive.".into()); }
+            let parent = path.parent().unwrap();
+            fs::create_dir_all(parent).map_err(err)?;
+            let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(err)?;
+            tmp.write_all(&bytes).map_err(err)?;
+            tmp.persist(&path).map_err(err)?;
+        } else if !intact {
+            // Setup only extracts the archive if any file needs repair.
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }

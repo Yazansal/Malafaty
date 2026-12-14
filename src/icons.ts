@@ -4,6 +4,7 @@ const check = 'm6 12 4 4 8-8';
 const search = 'M10.5 4a6.5 6.5 0 1 0 .01 0 M16 16l5 5';
 const grid = 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z';
 const paths: Record<string,string> = {
+ line:'M3 19 21 5', fit_width:'M3 4v16M21 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3',
  add:'M12 4v16 M4 12h16',remove:'M4 12h16',close:'m5 5 14 14 M19 5 5 19',
  arrow_back:'M20 12H4m7-7-7 7 7 7',arrow_forward:'M4 12h16m-7-7 7 7-7 7',
  arrow_upward:'M12 20V4m-7 7 7-7 7 7',arrow_downward:'M12 4v16m-7-7 7 7 7-7',

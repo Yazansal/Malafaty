@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-const DOCUMENTS: &[&str] = &["pdf","doc","docx","odt","rtf","xls","xlsx","ods","csv","tsv","ppt","pptx","odp","txt","md","markdown","html","htm"];
+const DOCUMENTS: &[&str] = &["pdf","docx","txt","md","markdown","html","htm"];
 const IMAGES: &[&str] = &["png","jpg","jpeg","webp","gif","bmp","tif","tiff","ico","avif","heic","svg"];
 
 #[derive(Default)]
@@ -136,7 +136,7 @@ fn preview_data(path: PathBuf) -> Result<String, String> {
 #[tauri::command]
 fn open_result(path: PathBuf, reveal: bool) -> Result<(), String> {
     if !path.is_absolute() || !path.exists() { return Err("This output file or folder could not be found.".into()); }
-    if !reveal && path.is_file() && !(DOCUMENTS.contains(&extension(&path).as_str()) || IMAGES.contains(&extension(&path).as_str())) {
+    if !reveal && path.is_file() && extension(&path) != "xlsx" && !(DOCUMENTS.contains(&extension(&path).as_str()) || IMAGES.contains(&extension(&path).as_str())) {
         return Err("This output format cannot be opened from Malafaty.".into());
     }
     let target = if reveal && path.is_file() { path.parent().ok_or("File has no parent folder.")? } else { &path };
@@ -231,18 +231,13 @@ async fn apply_pdf_tool(path: PathBuf, output: PathBuf, tool: String, options: s
 }
 
 #[tauri::command]
-async fn find_pdf_text(path: PathBuf, query: String) -> Result<Option<usize>, String> {
+async fn find_pdf_text(path: PathBuf, query: String) -> Result<Vec<usize>, String> {
     tauri::async_runtime::spawn_blocking(move || engines::find_pdf_text(&validate_input(&path)?, &query)).await.map_err(err)?
 }
 
 #[tauri::command]
 async fn detect_engines() -> Vec<String> {
     tauri::async_runtime::spawn_blocking(engines::detect).await.unwrap_or_default()
-}
-
-#[tauri::command]
-async fn export_markdown_pdf(app: AppHandle, html: String, folder: Option<PathBuf>) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || engines::export_markdown_pdf(&app, &html, folder)).await.map_err(err)?
 }
 
 #[derive(Deserialize)]
@@ -284,6 +279,15 @@ fn main() {
     let context = tauri::generate_context!();
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
+    #[cfg(windows)]
+    if command.as_deref() == Some(std::ffi::OsStr::new("--prepare-runtime")) {
+        let result = (|| -> Result<bool, String> {
+            let dir = tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default()).map_err(err)?;
+            let archive = args.next().map(PathBuf::from);
+            integration::prepare_runtime(&clean_windows_path(&dir).join("engines"), archive.as_deref())
+        })();
+        std::process::exit(match result { Ok(true) => 0, Ok(false) => 10, Err(_) => 1 });
+    }
     #[cfg(windows)]
     if command.as_deref() == Some(std::ffi::OsStr::new("--install-component")) {
         let result = tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default())
@@ -364,7 +368,7 @@ fn main() {
             run_task, cancel_task, pdf_pages, pdf_page_image, pdf_reader_sizes, pdf_reader_preview, pdf_reader_text_boxes, find_pdf_text,
             pdf_tool_info, apply_pdf_tool, quit_application,
             tray::configure_tray, tray::minimize_to_tray, tray::show_main_window,
-            detect_engines, export_markdown_pdf, save_annotated_pdf, pick_pdf_pages, save_pdf_edits,
+            detect_engines, save_annotated_pdf, pick_pdf_pages, save_pdf_edits,
             integration::take_launches, integration::check_update, integration::open_update,
             integration::supports_component_install, integration::install_component,
             integration::enable_explorer_menus

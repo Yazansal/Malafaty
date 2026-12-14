@@ -21,7 +21,7 @@ declare global {
 }
 export const desktop = window.__TAURI__;
 const images = ['png','jpg','jpeg','webp','gif','bmp','tif','tiff','ico','avif','heic','svg'];
-const documents = ['pdf','doc','docx','odt','rtf','xls','xlsx','ods','csv','tsv','ppt','pptx','odp','txt','md','markdown','html','htm'];
+const documents = ['pdf','docx','txt','md','markdown','html','htm'];
 export const extensions = [...images,...documents];
 export const ext = (name:string) => name.split('.').pop()?.toLowerCase() || '';
 export const isImage = (name:string) => images.includes(ext(name));
@@ -34,8 +34,7 @@ export const fileIcon = (name:string):[string,string] => {
  const type=ext(name);
  if(type==='pdf') return ['picture_as_pdf','pdf'];
  if(isImage(name)) return ['image','image'];
- if(['csv','xls','xlsx','ods','tsv'].includes(type)) return ['table_chart','excel'];
- if(['ppt','pptx','odp'].includes(type)) return ['slideshow','ppt'];
+ if(type==='xlsx') return ['table_chart','excel'];
  return ['description','word'];
 };
 export function fileSize(bytes?:number):string {
@@ -136,7 +135,7 @@ export async function execute(task:Task,signal:AbortSignal):Promise<Result> {
    let blob:Blob;
    if(isImage(file.name) && ['png','jpg','webp'].includes(target)) {
      blob=await canvasConvert(file,target,task.width,task.quality,task.preset);
-   } else if(['md','markdown','txt','csv','tsv','html','htm'].includes(ext(item.name)) && ['txt','html'].includes(target)) {
+   } else if(['md','markdown','txt','html','htm'].includes(ext(item.name)) && ['txt','html'].includes(target)) {
      const text=await file.text();
      const isHtml=['html','htm'].includes(ext(item.name));
      if(target==='html' && isHtml) throw new Error('The selected source is already HTML.');

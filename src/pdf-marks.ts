@@ -2,9 +2,114 @@ import { chooseArtwork, loadArtwork } from './pdf-tools-ui.js';
 import { localize, tr } from './i18n.js';
 
 type MarkPoint=[number,number];
-export type Glyph=[number,[MarkPoint,MarkPoint,MarkPoint,MarkPoint]];
+export type Glyph=[number,[MarkPoint,MarkPoint,MarkPoint,MarkPoint],string];
 export type ArtworkMark={url:string;width:number;height:number};
 const distance=(a:MarkPoint,b:MarkPoint)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+// Keep text in document order. Only the transparent word boxes are positioned,
+// so a browser selection can span lines and the visible type stays PDFium's.
+const wordGlyphs=new WeakMap<Element,Glyph[]>();
+const measure=document.createElement('canvas').getContext('2d')!;
+measure.font='100px Arial, sans-serif';
+export function textLayer(glyphs:Glyph[],rotation:number,ratio:number):HTMLElement {
+ const layer=document.createElement('div');
+ layer.className='pdf-text';layer.translate=false;layer.dir='ltr';
+ if(rotation%180){
+   layer.style.width=100*ratio+'%';layer.style.height=100/ratio+'%';
+ }
+ const translate=rotation===90?'translateY(-100%)':rotation===180?'translate(-100%,-100%)':rotation===270?'translateX(-100%)':'';
+ layer.style.transform='rotate('+rotation+'deg) '+translate;
+ let letters:Glyph[]=[];
+ let line=-1,word='',left=1,top=1,right=0,bottom=0;
+ const flush=(separator:string)=>{
+   if(!word) return;
+   const span=document.createElement('span');
+   span.dir='auto';span.textContent=word+separator;
+   const width=measure.measureText(word).width/100;
+   const height=Math.max(.0001,bottom-top);
+   span.style.left=left*100+'%';span.style.top=top*100+'%';
+   span.style.fontSize=height*100+'cqh';
+   span.style.transform='scaleX('+((right-left)*ratio/(height*(width||1)))+')';
+   layer.append(span);wordGlyphs.set(span,letters);letters=[];
+   word='';left=top=1;right=bottom=0;
+ };
+ for(const glyph of glyphs){
+   const [row,quad,value]=glyph;
+   if(!value) continue;
+   if(row!==line||value.startsWith(' ')||word.length>=128) flush(row!==line?'\n':value.startsWith(' ')?' ':'');
+   word+=value.trimStart();line=row;letters.push(glyph);
+   for(const [x,y] of quad){
+     left=Math.min(left,x);right=Math.max(right,x);
+     top=Math.min(top,y);bottom=Math.max(bottom,y);
+   }
+ }
+ flush('');
+ return layer;
+}
+
+export function markMatches(layer:HTMLElement,query:string):void {
+ const text=(layer.textContent||'').toLowerCase();
+ const needle=query.trim().toLowerCase();
+ let start=needle?text.indexOf(needle):-1,offset=0;
+ for(const span of layer.children){
+   const end=offset+(span.textContent||'').length;
+   while(start>=0&&start+needle.length<=offset) start=text.indexOf(needle,start+needle.length);
+   span.toggleAttribute('data-match',start>=0&&start<end);
+   offset=end;
+ }
+}
+
+// In the whitespace beyond a line, the webview can return a caret in an
+// unrelated word. Clamp that endpoint to the nearest rendered text box.
+function textCaret(layer:HTMLElement,x:number,y:number):Range|null {
+ let best=Infinity,box:DOMRect|undefined;
+ for(const span of layer.children){
+   const rect=span.getBoundingClientRect();
+   const dx=Math.max(0,rect.left-x,x-rect.right),dy=Math.max(0,rect.top-y,y-rect.bottom);
+   const distance=dx*dx+dy*dy;
+   if(distance<best){best=distance;box=rect;}
+   if(!distance) break;
+ }
+ if(!box) return null;
+ const clamp=(v:number,start:number,end:number)=>Math.max(start+.5,Math.min(end-.5,v));
+ const caret=document.caretRangeFromPoint(clamp(x,box.left,box.right),clamp(y,box.top,box.bottom));
+ return caret&&layer.contains(caret.startContainer)?caret:null;
+}
+export function bindTextSelection(scroller:HTMLElement):void {
+ let start:MouseEvent|undefined;
+ scroller.addEventListener('mousedown',event=>{
+   start=event.button===0&&event.detail===1&&!event.shiftKey&&scroller.dataset.editorTool==='select'?event:undefined;
+ });
+ scroller.addEventListener('mouseup',event=>{
+   const origin=start;start=undefined;
+   if(!origin||Math.hypot(origin.clientX-event.clientX,origin.clientY-event.clientY)<4) return;
+   if(!(origin.target instanceof Element)||!(event.target instanceof Element)) return;
+   const layer=origin.target.closest<HTMLElement>('.pdf-text');
+   if(!layer||!layer.contains(event.target)) return;
+   if(origin.target!==layer&&event.target!==layer&&!window.getSelection()?.isCollapsed) return;
+   const from=textCaret(layer,origin.clientX,origin.clientY),to=textCaret(layer,event.clientX,event.clientY);
+   if(from&&to) window.getSelection()?.setBaseAndExtent(from.startContainer,from.startOffset,to.startContainer,to.startOffset);
+ });
+}
+
+// A selection may start or end inside a word. OCR returns whole word boxes,
+// while PDFium supplies the exact geometry of each selected character.
+export function selectedQuads(layer:HTMLElement,range:Range):MarkPoint[][] {
+ const result:Glyph[]=[];
+ for(const span of layer.children){
+   const letters=wordGlyphs.get(span);
+   if(!letters||!range.intersectsNode(span)) continue;
+   const start=range.startContainer===span.firstChild?range.startOffset:0;
+   const end=range.endContainer===span.firstChild?range.endOffset:Infinity;
+   let offset=0;
+   for(const glyph of letters){
+     const next=offset+glyph[2].trimStart().length;
+     if(next>start&&offset<end) result.push(glyph);
+     offset=next;
+   }
+ }
+ return groupQuads(result);
+}
 
 export function findTextQuads(glyphs:Glyph[],start:MarkPoint,end:MarkPoint):MarkPoint[][]{
  function closest(point:MarkPoint):number{
@@ -20,8 +125,12 @@ export function findTextQuads(glyphs:Glyph[],start:MarkPoint,end:MarkPoint):Mark
  }
  const first=closest(start),last=closest(end);
  if(first<0||last<0) return [];
+ return groupQuads(glyphs.slice(Math.min(first,last),Math.max(first,last)+1));
+}
+
+function groupQuads(glyphs:Glyph[]):MarkPoint[][] {
  const groups:Glyph[][]=[];
- for(const glyph of glyphs.slice(Math.min(first,last),Math.max(first,last)+1)){
+ for(const glyph of glyphs){
    const group=groups.at(-1),previous=group?.at(-1);
    if(previous&&group!.length<512&&previous[0]===glyph[0]&&distance(previous[1][0],glyph[1][0])<.055) group!.push(glyph);
    else groups.push([glyph]);
