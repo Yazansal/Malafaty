@@ -7,12 +7,12 @@
       <button type="button" class="editor-icon" aria-label="Redo" title="Redo (Ctrl+Y)" data-history="redo"><span class="material-symbols-outlined" aria-hidden="true">redo</span></button>
     </div>
     <div class="editor-search">
-      <span class="material-symbols-outlined" aria-hidden="true">search</span>
+      <span class="material-symbols-outlined" aria-hidden="true">editor_search</span>
       <input type="search" aria-label="Find text" placeholder="Find text" dir="auto" title="Find text (Ctrl+F)">
-      <button type="button" class="editor-icon" aria-label="Previous match" title="Previous match" data-find-prev><span class="material-symbols-outlined" aria-hidden="true">expand_less</span></button>
+      <button type="button" class="editor-icon" aria-label="Previous match" title="Previous match" data-find-prev><span class="material-symbols-outlined" aria-hidden="true">editor_expand_less</span></button>
       <button type="button" class="editor-icon" aria-label="Next match" title="Next match" data-find-next><span class="material-symbols-outlined" aria-hidden="true">expand_more</span></button>
     </div>
-    <button type="button" class="editor-action" aria-label="Convert" title="Convert original PDF" data-editor-convert><span class="material-symbols-outlined" aria-hidden="true">sync_alt</span><span>Convert</span></button>
+    <button type="button" class="editor-action" aria-label="Convert" title="Convert original PDF" data-editor-convert><span class="material-symbols-outlined" aria-hidden="true">editor_sync_alt</span><span>Convert</span></button>
     <button type="button" class="editor-save" aria-label="Save PDF" title="Save PDF (Ctrl+S)"><span class="material-symbols-outlined" aria-hidden="true">save_pdf</span><span>Save PDF</span></button>
   </section>
   <section aria-label="PDF editing toolbar" class="editor-toolbar">
@@ -58,9 +58,9 @@
     <div class="editor-divider" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize page thumbnails" aria-controls="editor-pages" aria-valuemin="128" aria-valuemax="360" title="Drag to resize. Double-click to reset."></div>
     <div class="editor-panel">
       <div class="editor-tabs">
-        <button type="button" class="editor-icon" aria-label="Toggle page thumbnails" title="Toggle page thumbnails" data-toggle-pages aria-controls="editor-pages" aria-expanded="true"><span class="material-symbols-outlined" aria-hidden="true">dock_to_left</span></button>
+        <button type="button" class="editor-icon" aria-label="Toggle page thumbnails" title="Toggle page thumbnails" data-toggle-pages aria-controls="editor-pages" aria-expanded="true"><span class="material-symbols-outlined" aria-hidden="true">editor_dock_to_left</span></button>
         <div role="tablist" aria-label="Open documents" data-editor-tabs></div>
-        <button type="button" class="editor-icon" aria-label="Open another PDF" title="Open another PDF" data-open-pdf><span class="material-symbols-outlined" aria-hidden="true">add</span></button>
+        <button type="button" class="editor-icon" aria-label="Open another PDF" title="Open another PDF" data-open-pdf><span class="material-symbols-outlined" aria-hidden="true">editor_add</span></button>
       </div>
       <div data-reader-scroll tabindex="0" aria-label="Scrollable PDF editor">
         <div class="document-media" data-reader-preview></div>
@@ -69,14 +69,14 @@
         <div class="editor-tools">
           <button type="button" class="editor-icon" aria-label="Previous page" title="Previous page"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
           <span data-editor-position>Open a PDF to edit.</span>
-          <button type="button" class="editor-icon" aria-label="Next page" title="Next page"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+          <button type="button" class="editor-icon" aria-label="Next page" title="Next page"><span class="material-symbols-outlined" aria-hidden="true">editor_chevron_right</span></button>
         </div>
         <span data-text-status></span>
         <div data-highlight-palette class="highlight-palette" role="group" aria-label="Annotation color" hidden></div>
         <div class="editor-tools" aria-label="Zoom" role="group">
-          <button type="button" class="editor-icon" aria-label="Zoom out" title="Zoom out"><span class="material-symbols-outlined" aria-hidden="true">zoom_out</span></button>
+          <button type="button" class="editor-icon" aria-label="Zoom out" title="Zoom out"><span class="material-symbols-outlined" aria-hidden="true">editor_zoom_out</span></button>
           <span id="zoom-label" class="font-mono">100%</span>
-          <button type="button" class="editor-icon" aria-label="Zoom in" title="Zoom in"><span class="material-symbols-outlined" aria-hidden="true">zoom_in</span></button>
+          <button type="button" class="editor-icon" aria-label="Zoom in" title="Zoom in"><span class="material-symbols-outlined" aria-hidden="true">editor_zoom_in</span></button>
           <button type="button" class="editor-icon" aria-label="Fit Width" title="Fit Width" data-fit="width"><span class="material-symbols-outlined" aria-hidden="true">fit_width</span></button>
           <button type="button" class="editor-icon" aria-label="Fit Page" title="Fit Page" data-fit="page"><span class="material-symbols-outlined" aria-hidden="true">fit_screen</span></button>
         </div>

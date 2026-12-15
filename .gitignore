@@ -1,5 +1,6 @@
 /dist/
 /node_modules/
+__pycache__/
 /src-tauri/gen/schemas/
 /src-tauri/target/
 

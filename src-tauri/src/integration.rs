@@ -72,22 +72,35 @@ pub fn enable_explorer_menus() -> Result<(), String> {
             titles: HashMap<String, String>,
         }
         let menus: Menus = serde_json::from_str(include_str!("../integration/generated/formats.json")).map_err(err)?;
-        let executable = std::env::current_exe().map_err(err)?;
-        let executable = executable.display();
-        let command = format!("\"{executable}\" --open -- \"%1\"");
-        let classes = RegKey::predef(HKEY_CURRENT_USER).create_subkey("Software\\Classes").map_err(err)?.0;
+        let executable = super::clean_windows_path(&std::env::current_exe().map_err(err)?);
+        let pdf_icon = executable.with_file_name("icons").join("pdf.ico");
+        let command = format!("\"{}\" --open -- \"%1\"", executable.display());
+        let user = RegKey::predef(HKEY_CURRENT_USER);
+        let classes = user.create_subkey("Software\\Classes").map_err(err)?.0;
         let set = |path: &str, name: &str, value: &str| -> Result<(), String> {
             let (key, _) = classes.create_subkey(path).map_err(err)?;
             key.set_value(name, &value).map_err(err)
         };
-        let prog_id = "Malafaty.V2.Document";
+        let document_id = "Malafaty.V2.Document";
+        let pdf_id = "Malafaty.V2.PDF";
         let app = r"Applications\malafaty.exe";
-        set(prog_id, "", "Malafaty")?;
-        set(&format!(r"{prog_id}\Application"), "ApplicationName", "Malafaty")?;
-        set(&format!(r"{prog_id}\DefaultIcon"), "", &format!("\"{executable}\",0"))?;
-        set(&format!(r"{prog_id}\shell\open\command"), "", &command)?;
+        for (id, title, icon) in [
+            (document_id, "Malafaty", &executable),
+            (pdf_id, "Malafaty PDF Document", &pdf_icon),
+        ] {
+            set(id, "", title)?;
+            set(&format!(r"{id}\Application"), "ApplicationName", "Malafaty")?;
+            set(&format!(r"{id}\DefaultIcon"), "", &format!("\"{}\",0", icon.display()))?;
+            set(&format!(r"{id}\shell\open\command"), "", &command)?;
+        }
         set(app, "FriendlyAppName", "Malafaty")?;
         set(&format!(r"{app}\shell\open\command"), "", &command)?;
+        let capabilities = format!(r"{app}\Capabilities");
+        set(&capabilities, "ApplicationName", "Malafaty")?;
+        set(&capabilities, "ApplicationDescription", "Offline PDF toolbox and file converter")?;
+        set(&format!(r"{capabilities}\FileAssociations"), ".pdf", pdf_id)?;
+        user.create_subkey(r"Software\RegisteredApplications").map_err(err)?.0
+            .set_value("Malafaty", &format!(r"Software\Classes\{capabilities}")).map_err(err)?;
         let remove_menu = |path: &str| -> Result<(), String> {
             match classes.delete_subkey_all(path) {
                 Ok(()) => Ok(()),
@@ -100,7 +113,7 @@ pub fn enable_explorer_menus() -> Result<(), String> {
             remove_menu(&format!(r"{verbs}\MalafatyV2Open"))?;
             remove_menu(&format!(r"{verbs}\MalafatyV2Convert"))?;
             for (path, value) in [(format!(r"{app}\SupportedTypes"), format!(".{extension}")),
-                                  (format!(r".{extension}\OpenWithProgids"), prog_id.to_owned())] {
+                                  (format!(r".{extension}\OpenWithProgids"), document_id.to_owned())] {
                 if let Ok(key) = classes.open_subkey_with_flags(path, winreg::enums::KEY_SET_VALUE) {
                     let _ = key.delete_value(value);
                 }
@@ -108,7 +121,15 @@ pub fn enable_explorer_menus() -> Result<(), String> {
         }
         for (extension, targets) in menus.formats {
             set(&format!(r"{app}\SupportedTypes"), &format!(".{extension}"), "")?;
-            set(&format!(r".{extension}\OpenWithProgids"), prog_id, "")?;
+            let open_with = format!(r".{extension}\OpenWithProgids");
+            if extension == "pdf" {
+                set(&open_with, pdf_id, "")?;
+                // Discard the previous Open With entry without changing the user's default.
+                let key = classes.open_subkey_with_flags(&open_with, winreg::enums::KEY_SET_VALUE).map_err(err)?;
+                let _ = key.delete_value(document_id);
+            } else {
+                set(&open_with, document_id, "")?;
+            }
             let verbs = format!(r"SystemFileAssociations\.{extension}\shell");
             let open = format!(r"{verbs}\MalafatyV2Open");
             set(&open, "MUIVerb", "Open with Malafaty")?;
@@ -123,7 +144,7 @@ pub fn enable_explorer_menus() -> Result<(), String> {
                 let action = format!(r"{convert}\shell\{name}");
                 set(&action, "MUIVerb", &menus.titles[&target])?;
                 set(&format!(r"{action}\command"), "",
-                    &format!("\"{executable}\" --convert {target} -- \"%1\""))?;
+                    &format!("\"{}\" --convert {target} -- \"%1\"", executable.display()))?;
             }
         }
         #[link(name = "shell32")]

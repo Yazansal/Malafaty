@@ -9,13 +9,13 @@ import type { ArtworkMark, Glyph } from './pdf-marks.js';
 
 const routes = {
  home:['Home','home'], convert:['File Converter','sync_alt'], import:['File Import','cloud_upload'],
- queue:['Conversion Queue & History','layers'],
+ queue:['Conversion Queue & History','queue'],
  'merge-pdf':['Merge PDF','call_merge'], 'split-pdf':['Split PDF','content_cut'],
  'compress-pdf':['Compress PDF','compress'], 'edit-pdf':['Edit PDF','edit_document'],
  'organize-pages':['Organize Pages','view_agenda'], 'ocr-pdf':['OCR & Text Extraction','document_scanner'],
  'protect-pdf':['Protect & Unlock PDF','lock'], markdown:['Markdown & HTML','code'],
- batch:['Batch Image Processing','image'], settings:['Settings','settings'], about:['About Malafaty','info'],
- 'sign-pdf':['Sign PDF','draw'], ...pdfToolRoutes
+ batch:['Batch Image Processing','batch_tools'], settings:['Settings','settings'], about:['About Malafaty','info'],
+ 'sign-pdf':['Sign PDF','sign_pdf'], ...pdfToolRoutes
 } as const;
 type Route = keyof typeof routes;
 type Recent = {name:string;path?:string;key:string;size?:number;date:number};
@@ -132,7 +132,7 @@ function notice(text:string,error=false,output?:string):void {
    control.textContent=tr(text)+' · '+tr('Open output folder');control.setAttribute('translate','no');
    control.onclick=()=>void reveal(output).catch(e=>notice(message(e),true));
    const dismiss=document.createElement('button');
-   dismiss.textContent='×';dismiss.setAttribute('aria-label','Dismiss notification');
+   dismiss.innerHTML=icon('close');dismiss.setAttribute('aria-label','Dismiss notification');
    dismiss.onclick=()=>{toast.hidden=true;};
    toast.append(control,dismiss);
  } else {
@@ -296,9 +296,9 @@ async function welcome():Promise<void> {
    {tab:'Welcome',title:'Welcome to Malafaty',text:'Convert files, edit and organize PDFs, and extract text from scans in one app.',
      links:[['code','Open source','Malafaty’s source code is available under the MIT License.'],['shield_plus','Fully offline tools','Your files stay on this device. Conversion, PDF editing, and OCR work offline.']]},
    {tab:'PDF Tools',title:'Work with PDFs',text:'Open PDF Tools in the sidebar and choose the action you need.',
-     links:[['edit_document','Edit PDF','Open a PDF, choose a tool in the top bar, then save a copy.'],['draw','Sign PDF','Draw, type, or import a signature and click where it belongs.'],['layers','Organize and prepare','Reorder pages, fill forms, add bookmarks, or crop a document.']]},
+     links:[['edit_document','Edit PDF','Open a PDF, choose a tool in the top bar, then save a copy.'],['sign_pdf','Sign PDF','Draw, type, or import a signature and click where it belongs.'],['view_agenda','Organize and prepare','Reorder pages, fill forms, add bookmarks, or crop a document.']]},
    {tab:'Convert & Batch',title:'Convert one file or a batch',text:'Drag files into Malafaty or browse for them.',
-     links:[['sync_alt','File Converter','Pick an output format and convert your selected files.'],['image','Batch Tools','Resize, compress, or convert several images together.'],['layers','Conversion Queue & History','Check progress and open the finished files from the queue.']]},
+     links:[['sync_alt','File Converter','Pick an output format and convert your selected files.'],['batch_tools','Batch Tools','Resize, compress, or convert several images together.'],['queue','Conversion Queue & History','Check progress and open the finished files from the queue.']]},
    {tab:'Shortcuts',title:'Find tools and keep work running',text:'Use the sidebar search or Ctrl+K to jump to a tool or recent file.',
      links:[['settings','Settings','Change the app language, theme, and output folder.'],['minimize','Keep Malafaty running','Closing the window keeps Malafaty running in the background. Use Quit Malafaty to exit.']]}
  ] as const;
@@ -1057,13 +1057,13 @@ function bindPdfTool(view:Route):void {
    const permissions=section('Document permissions');
    const encryption=$<HTMLSelectElement>('select',main);
    passwords.forEach(el=>{el.value='';el.autocomplete='new-password';});
-   const run=leading('Encrypt & Save PDF');
+   const run=$<HTMLButtonElement>('[data-protect-save]',main)!;
    const update=(mode:string)=>{
      outputMode=mode;const unlock=mode==='unlock';
      passwords[1].closest('label')?.toggleAttribute('hidden',unlock);
      encryption?.closest('label')?.toggleAttribute('hidden',unlock);
      if(permissions) permissions.hidden=unlock;
-     if(run) run.innerHTML=icon(unlock?'lock':'enhanced_encryption')+(unlock?' Unlock & Save PDF':' Encrypt & Save PDF');
+     run.innerHTML=icon(unlock?'unlock':'enhanced_encryption')+(unlock?' Unlock & Save PDF':' Encrypt & Save PDF');
      button('Protect PDF')?.setAttribute('aria-pressed',String(!unlock));
      button('Unlock PDF')?.setAttribute('aria-pressed',String(unlock));
    };
@@ -1120,6 +1120,7 @@ function refreshFiles():void {
    const first=files[0],card=$('#inline-import-card',main);
    setVisible(card,Boolean(first));
    if(first) {
+     $('#inline-import-icon',main)!.innerHTML=fileBadge(first.name);
      $('#inline-import-name',main)!.textContent=first.name;
      $('#inline-import-meta',main)!.textContent=files.length===1?(fileSize(first.file?.size)||'Ready'):(files.length+' files ready');
      const wash=$('#inline-import-wash',main);
@@ -1251,7 +1252,7 @@ function renderTabs():void {
      activateDocument(tabs[index]);
      $('[role=tab][aria-selected=true]',list)?.focus();
    };
-   const close=document.createElement('button');close.innerHTML=icon('close');
+   const close=document.createElement('button');close.innerHTML=icon('editor_close');
    close.setAttribute('aria-label',tr('Close document')+' · '+tab.file.name);close.title='Close document';
    click(close,()=>closeDocument(tab));
    item.append(tabButton,close);list.append(item);
@@ -1818,7 +1819,7 @@ function readerRail():void {
      return '<div class="reader-rail-row" data-order-index="'+i+'">'+
        '<button type="button" data-reader-index="'+i+'"><span class="reader-mini" data-thumbnail="'+i+'" style="aspect-ratio:'+w+'/'+h+'"></span>'+
        '<span>Page '+(i+1)+'</span></button>'+
-       '<button type="button" class="editor-page-grip" data-page-grip aria-label="Move page '+(i+1)+'" title="Drag to reorder. Use arrow keys to move.">'+icon('drag_indicator')+'</button></div>';
+       '<button type="button" class="editor-page-grip" data-page-grip aria-label="Move page '+(i+1)+'" title="Drag to reorder. Use arrow keys to move.">'+icon('editor_drag_indicator')+'</button></div>';
    }).join('');
    $$('[data-reader-index]',list).forEach(element=>click(element,()=>jumpToPage(Number(element.dataset.readerIndex))));
    bindPageOrder(list,(from,to)=>saveEditorStep(moved(pages,from,to),to));
@@ -2710,7 +2711,10 @@ function refreshJobStatus():void {
    if(current!==view)continue;
    const status=$('#'+id,main);
    setVisible(status,job?.state==='completed');
-   if(status&&job?.state==='completed') status.innerHTML=icon('check_circle')+' '+escape((job.result?.outputs.length||0)+' PDF output'+(job.result?.outputs.length===1?'':'s')+' saved');
+   if(status&&job?.state==='completed') {
+     const glyph=job.task.operation==='protect'?'verified_user':'check_circle';
+     status.innerHTML=icon(glyph)+' '+escape((job.result?.outputs.length||0)+' PDF output'+(job.result?.outputs.length===1?'':'s')+' saved');
+   }
  }
  if(running){
    const id=current==='batch'?'batch-progress-box':current==='convert'?'conv-progress-box':'';

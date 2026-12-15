@@ -35,6 +35,8 @@ export const fileIcon = (name:string):[string,string] => {
  if(type==='pdf') return ['picture_as_pdf','pdf'];
  if(isImage(name)) return ['image','image'];
  if(type==='xlsx') return ['table_chart','excel'];
+ if(type==='txt') return ['article','word'];
+ if(['md','markdown','htm','html'].includes(type)) return ['code','word'];
  return ['description','word'];
 };
 export function fileSize(bytes?:number):string {

@@ -23,29 +23,43 @@ const mimeList = types=>[...new Set(Object.values(types))].join(';')+';';
 
 function windowsHooks(){
   const classes = 'Software\\Classes';
-  const progId = 'Malafaty.V2.Document';
+  const documentId = 'Malafaty.V2.Document';
+  const pdfId = 'Malafaty.V2.PDF';
   const application = classes+'\\Applications\\malafaty.exe';
+  const capabilities = application+'\\Capabilities';
   const installed = [
-    `WriteRegStr HKCU "${classes}\\${progId}" "" "Malafaty"`,
-    `WriteRegStr HKCU "${classes}\\${progId}\\Application" "ApplicationName" "Malafaty"`,
-    `WriteRegStr HKCU "${classes}\\${progId}\\DefaultIcon" "" '"$INSTDIR\\malafaty.exe",0'`,
-    `WriteRegStr HKCU "${classes}\\${progId}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`,
     `WriteRegStr HKCU "${application}" "FriendlyAppName" "Malafaty"`,
-    `WriteRegStr HKCU "${application}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`
+    `WriteRegStr HKCU "${application}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`,
+    `WriteRegStr HKCU "${capabilities}" "ApplicationName" "Malafaty"`,
+    `WriteRegStr HKCU "${capabilities}" "ApplicationDescription" "Offline PDF toolbox and file converter"`,
+    `WriteRegStr HKCU "${capabilities}\\FileAssociations" ".pdf" "${pdfId}"`,
+    `WriteRegStr HKCU "Software\\RegisteredApplications" "Malafaty" "${capabilities}"`
   ];
-  const uninstalled = [String.raw`Delete "$INSTDIR\installation-check.txt"`,`DeleteRegKey HKCU "${classes}\\${progId}"`,`DeleteRegKey HKCU "${application}"`];
+  const uninstalled = [String.raw`Delete "$INSTDIR\installation-check.txt"`,
+    'DeleteRegValue HKCU "Software\\RegisteredApplications" "Malafaty"',`DeleteRegKey HKCU "${application}"`];
+  for(const [id, title, icon] of [[documentId,'Malafaty','malafaty.exe'],[pdfId,'Malafaty PDF Document','icons\\pdf.ico']]){
+    installed.push(
+      `WriteRegStr HKCU "${classes}\\${id}" "" "${title}"`,
+      `WriteRegStr HKCU "${classes}\\${id}\\Application" "ApplicationName" "Malafaty"`,
+      `WriteRegStr HKCU "${classes}\\${id}\\DefaultIcon" "" '"$INSTDIR\\${icon}",0'`,
+      `WriteRegStr HKCU "${classes}\\${id}\\shell\\open\\command" "" '"$INSTDIR\\malafaty.exe" --open -- "%1"'`
+    );
+    uninstalled.push(`DeleteRegKey HKCU "${classes}\\${id}"`);
+  }
   // Remove only Malafaty-owned associations left by the previous version.
+  installed.push(`DeleteRegValue HKCU "${classes}\\.pdf\\OpenWithProgids" "${documentId}"`);
   for(const ext of retired){
     const verbs = `${classes}\\SystemFileAssociations\\.${ext}\\shell`;
     installed.push(
       `DeleteRegValue HKCU "${application}\\SupportedTypes" ".${ext}"`,
-      `DeleteRegValue HKCU "${classes}\\.${ext}\\OpenWithProgids" "${progId}"`,
+      `DeleteRegValue HKCU "${classes}\\.${ext}\\OpenWithProgids" "${documentId}"`,
       `DeleteRegKey HKCU "${verbs}\\MalafatyV2Open"`,
       `DeleteRegKey HKCU "${verbs}\\MalafatyV2Convert"`
     );
   }
   for(const format of formats){
     for(const ext of Object.keys(format.types)){
+      const progId = ext==='pdf' ? pdfId : documentId;
       const association = `${classes}\\SystemFileAssociations\\.${ext}\\shell`;
       const menu = association+'\\MalafatyV2Convert';
       const openWith = `${classes}\\.${ext}\\OpenWithProgids`;

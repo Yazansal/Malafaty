@@ -8,16 +8,16 @@ export const pdfToolRoutes = {
  'pdf-contents':['Table of Contents','toc'],
  'pdf-numbers':['Page Numbers','pin'],
  'pdf-watermark':['Add Watermark','water_drop'],
- 'pdf-header-footer':['Header & Footer','view_agenda'],
+ 'pdf-header-footer':['Header & Footer','header_footer'],
  'pdf-invert':['Invert Colors','contrast'],
- 'pdf-background':['Background Color','palette'],
+ 'pdf-background':['Background Color','background_color'],
  'pdf-text-color':['Change Text Color','format_color_text'],
- 'pdf-stamps':['Add Stamps','verified'],
+ 'pdf-stamps':['Add Stamps','stamp'],
  'pdf-remove-annotations':['Remove Annotations','ink_eraser'],
  'pdf-form-filler':['Form Filler','check_box'],
- 'pdf-form-creator':['Form Creator','edit_document'],
- 'pdf-blank-pages':['Remove Blank Pages','delete'],
- 'pdf-deskew':['Deskew PDF','rotate_right'],
+ 'pdf-form-creator':['Form Creator','form_creator'],
+ 'pdf-blank-pages':['Remove Blank Pages','blank_pages'],
+ 'pdf-deskew':['Deskew PDF','deskew'],
  'pdf-layers':['OCG Manager','layers']
 } as const;
 type ExtraRoute=keyof typeof pdfToolRoutes;

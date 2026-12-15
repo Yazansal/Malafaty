@@ -78,10 +78,21 @@ try {
   const palette=page.getByRole('dialog',{name:'Command palette'});
   await palette.waitFor();
   assert(await palette.evaluate(el=>el.matches(':modal')&&getComputedStyle(el).position==='fixed'));
+  const glyph=locator=>locator.locator('svg path').getAttribute('d');
+  const routeIcon=key=>glyph(palette.locator('[data-command="'+key+'"]'));
+  const queueIcon=await routeIcon('queue');
+  const batchIcon=await routeIcon('batch');
+  const signIcon=await routeIcon('sign-pdf');
+  assert.equal(await glyph(page.locator('[data-title-queue]')),queueIcon);
+  assert.equal(await glyph(page.locator('#right-sidebar a[href="#batch"]')),batchIcon);
+  assert.equal(new Set([queueIcon,batchIcon,await routeIcon('pdf-layers')]).size,3);
   await page.keyboard.press('Escape');
   await palette.waitFor({state:'hidden'});
   const pdfIcons=page.locator('#cat-pdf a svg');
   assert.equal(await pdfIcons.count(),24);
+  const toolPaths=await pdfIcons.evaluateAll(nodes=>nodes.map(svg=>svg.querySelector('path')?.getAttribute('d')));
+  assert(toolPaths.every(Boolean)&&new Set(toolPaths).size===24,'Every PDF shortcut needs a distinct icon');
+  assert.equal(await glyph(page.locator('#cat-pdf a[href="#sign-pdf"]')),signIcon);
   assert.equal(await page.locator('#cat-pdf a[href="#pdf-viewer"]').count(),0);
   assert.equal(await pdfIcons.evaluateAll(icons=>new Set(icons.map(icon=>getComputedStyle(icon).color)).size),1);
   assert.equal(await page.locator('#cat-docs, #cat-images').count(),0);
@@ -91,12 +102,35 @@ try {
     el.getBoundingClientRect().left>=document.querySelector('#workspace').getBoundingClientRect().right-1);
   assert(await sidebarIsOnRight());
   const table=page.locator('.recent-table');
+  const pdfIcon=page.locator('[aria-controls="cat-pdf"] [data-icon="picture_as_pdf"] svg');
+  await pdfIcon.waitFor();
+  assert.equal(await pdfIcon.getAttribute('stroke'),'currentColor');
+  assert.equal(await pdfIcon.getAttribute('fill'),'none');
+  const pdfPath=await pdfIcon.locator('path').getAttribute('d');
+  assert(pdfPath);
+  const pdfArt='svg path[d="'+pdfPath+'"]';
+  assert.equal(await table.locator('[data-recent]').first().locator(pdfArt).count(),1);
   const noOverlap=await table.evaluate(el=>{
     const row=Array.from(el.querySelectorAll('tbody tr:first-child > td')).filter(cell=>getComputedStyle(cell).display!=='none');
     return row.length>=3 && row.every((cell,index)=>index===0||row[index-1].getBoundingClientRect().right<=cell.getBoundingClientRect().left+.5)
       && el.getBoundingClientRect().right<=el.closest('main').getBoundingClientRect().right;
   });
   assert(noOverlap,'Recent Files must fit without overlapping at 800 pixels');
+  await page.evaluate(()=>{window.pickFiles=['C:\\Fixtures\\Notes.md'];});
+  await page.getByRole('button',{name:'Browse Files',exact:true}).click();
+  const imported=page.locator('#inline-import-icon');
+  await imported.waitFor();
+  assert.notEqual(await glyph(imported),pdfPath,'Markdown imports must not display a PDF badge');
+  await page.getByRole('button',{name:'Dismiss import'}).click();
+  await page.evaluate(()=>{window.pickFiles=undefined;});
+
+  await page.goto(address+'/#protect-pdf');
+  const encryptIcon=await glyph(page.getByRole('button',{name:'Encrypt & Save PDF'}));
+  await page.getByRole('button',{name:'Unlock PDF',exact:true}).click();
+  const unlockIcon=await glyph(page.getByRole('button',{name:'Unlock & Save PDF'}));
+  assert.equal(new Set([encryptIcon,unlockIcon,await glyph(page.locator('#cat-pdf a[href="#protect-pdf"]'))]).size,3);
+  await page.getByRole('button',{name:'Protect PDF',exact:true}).click();
+  assert.equal(await glyph(page.getByRole('button',{name:'Encrypt & Save PDF'})),encryptIcon);
 
   await page.goto(address+'/#ocr-pdf');
   await page.getByRole('main',{name:'OCR & Text Extraction'}).waitFor();
@@ -116,11 +150,13 @@ try {
   await page.locator('[data-input-preview] img').waitFor();
   const outputs=()=>page.locator('#target-format option').evaluateAll(options=>options.map(o=>o.value).sort());
   assert.deepEqual(await outputs(),['docx','jpg','png','txt','xlsx']);
+  assert.equal(await page.locator('.file-line').locator(pdfArt).count(),1);
   await page.locator('main [data-remove]').click();
   await page.evaluate(()=>{window.pickFiles=['C:\\Fixtures\\Notes.docx'];});
   await page.getByRole('button',{name:'Add more files'}).click();
   await page.locator('main [data-remove]').waitFor();
   assert.deepEqual(await outputs(),['html','md','txt']);
+  assert.equal(await page.locator('.file-line').locator(pdfArt).count(),0);
   await page.evaluate(()=>{window.pickFiles=undefined;});
 
   await page.goto(address+'/#pdf-viewer');
@@ -130,7 +166,9 @@ try {
   await page.locator('[data-reader-preview] img[alt="Page 1"]').waitFor();
   const editorTabs=page.locator('[data-editor-tabs] [role=tab]');
   assert.equal(await editorTabs.count(),2);
+  assert.equal(await editorTabs.locator(pdfArt).count(),2);
   const firstTool=page.locator('[data-editor-mode]').first();
+  assert.notEqual(await glyph(page.locator('[data-editor-mode="draw"]')),signIcon);
   assert.equal(await firstTool.getAttribute('data-editor-mode'),'select');
   assert.equal(await firstTool.getAttribute('aria-pressed'),'true');
   const toolIcons=await page.locator('.editor-toolbar button').evaluateAll(buttons=>

@@ -10,7 +10,7 @@ An open-source desktop app for Windows and Fedora. Edit PDFs, convert files, and
 
 - **Windows 10 or 11 (x64)** — Run the release installer. PDF tools, OCR and common image conversions are included. Optionally install Pandoc (markup and DOCX input) or ImageMagick (SVG and AVIF) during setup or later in **Settings > Manage**. Only missing optional tools you select and missing WebView2 need internet.
   For upgrades, keep the recommended in-place update and the existing install folder. Setup verifies the bundled PDF and OCR files and replaces only missing or changed files. Run the same installer again to repair an installation.
-- **Fedora 44 or 45 (x86_64)** — Download the RPM and run `sudo dnf install ./malafaty-2.0.14-1.x86_64.rpm` from its folder. DNF installs the required dependencies.
+- **Fedora 44 or 45 (x86_64)** — Download the RPM and run `sudo dnf install ./malafaty-2.0.15-1.x86_64.rpm` from its folder. DNF installs the required dependencies.
 
 ## Use it
 
