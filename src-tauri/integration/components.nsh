@@ -19,6 +19,9 @@ SetFont "Segoe UI" 10
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW MalafatyOptionsShow
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE MalafatyOptionsLeave
 !include "${TAURIDIR}\integration\generated\runtime.nsh"
+!define MALAFATY_V2_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Malafaty V2"
+!include "${TAURIDIR}\integration\migrate-v2.nsh"
+Var V2Directory
 Var PandocBox
 Var MagickBox
 Var WantPandoc
@@ -124,6 +127,11 @@ Var DetailFont
   ${If} $2 == "0"
     StrCpy $3 "Installed"
     EnableWindow $${ctrl} 0
+  ${ElseIf} $V2Directory != ""
+  ${AndIf} ${FileExists} "$V2Directory\engines\${folder}\.malafaty-tool"
+  ${AndIf} ${FileExists} "$V2Directory\engines\${folder}\${command}.exe"
+    StrCpy $3 "From V2"
+    EnableWindow $${ctrl} 0
   ${ElseIf} $${state} == "1"
     ${NSD_Check} $${ctrl}
   ${EndIf}
@@ -187,7 +195,17 @@ Var DetailFont
     ShowWindow $mui.WelcomePage.Title ${SW_HIDE}
     ShowWindow $mui.WelcomePage.Text ${SW_HIDE}
     !insertmacro SetupLabel 10 19 "Choose your tools" 0x271F43 HeadingFont
-    !insertmacro SetupLabel 31 26 "PDF editing, OCR and image tools are included. Setup reuses any tools already installed." 0x544E6A ""
+    ; This page only describes the upgrade. Cancel and Back must be harmless.
+    ReadRegStr $V2Directory HKCU "${MALAFATY_V2_KEY}" "InstallLocation"
+    StrCpy $0 $V2Directory 1
+    ${If} $0 == '"'
+      StrCpy $V2Directory $V2Directory -1 1
+    ${EndIf}
+    ${If} $V2Directory != ""
+      !insertmacro SetupLabel 31 26 "Setup will remove Malafaty V2 first and reuse its tools. Your documents stay in place." 0x544E6A ""
+    ${Else}
+      !insertmacro SetupLabel 31 26 "PDF editing, OCR and image tools are included. Setup reuses any tools already installed." 0x544E6A ""
+    ${EndIf}
     !insertmacro SetupLabel 59 12 "Optional downloads" 0x6340B5 LabelFont
     !insertmacro ToolCheckbox PandocBox WantPandoc 74 "Markdown and HTML documents" 42 pandoc --version Pandoc
     !insertmacro ToolCheckbox MagickBox WantMagick 111 "SVG and AVIF images" 12 magick -version ImageMagick

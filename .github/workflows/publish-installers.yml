@@ -90,6 +90,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run desktop:build -- --bundles nsis
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/test-v2-upgrade.ps1
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $installers = @(Get-ChildItem -LiteralPath src-tauri/target/release/bundle/nsis -Filter *.exe -File)
           if ($installers.Count -ne 1 -or $installers[0].Length -eq 0) {

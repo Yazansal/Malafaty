@@ -39,6 +39,7 @@ Edit PDFs, convert documents and images, and extract text from scans on Windows 
 Choose the Windows x64 setup file or the Fedora x86_64 RPM from a release. The source ZIP contains the project files. To try the interface in this branch before a release, follow the [preview instructions](#build-from-source).
 
 - **Windows 10 or 11** requires Microsoft Edge WebView2. For a portable copy, keep the `engines` and `icons` folders beside `Malafaty.exe`.
+- **Upgrading from Malafaty V2** — save your work and quit both versions from the system tray. Starting with 3.0.9, Windows setup removes the registered V2 copy before installing Malafaty. It reuses local tools and leaves your documents and V2 app data in place.
 - **Fedora** uses system packages for tools such as Tesseract, Poppler, Pandoc and ImageMagick.
 - **Offline use** means your documents are processed locally. Update checks and downloads of optional tools need internet access. Open **Settings → Local engines** to see what is installed.
 

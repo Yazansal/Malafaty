@@ -43,6 +43,8 @@ On Windows, run these commands from the folder containing a portable build with 
 .\Malafaty.exe --self-test
 ```
 
+After building the Windows installer, run `./tests/test-v2-upgrade.ps1` in PowerShell. The [migration test](../tests/test-v2-upgrade.ps1) runs the production preinstall hook against a temporary NSIS application and an isolated registry key. It checks clean installs, V2 replacement, coexistence with a newer installation, preservation of existing tools and documents, and failure handling. It never invokes the real V2 uninstaller.
+
 ## Windows verification history
 
 ### Malafaty 3.0.8
