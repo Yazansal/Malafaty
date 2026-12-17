@@ -1,18 +1,38 @@
 {
-  "name": "malafaty-v2",
-  "version": "2.0.15",
+  "name": "malafaty",
+  "description": "Offline PDF editor and file converter for Windows and Fedora",
+  "version": "3.0.8",
   "private": true,
+  "license": "MIT",
+  "repository": "github:Yazansal/Malafaty",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "node scripts/frontend.mjs",
     "dev": "node scripts/frontend.mjs --serve",
     "desktop": "tauri dev",
+    "desktop:portable": "tauri build --no-bundle",
     "desktop:build": "tauri build",
-    "typecheck": "tsc --noEmit"
+    "installer:art": "node scripts/installer-art.mjs",
+    "test": "node tests/check-ui.mjs",
+    "typecheck": "tsc --noEmit",
+    "preview": "node scripts/frontend.mjs --preview",
+    "format": "prettier --write \"src/**/*.ts\" \"public/**/*.{css,html}\" \"scripts/*.mjs\" \"tests/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"public/**/*.{css,html}\" \"scripts/*.mjs\" \"tests/*.mjs\""
+  },
+  "prettier": {
+    "htmlWhitespaceSensitivity": "ignore",
+    "printWidth": 110,
+    "singleQuote": true,
+    "trailingComma": "all",
+    "endOfLine": "lf"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
-    "typescript": "^5.9"
+    "playwright": "^1.66.0",
+    "typescript": "^5.9",
+    "prettier": "3.6.2"
   }
 }

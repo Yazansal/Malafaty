@@ -8,6 +8,9 @@ fn main() {
             .arg("../scripts/package-runtime.mjs")
             .status()
             .expect("Node.js is required to prepare the Windows runtime");
-        assert!(result.success(), "Could not package the PDF and OCR runtime");
+        assert!(
+            result.success(),
+            "Could not package the PDF and OCR runtime"
+        );
     }
 }

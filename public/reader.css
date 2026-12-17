@@ -1,0 +1,591 @@
+/* One full-width file bar above the resizable thumbnails and the page. */
+#app-shell:has(.pdf-editor) {
+  position: relative;
+  overflow: clip;
+  grid-template-rows: clamp(49px, 8vh, 66px) minmax(0, 1fr);
+  --reader-pad: clamp(12px, 1.9vw, 32px);
+}
+#app-shell:has(.pdf-editor) > header {
+  padding-left: var(--reader-pad);
+}
+#workspace > main.pdf-editor {
+  grid-template: minmax(0, 48px) minmax(0, 1fr) / minmax(0, 1fr);
+  scrollbar-gutter: auto;
+  gap: 6px;
+  padding: 0 var(--reader-pad) 23px;
+}
+.editor-topline {
+  min-width: 0;
+  container: topline / inline-size;
+  z-index: 4;
+}
+.editor-topline .editor-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  height: 100%;
+  padding: 0;
+  gap: 10px;
+}
+.document-actions,
+.view-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--weak);
+}
+.view-actions {
+  justify-content: flex-end;
+}
+.document-actions > button,
+.view-actions > button {
+  flex: none;
+}
+.pdf-editor .editor-heading .editor-tabs {
+  max-width: 100%;
+  min-width: 0;
+  gap: 4px;
+}
+.editor-heading [data-editor-tabs] {
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.editor-heading .editor-tab {
+  min-width: min(100%, 98px);
+  max-width: 225px;
+}
+.editor-heading .editor-tab bdi {
+  font-size: 13px;
+}
+.editor-heading .editor-tab [role='tab'] {
+  padding-inline-end: 1px;
+}
+.editor-heading .editor-tab > button:last-child {
+  padding: 4px;
+}
+.editor-heading .reader-mode {
+  margin: 0;
+  padding: 6px 4px;
+  gap: 1px;
+}
+.editor-heading .reader-mode [data-mode-label] {
+  display: none;
+}
+.pdf-editor .editor-heading :is(.editor-action, .editor-save) {
+  font-size: 13px;
+  padding-inline: 10px;
+  min-height: 34px;
+}
+.pdf-editor .editor-heading .editor-action {
+  color: var(--text);
+}
+.pdf-editor .editor-heading .editor-icon[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--soft);
+}
+.editor-heading .editor-status {
+  position: relative;
+  flex-wrap: nowrap;
+  min-height: 36px;
+  border: 1px solid var(--stroke);
+  border-radius: 24px;
+  padding: 3px 6px;
+  gap: 6px;
+  color: var(--weak);
+  background: var(--panel);
+}
+.editor-status .editor-tools {
+  gap: 1px;
+  flex: none;
+}
+.editor-status .editor-tools + .editor-tools {
+  border-left: 1px solid var(--stroke);
+  padding-left: 6px;
+}
+.pdf-editor .editor-heading .editor-status button {
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+}
+.pdf-editor .editor-status button .material-symbols-outlined {
+  font-size: 17px;
+}
+.editor-counter {
+  gap: 4px;
+  font: 500 13px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.editor-counter input {
+  field-sizing: content;
+  min-width: 23px;
+  width: auto;
+  max-width: 7ch;
+  color: var(--text);
+  border: 0;
+  border-radius: 7px;
+  background: none;
+}
+.editor-counter input:is(:hover, :focus) {
+  background: var(--soft);
+  color: var(--ink);
+}
+#zoom-label {
+  min-width: 4.4ch;
+  font: 500 12px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.reader-info {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: grid;
+  text-align: center;
+  padding: 7px 13px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 4px 14px #110e291c;
+  border: 1px solid var(--stroke);
+  white-space: nowrap;
+  color: var(--text);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.reader-info [data-text-status] {
+  color: var(--weak);
+}
+.editor-status:has(.editor-counter:is(:hover, :focus-within)) .reader-info,
+.reader-info[data-placement] {
+  opacity: 1;
+}
+.find-slot {
+  position: relative;
+  flex: 0 1 178px;
+  min-width: 104px;
+}
+.pdf-editor .editor-heading .editor-search {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding-inline: 9px 5px;
+  font-size: 13px;
+  gap: 4px;
+}
+.editor-search label {
+  display: flex;
+  cursor: text;
+}
+.editor-search input {
+  width: 0;
+}
+.editor-search:focus-within {
+  border-color: var(--ink);
+}
+.pdf-editor .editor-heading .editor-search:focus-within {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: max(100%, 235px);
+  z-index: 1;
+  box-shadow: 0 0 0 4px var(--bg);
+}
+@container topline (max-width:1200px) {
+  .document-actions,
+  .view-actions {
+    gap: 3px;
+  }
+  .pdf-editor .editor-heading [data-editor-convert] {
+    padding: 0;
+    width: 32px;
+  }
+  .editor-heading [data-editor-convert] span + span {
+    display: none;
+  }
+}
+@container topline (max-width:1100px) {
+  .find-slot {
+    min-width: 32px;
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+  .pdf-editor .editor-heading .editor-search:focus-within {
+    top: calc(100% + 8px);
+    transform: none;
+    box-shadow: 0 4px 14px #110e2921;
+    background: var(--panel);
+  }
+  .pdf-editor .editor-heading .editor-search:not(:focus-within) {
+    padding: 0;
+    border: none;
+    background: transparent;
+    min-height: 32px;
+    justify-content: center;
+    gap: 0;
+  }
+  .editor-search:not(:focus-within) input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .editor-search:not(:focus-within) button {
+    display: none;
+  }
+  .editor-search:not(:focus-within):is(:hover, :has(input:not(:placeholder-shown))) {
+    color: var(--ink);
+    background: var(--soft);
+  }
+}
+@container topline (max-width:940px) {
+  .editor-topline .editor-heading {
+    gap: 5px;
+  }
+  .pdf-editor .editor-heading :is(.editor-save, .editor-action) {
+    width: 31px;
+    min-height: 31px;
+    padding: 0;
+  }
+  .editor-heading :is(.editor-save, .editor-action) span + span {
+    display: none;
+  }
+  .editor-heading .editor-tab [role='tab'] > span {
+    display: none;
+  }
+  .editor-heading .editor-tab {
+    min-width: min(76px, 100%);
+  }
+  .editor-heading .editor-tab > button:last-child {
+    min-width: 22px;
+  }
+  .editor-heading .editor-status {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  .editor-status .editor-tools + .editor-tools {
+    padding-left: 3px;
+  }
+  .pdf-editor .editor-heading .editor-status button {
+    width: 25px;
+  }
+}
+@container topline (max-width:800px) {
+  .editor-topline .editor-heading {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 4px;
+  }
+  .document-actions,
+  .view-actions {
+    gap: 1px;
+  }
+  .pdf-editor .editor-heading :is(.editor-action, .editor-icon, .editor-save, .find-slot) {
+    width: 28px;
+    min-width: 0;
+  }
+  .editor-heading .reader-mode {
+    padding-inline: 1px;
+  }
+  .editor-heading .reader-mode .material-symbols-outlined:last-of-type {
+    display: none;
+  }
+  .pdf-editor .editor-heading .editor-status button {
+    width: 23px;
+  }
+  .editor-heading .editor-tab [role='tab'] {
+    padding-inline: 5px 0;
+  }
+  .editor-heading .editor-tab bdi {
+    font-size: 12px;
+  }
+}
+
+/* The tool rail always sits on the physical right, including in Arabic. */
+.editor-body {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
+  gap: 12px;
+  container: editor / size;
+}
+.editor-grid .editor-panel {
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--surface);
+  border-radius: 20px;
+}
+.editor-panel,
+.tool-rail {
+  min-width: 0;
+  min-height: 0;
+}
+.tool-rail {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  z-index: 3;
+  --tool-size: clamp(28px, calc(5cqh - 2.4px), 37px);
+}
+.rail-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  padding: 6px 0;
+  border: 1px solid var(--stroke);
+  background: var(--panel);
+  color: var(--weak);
+  border-radius: 26px;
+  box-shadow: 0 2px 7px #1b0a360a;
+}
+.tool-rail .editor-toolbar,
+.tool-rail .editor-tools {
+  background: none;
+  border: 0;
+  padding: 0;
+  flex-flow: column nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+.tool-rail .editor-tools + .editor-tools,
+.ink-controls {
+  position: relative;
+  padding-top: 5px;
+  margin-top: 5px;
+  border-top: 1px solid var(--stroke);
+}
+.pdf-editor .tool-rail :is(.pdf-tool, .editor-icon) {
+  flex: none;
+  width: var(--tool-size);
+  height: var(--tool-size);
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.pdf-editor .tool-rail .editor-tools button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--soft);
+}
+.ink-controls {
+  display: grid;
+  justify-items: center;
+}
+.pdf-editor [data-ink-toggle]::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: var(--ink-sample);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px #12043340,
+    0 0 0 2px var(--panel),
+    0 0 0 3px var(--weak);
+}
+#ink-options {
+  position: absolute;
+  right: calc(100% + 18px);
+  bottom: -4px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  background: var(--panel);
+  padding: 10px;
+  box-shadow: 0 5px 20px #1b0a3624;
+  border-radius: 24px;
+  border: 1px solid var(--stroke);
+  white-space: nowrap;
+}
+@container editor (max-height:607px) {
+  .tool-rail {
+    --tool-size: clamp(28px, calc(9cqh - 5px), 37px);
+  }
+  .rail-content {
+    width: calc(2 * var(--tool-size) + 14px);
+    border-radius: 24px;
+  }
+  .tool-rail .editor-tools {
+    display: grid;
+    grid-template-columns: repeat(2, var(--tool-size));
+  }
+  .ink-controls {
+    width: calc(2 * var(--tool-size));
+  }
+  .tool-rail [data-editor-mode='eraser'] {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+@container editor (max-height:365px) {
+  .tool-rail .editor-toolbar {
+    display: block;
+    max-height: calc(100cqh - 58px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* Reading mode shares a single top row with the native window controls. */
+#app-shell:has(.pdf-editor[data-reading]) {
+  grid-template-rows: 60px minmax(0, 1fr);
+  --reader-pad: 14px;
+}
+#app-shell:has([data-reading]) > header {
+  grid-area: 1/1;
+  z-index: 5;
+  pointer-events: none;
+  justify-content: space-between;
+}
+#app-shell:has([data-reading]) > header > :not(.brand, .window-buttons) {
+  display: none;
+}
+#app-shell:has([data-reading]) > header :is(.brand, .window-buttons) {
+  pointer-events: auto;
+}
+#app-shell:has([data-reading]) #workspace {
+  grid-area: 1/1/3/2;
+}
+#workspace > main.pdf-editor[data-reading] {
+  grid-template-rows: 60px minmax(0, 1fr);
+  gap: 0;
+}
+[data-reading] .editor-topline {
+  margin-left: 155px;
+  margin-right: 122px;
+}
+[data-reading] .editor-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-reading] .editor-status {
+  box-shadow: var(--shadow);
+}
+.pdf-editor .rail-handle,
+.dock-handle {
+  display: none;
+}
+[data-reading] .tool-rail {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+[data-reading] .tool-rail > * {
+  pointer-events: auto;
+}
+.pdf-editor[data-reading] .rail-handle {
+  position: absolute;
+  display: flex;
+  width: 36px;
+  height: 54px;
+  right: 0;
+  color: var(--ink);
+  border: 1px solid var(--stroke);
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: 0 3px 12px #1d0d3217;
+}
+/* Let the outer edge reveal tools while keeping the scrollbar draggable. */
+[data-reading] .rail-handle::after {
+  content: '';
+  position: absolute;
+  height: 100%;
+  width: 14px;
+  right: -29px;
+}
+[data-reading] .rail-content {
+  margin-right: 42px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(14px);
+  box-shadow: 0 6px 24px #160d3021;
+  transition:
+    opacity 0.16s,
+    transform 0.22s var(--ease),
+    visibility 0s 0.22s;
+}
+.pdf-editor[data-reading] .rail-handle[aria-expanded='true'],
+.pdf-editor[data-reading]:has([data-reader-scroll]:not([data-editor-tool='select'])) .rail-handle {
+  color: var(--ink);
+  background: var(--soft);
+}
+[data-reading] .rail-handle[aria-expanded='true'] + .rail-content {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+@media (max-width: 1230px) {
+  #app-shell:has([data-reading]) .brand strong {
+    display: none;
+  }
+  [data-reading] .editor-topline {
+    margin-left: 48px;
+    margin-right: 115px;
+  }
+}
+@media (max-width: 880px) {
+  [data-reading] .editor-topline {
+    margin-left: 40px;
+    margin-right: 104px;
+  }
+  #app-shell:has([data-reading]) .brand-icon {
+    width: 29px;
+  }
+  #app-shell:has([data-reading]) .window-buttons {
+    gap: 0;
+    padding: 0;
+  }
+}
+
+/* The dock slides over the document. Neither edge panel affects the page's size. */
+#app-shell:has(.pdf-editor) .dock-handle {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: 23px;
+  width: min(65vw, 780px);
+  z-index: 7;
+  background: none;
+}
+.dock-handle::before {
+  content: '';
+  width: 92px;
+  height: 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--weak) 45%, transparent);
+}
+.dock-handle[aria-expanded='true']::before {
+  opacity: 0;
+}
+#app-shell:has(.pdf-editor) .dock {
+  position: absolute;
+  z-index: 8;
+  bottom: 10px;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  transform: translateY(calc(100% + 15px));
+  opacity: 0;
+  visibility: hidden;
+  box-shadow:
+    0 7px 26px #14072225,
+    0 0 0 1px var(--stroke);
+  transition:
+    transform 0.23s var(--ease),
+    opacity 0.18s,
+    visibility 0s 0.23s;
+}
+#app-shell:has(.pdf-editor) .dock-handle[aria-expanded='true'] + .dock {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}

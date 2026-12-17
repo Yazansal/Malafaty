@@ -1,11 +1,44 @@
-/dist/
+# JavaScript dependencies and frontend output
 /node_modules/
-__pycache__/
-/src-tauri/gen/schemas/
-/src-tauri/target/
+/dist/
+/Malafaty-Preview.html
 
+# Tauri, Cargo, and generated desktop integration
+/src-tauri/target/
+/src-tauri/gen/schemas/
+/src-tauri/integration/generated/
 /src-tauri/engine-runtime/*
 !/src-tauri/engine-runtime/NOTICE.txt
+
+# Portable builds, local test material, and conversion results
+/Windows/
+/Output/
 /desktop-build/
 /release-assets/
-/src-tauri/integration/generated/
+/design/Option-C/
+*.lnk
+*.previous
+*.log
+/playwright-report/
+/test-results/
+
+# Developer environments and local credentials
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.tsbuildinfo
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

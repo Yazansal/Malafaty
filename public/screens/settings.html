@@ -1,98 +1,295 @@
-<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-6 overflow-y-auto">
-        <section class="flex flex-wrap items-center justify-between gap-4">
-          <div class="flex flex-col gap-0.5">
-            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Settings</h1>
-          </div>
-        </section>
-        <section class="appearance-settings rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4" aria-labelledby="appearance-title">
-          <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
-            <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">palette</span>
-            <h2 id="appearance-title" class="font-title text-title-lg text-dark-on-surface">Appearance &amp; language</h2>
-          </div>
-          <div class="appearance-options">
-            <label data-language-picker><span>App language</span></label>
-            <label><span>Theme mode</span>
-              <select class="field" data-theme-mode>
-                <option value="dark">Dark</option>
-                <option value="light">Light</option>
-                <option value="system">Match system</option>
-              </select>
-            </label>
-            <label><span>Window backdrop</span>
-              <select class="field" data-backdrop>
-                <option value="mica">Frosted glass</option>
-                <option value="opaque">Opaque</option>
-              </select>
-            </label>
-          </div>
-          <fieldset class="theme-picker">
-            <legend>Color theme</legend>
-            <div class="theme-options"></div>
-          </fieldset>
-          <label class="appearance-toggle">
-            <span>
-              <span class="font-title text-title-md">Borderless UI</span>
-              <span id="borderless-description">Use square corners and hide panel borders.</span>
-            </span>
-            <input type="checkbox" role="switch" class="setting-switch" aria-label="Borderless UI" aria-describedby="borderless-description" data-borderless-switch>
-          </label>
-        </section>
-        <section aria-label="Output and file handling" class="rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
-          <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
-            <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">folder_copy</span>
-            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Output &amp; File Handling</h2>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <label class="flex flex-col gap-1.5">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Default output folder</span>
-              <div class="flex items-center gap-1.5 min-w-0">
-                <input type="text" dir="auto" value="C:\Users\Documents\Malafaty\Output" readonly class="flex-1 min-w-0 h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface-variant focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
-                <button type="button" class="shrink-0 h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant hover:bg-dark-surface-hover text-body-sm text-dark-on-surface">Browse</button>
-              </div>
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Default naming template</span>
-              <input type="text" dir="auto" value="{filename}_converted" class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant text-body-sm font-mono text-dark-on-surface focus:outline-none focus:border-accent-violet focus-visible:ring-2 focus-visible:ring-accent-highlight">
-            </label>
-          </div>
-          <div class="flex flex-col gap-3 pt-1">
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Open output folder after conversion</div>
-                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Open the folder whenever a conversion finishes.</div>
-              </div>
-              <input type="checkbox" role="switch" class="setting-switch" data-reveal-folder aria-label="Open output folder after conversion">
-            </div>
-          </div>
-        </section>
-        <section aria-label="Local processing engine" class="rounded-xl bg-dark-surface-elevated/85 glass-card border border-dark-outline-variant p-5 flex flex-col gap-4">
-          <div class="flex items-center gap-2.5 border-b border-dark-outline-variant pb-3">
-            <span class="material-symbols-outlined text-[20px] text-accent-highlight" aria-hidden="true">memory</span>
-            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Local Processing Engine</h2>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Local OCR language packs</span>
-              <div class="h-9 px-3 rounded bg-dark-surface border border-dark-outline-variant flex items-center justify-between gap-2">
-                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface truncate">Available languages depend on your Tesseract installation</span>
-                <button type="button" class="text-label-sm font-label text-accent-highlight hover:underline shrink-0">Manage</button>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section aria-label="Storage and reset" class="rounded-xl bg-dark-surface border border-dark-outline-variant p-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Temporary conversion cache</div>
-            <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Manage temporary conversion files</div>
-          </div>
-          <div class="flex items-center gap-2.5">
-            <button type="button" data-origin-click="this.querySelector(&#39;span&#39;).textContent=&#39;Cache Cleared (0 MB)&#39;" class="px-3.5 py-2 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface">
-              <span data-design-text-token="label-lg" class="font-label text-label-lg">Clear Cache</span>
-            </button>
-            <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-dark-surface-elevated border border-error/50 hover:bg-error/15 text-dark-on-surface">
-              <span class="material-symbols-outlined text-[17px] text-error" aria-hidden="true">restart_alt</span>
-              <span data-design-text-token="label-lg" class="font-label text-label-lg">Reset to Defaults</span>
-            </button>
-          </div>
-        </section>
-      </main>
+<main class="preferences">
+  <div class="pref-heading">
+    <h1>Settings</h1>
+    <a href="#about" class="link">
+      <span>About Malafaty</span>
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+    </a>
+  </div>
+  <div class="pref-tabs" role="tablist" aria-label="Settings">
+    <button
+      type="button"
+      id="tab-appearance"
+      role="tab"
+      aria-controls="prefs-appearance"
+      aria-selected="true"
+      tabindex="0"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">palette</span>
+      <span>Appearance</span>
+    </button>
+    <button
+      type="button"
+      id="tab-output"
+      role="tab"
+      aria-controls="prefs-output"
+      aria-selected="false"
+      tabindex="-1"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">folder_open</span>
+      <span>Files &amp; output</span>
+    </button>
+    <button
+      type="button"
+      id="tab-system"
+      role="tab"
+      aria-controls="prefs-system"
+      aria-selected="false"
+      tabindex="-1"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">pref_monitor</span>
+      <span>System</span>
+    </button>
+    <button
+      type="button"
+      id="tab-engines"
+      role="tab"
+      aria-controls="prefs-engines"
+      aria-selected="false"
+      tabindex="-1"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">memory</span>
+      <span>Local engines</span>
+    </button>
+  </div>
+  <section id="prefs-appearance" role="tabpanel" aria-labelledby="tab-appearance" class="appearance-settings">
+    <div class="pref-heading">
+      <h2 id="pref-color-title">Color theme</h2>
+      <div class="mode-choice" role="radiogroup" aria-label="Theme mode">
+        <label>
+          <input type="radio" name="theme-mode" value="light" data-theme-mode />
+          <span class="material-symbols-outlined" aria-hidden="true">pref_sun</span>
+          <span>Light</span>
+        </label>
+        <label>
+          <input type="radio" name="theme-mode" value="dark" data-theme-mode />
+          <span class="material-symbols-outlined" aria-hidden="true">pref_moon</span>
+          <span>Dark</span>
+        </label>
+        <label>
+          <input type="radio" name="theme-mode" value="system" data-theme-mode />
+          <span class="material-symbols-outlined" aria-hidden="true">pref_monitor</span>
+          <span>System</span>
+        </label>
+      </div>
+    </div>
+    <div class="theme-options" role="radiogroup" aria-labelledby="pref-color-title"></div>
+    <div class="pref-group">
+      <div class="pref-row">
+        <span class="pref-icon sky">
+          <span class="material-symbols-outlined" aria-hidden="true">pref_world</span>
+        </span>
+        <span class="pref-copy">
+          <strong><span id="pref-language">App language</span></strong>
+        </span>
+        <span class="pref-select" data-language-picker>
+          <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+        </span>
+      </div>
+      <div class="pref-row">
+        <span class="pref-icon lilac">
+          <span class="material-symbols-outlined" aria-hidden="true">layers</span>
+        </span>
+        <span class="pref-copy">
+          <strong><label for="pref-backdrop">Window backdrop</label></strong>
+        </span>
+        <span class="pref-select">
+          <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+          <select id="pref-backdrop" class="field" data-backdrop>
+            <option value="mica">Frosted glass</option>
+            <option value="opaque">Opaque</option>
+          </select>
+        </span>
+      </div>
+      <label class="pref-row">
+        <span class="pref-icon mint">
+          <span class="material-symbols-outlined" aria-hidden="true">pref_square</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Borderless UI</strong>
+          <span class="pref-note">Use square corners and hide panel borders.</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          class="setting-switch"
+          aria-label="Borderless UI"
+          data-borderless-switch
+        />
+      </label>
+    </div>
+  </section>
+  <section id="prefs-output" role="tabpanel" aria-labelledby="tab-output" hidden>
+    <h2>Converted files</h2>
+    <div class="pref-group">
+      <div class="pref-row">
+        <span class="pref-icon amber">
+          <span class="material-symbols-outlined" aria-hidden="true">folder_open</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Output folder</strong>
+          <span class="pref-note">
+            <input
+              type="text"
+              class="output-path"
+              dir="auto"
+              readonly
+              aria-label="Default output folder"
+              data-output-folder
+            />
+          </span>
+        </span>
+        <button type="button" class="btn" data-browse-folder><span>Browse</span></button>
+      </div>
+      <label class="pref-row">
+        <span class="pref-icon sky">
+          <span class="material-symbols-outlined" aria-hidden="true">description</span>
+        </span>
+        <span class="pref-copy">
+          <strong>File name template</strong>
+          <span class="pref-note"><bdi translate="no" data-name-example></bdi></span>
+        </span>
+        <input type="text" class="field" dir="auto" aria-label="Default naming template" data-naming />
+      </label>
+      <label class="pref-row">
+        <span class="pref-icon mint">
+          <span class="material-symbols-outlined" aria-hidden="true">folder_copy</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Open folder after conversion</strong>
+          <span class="pref-note">Show the saved files when a job finishes.</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          class="setting-switch"
+          aria-label="Open output folder after conversion"
+          data-reveal-folder
+        />
+      </label>
+      <div class="pref-row">
+        <span class="pref-icon lilac">
+          <span class="material-symbols-outlined" aria-hidden="true">cleaning_services</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Preview cache</strong>
+          <span class="pref-note">Clear temporary PDF previews.</span>
+        </span>
+        <button type="button" class="link" data-clear-cache>
+          <span>Clear cache</span>
+          <span class="material-symbols-outlined" aria-hidden="true">cleaning_services</span>
+        </button>
+      </div>
+    </div>
+  </section>
+  <section id="prefs-system" role="tabpanel" aria-labelledby="tab-system" hidden>
+    <h2 data-platform>System</h2>
+    <div class="pref-group">
+      <label class="pref-row" data-desktop>
+        <span class="pref-icon sky">
+          <span class="material-symbols-outlined" aria-hidden="true">minimize</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Minimize to the system tray</strong>
+          <span class="pref-note">Keep Malafaty off the taskbar when minimized.</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          class="setting-switch"
+          aria-label="Minimize to the system tray"
+          data-minimize-tray
+        />
+      </label>
+      <div class="pref-row" data-windows>
+        <span class="pref-icon amber">
+          <span class="material-symbols-outlined" aria-hidden="true">folder_open</span>
+        </span>
+        <span class="pref-copy">
+          <strong>File Explorer menus</strong>
+          <span class="pref-note">Convert files from the right-click menu.</span>
+        </span>
+        <button type="button" class="btn" data-enable-explorer><span>Enable menus</span></button>
+      </div>
+      <div class="pref-row" data-desktop>
+        <span class="pref-icon mint">
+          <span class="material-symbols-outlined" aria-hidden="true">power_settings_new</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Background operation</strong>
+          <span class="pref-note">Closing the window keeps Malafaty running.</span>
+        </span>
+        <button type="button" class="btn" data-quit-app><span>Quit Malafaty</span></button>
+      </div>
+      <div class="pref-row">
+        <span class="pref-icon rose">
+          <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Reset settings</strong>
+          <span class="pref-note">Restore the original preferences.</span>
+        </span>
+        <button type="button" class="link reset-settings" data-reset-settings>
+          <span>Reset to defaults</span>
+        </button>
+      </div>
+    </div>
+  </section>
+  <section id="prefs-engines" role="tabpanel" aria-labelledby="tab-engines" hidden>
+    <h2>Local processing</h2>
+    <div class="pref-group" data-engines>
+      <div class="pref-row">
+        <span class="pref-icon mint">
+          <span class="material-symbols-outlined" aria-hidden="true">document_scanner</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Text recognition</strong>
+          <span class="pref-note">Tesseract OCR and installed language packs</span>
+        </span>
+        <button type="button" class="link" data-show-languages>
+          <span>Languages</span>
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+      <div class="pref-row">
+        <span class="pref-icon lilac">
+          <span class="material-symbols-outlined" aria-hidden="true">memory</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Installed engines</strong>
+          <span class="pref-note">See which tools are available on this device.</span>
+        </span>
+        <button type="button" class="btn" data-check-engines>
+          <span>Check engines</span>
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+        </button>
+      </div>
+      <div class="pref-row" data-component="Pandoc" hidden>
+        <span class="pref-icon sky">
+          <span class="material-symbols-outlined" aria-hidden="true">description</span>
+        </span>
+        <span class="pref-copy">
+          <strong>Pandoc</strong>
+          <span class="pref-note"><bdi dir="ltr" translate="no">Markdown, HTML, DOCX · 42 MiB</bdi></span>
+        </span>
+        <button type="button" class="link" data-install="pandoc">
+          <span>Install</span>
+          <span class="material-symbols-outlined" aria-hidden="true">download</span>
+        </button>
+      </div>
+      <div class="pref-row" data-component="ImageMagick" hidden>
+        <span class="pref-icon amber">
+          <span class="material-symbols-outlined" aria-hidden="true">image</span>
+        </span>
+        <span class="pref-copy">
+          <strong>ImageMagick</strong>
+          <span class="pref-note"><bdi dir="ltr" translate="no">SVG, AVIF · 12 MiB</bdi></span>
+        </span>
+        <button type="button" class="link" data-install="magick">
+          <span>Install</span>
+          <span class="material-symbols-outlined" aria-hidden="true">download</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</main>

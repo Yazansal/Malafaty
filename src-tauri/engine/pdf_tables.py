@@ -1,4 +1,5 @@
 """Export selectable PDF tables to an Excel workbook."""
+
 import sys
 from pathlib import Path
 

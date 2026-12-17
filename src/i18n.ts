@@ -1,5 +1,189 @@
-const arabic: Record<string,string> = Object.fromEntries(
- `home|الرئيسية
+const arabic: Record<string, string> = Object.fromEntries(
+  `attached files|الملفات المرفقة
+convert to|تحويل إلى
+word document (.docx)|مستند وورد (.docx)
+excel spreadsheet (.xlsx)|جدول إكسل (.xlsx)
+plain text (.txt)|نص عادي (.txt)
+quality|الجودة
+high|عالية
+balanced|متوازنة
+compact|حجم صغير
+output format|تنسيق الإخراج
+1920 px (fhd)|١٩٢٠ بكسل (FHD)
+50% of original|٥٠٪ من الحجم الأصلي
+confirm password|تأكيد كلمة المرور
+encryption|التشفير
+allow printing|السماح بالطباعة
+english|الإنجليزية
+arabic|العربية
+export txt|تصدير TXT
+place a preset or custom stamp near the top of the page.|ضع ختمًا جاهزًا أو مخصصًا بالقرب من أعلى الصفحة.
+preset|نموذج جاهز
+approved|مقبول
+rejected|مرفوض
+draft|مسودة
+confidential|سرّي
+custom|مخصص
+stamp text|نص الختم
+opacity (%)|العتامة (٪)
+color|اللون
+trim the visible page area. margins are measured in pdf points (72 points per inch).|اقصص الجزء الظاهر من الصفحة. تُقاس الهوامش بالنقاط (٧٢ نقطة في البوصة).
+left|اليسار
+top|الأعلى
+right|اليمين
+bottom|الأسفل
+detect and remove visually blank pages from the selected range.|اكتشف الصفحات الفارغة في النطاق المحدد وأزِلها.
+straighten scanned pages. pages that need correction are saved as images.|عدّل ميل الصفحات الممسوحة ضوئيًا. تُحفظ الصفحات التي تحتاج إلى تصحيح على شكل صور.
+insert linked contents pages at the start of the document using its bookmarks.|أدرج فهرسًا بروابط في بداية المستند باستخدام إشاراته المرجعية.
+edit bookmark titles and destinations. increase nesting to make a bookmark a child of the preceding entry.|حرّر عناوين الإشارات المرجعية ووجهاتها. زِد مستوى التداخل لجعل الإشارة فرعية ضمن الإشارة السابقة.
+use {page} for the page number, {total} for the selected page count, and {date} for today’s date.|استخدم {page} لرقم الصفحة و{total} لعدد الصفحات المحددة و{date} لتاريخ اليوم.
+header|رأس الصفحة
+footer|تذييل الصفحة
+alignment|المحاذاة
+center|الوسط
+set a starting number and position. use {page} for the page number and {total} for the number of selected pages.|حدّد رقم البداية والموضع. استخدم {page} لرقم الصفحة و{total} لعدد الصفحات المحددة.
+number format|تنسيق الرقم
+start at|البدء من
+position|الموضع
+bottom center|أسفل الوسط
+bottom left|أسفل اليسار
+bottom right|أسفل اليمين
+top center|أعلى الوسط
+top left|أعلى اليسار
+top right|أعلى اليمين
+rename pdf layers and choose which are visible when the document opens.|غيّر أسماء طبقات المستند وحدّد ما يظهر منها عند فتحه.
+this pdf has no optional content layers.|لا يحتوي هذا المستند على طبقات محتوى اختيارية.
+lossless|دون فقدان الجودة
+place a centered text or image watermark over the selected pages.|ضع علامة مائية نصية أو صورة في منتصف الصفحات المحددة.
+angle (°)|الزاوية (°)
+place a color behind page content. existing opaque backgrounds can cover it.|ضع لونًا خلف محتوى الصفحة. قد تخفيه الخلفيات المعتمة الموجودة.
+recolor text in the entire pdf. text in scanned images stays part of the image.|غيّر لون النص في المستند بأكمله. تبقى النصوص الممسوحة ضوئيًا جزءًا من الصورة.
+invert the colors of the selected pdf pages.|اعكس ألوان الصفحات المحددة.
+fill interactive fields and save an editable copy of the form.|املأ الحقول التفاعلية واحفظ نسخة قابلة للتحرير من النموذج.
+this pdf has no supported editable form fields.|لا يحتوي هذا المستند على حقول نموذج مدعومة قابلة للتحرير.
+place interactive fields using percentages measured from the top-left of each page.|حدّد مواضع الحقول التفاعلية باستخدام نسب مئوية من أعلى يسار الصفحة.
+text|نص
+left (%)|من اليسار (٪)
+top (%)|من الأعلى (٪)
+width (%)|العرض (٪)
+height (%)|الارتفاع (٪)
+open markdown|فتح ماركداون
+preview|معاينة
+your formatted document will appear here.|سيظهر المستند المنسّق هنا.
+pause queue|إيقاف مؤقت
+resume queue|استئناف المعالجة
+enable explorer menus|تفعيل قوائم مستكشف الملفات
+all pages · e.g. 1-3, 5|كل الصفحات · مثل 1-3, 5
+pdf to word|من PDF إلى Word
+pdf to text|من PDF إلى نص
+pdf to excel|من PDF إلى Excel
+png to jpg|من PNG إلى JPG
+jpg to webp|من JPG إلى WebP
+review|معاينة
+review changes|معاينة التغييرات
+editable text and tables|نص وجداول قابلة للتحرير
+preserve appearance (page images)|الحفاظ على المظهر (صور الصفحات)
+save copy|حفظ نسخة
+more pdf tools|المزيد من أدوات PDF
+tools open the original file. save a copy first to include your edits.|تفتح الأدوات الملف الأصلي. احفظ نسخة أولًا لتضمين تعديلاتك.
+appearance|المظهر
+files & output|الملفات والمخرجات
+system|النظام
+converted files|الملفات المحوّلة
+file name template|قالب اسم الملف
+open folder after conversion|فتح المجلد بعد التحويل
+show the saved files when a job finishes.|عرض الملفات المحفوظة عند انتهاء المهمة.
+preview cache|ذاكرة المعاينات
+clear temporary pdf previews.|حذف معاينات PDF المؤقتة.
+windows integration|التكامل مع ويندوز
+minimize to the system tray|تصغير إلى علبة النظام
+keep malafaty off the taskbar when minimized.|إخفاء ملفاتي من شريط المهام عند التصغير.
+file explorer menus|قوائم مستكشف الملفات
+convert files from the right-click menu.|تحويل الملفات من قائمة النقر بالزر الأيمن.
+enable menus|تفعيل القوائم
+closing the window keeps malafaty running.|يظل ملفاتي قيد التشغيل عند إغلاق النافذة.
+reset settings|إعادة ضبط الإعدادات
+restore the original preferences.|استعادة الإعدادات الأصلية.
+text recognition|التعرّف على النصوص
+tesseract ocr and installed language packs|محرك Tesseract وحزم اللغات المثبّتة
+see which tools are available on this device.|تعرّف على الأدوات المتاحة على هذا الجهاز.
+check engines|فحص المحركات
+install|تثبيت
+checking…|جارٍ الفحص…
+no supported ocr languages installed.|لا توجد حزم لغات مدعومة للتعرّف على النصوص.
+could not check ocr languages.|تعذّر التحقق من لغات التعرّف على النصوص.
+edit pdfs, convert documents and images, and extract text from scans.|حرّر ملفات PDF وحوّل المستندات والصور واستخرج النصوص من الصفحات الممسوحة ضوئيًا.
+pdf, image conversion and text recognition|معالجة ملفات PDF وتحويل الصور والتعرّف على النصوص
+formats & ocr languages|الصيغ ولغات التعرّف على النصوص
+supported file types and language packs|أنواع الملفات وحزم اللغات المدعومة
+third-party software and fonts|برامج الجهات الخارجية والخطوط
+your files stay on your device. no account required.|تبقى ملفاتك على جهازك دون الحاجة إلى حساب.
+install imagemagick in settings > local engines, then retry.|ثبّت ImageMagick من الإعدادات ضمن المحركات المحلية ثم أعد المحاولة.
+install pandoc in settings > local engines, then retry.|ثبّت Pandoc من الإعدادات ضمن المحركات المحلية ثم أعد المحاولة.
+output & system|المخرجات والنظام
+local engines|المحركات المحلية
+licenses|التراخيص
+check for updates|البحث عن تحديثات
+open malafaty desktop to check for updates.|افتح تطبيق ملفاتي لسطح المكتب للبحث عن تحديثات.
+no newer release found.|أنت تستخدم أحدث إصدار.
+could not check for updates. try again when online.|تعذّر البحث عن تحديثات. حاول مجددًا عند الاتصال بالإنترنت.
+search malafaty|البحث في ملفاتي
+back to your files|العودة إلى ملفاتك
+open a pdf or drop one here to get started.|افتح ملف PDF أو أفلته هنا للبدء.
+open files|فتح ملفات
+quick conversions|تحويلات سريعة
+scan to text|استخراج النص
+contents|الفهرس
+batch images|معالجة الصور
+skip tour|تخطّي الجولة
+choose all tools to see every pdf tool.|اختر «كل الأدوات» لاستعراض جميع أدوات PDF.
+choose a tool on the right or press f11 for reading mode.|اختر أداة من اليمين أو اضغط على F11 لتفعيل وضع القراءة.
+press ctrl+k to find a tool or recent file.|اضغط Ctrl+K للبحث عن أداة أو ملف حديث.
+filter tools…|تصفية الأدوات…
+edit & sign|التحرير والتوقيع
+remove marks|إزالة التعليقات
+protect & unlock|الحماية وإلغاء القفل
+organize|تنظيم
+crop|اقتصاص
+blank pages|صفحات فارغة
+structure|بنية المستند
+bookmarks|الإشارات المرجعية
+header & footer|رأس الصفحة وتذييلها
+layers|الطبقات
+design & forms|التصميم والنماذج
+watermark|علامة مائية
+background|الخلفية
+text color|لون النص
+more tools|أدوات أخرى
+unpin|إلغاء التثبيت
+drop files here or browse|أفلِت ملفاتك هنا أو تصفّح الجهاز
+drop a pdf here or browse|أفلِت ملف PDF هنا أو تصفّح الجهاز
+choose images|اختيار الصور
+choose pdfs|اختيار ملفات PDF
+open a scan|فتح نسخة ممسوحة ضوئيًا
+filename|اسم الملف
+save to|الحفظ في
+max width|أقصى عرض
+merged file|الملف المدمج
+files merge from top to bottom. adjust each range to skip pages.|تُدمج الملفات من الأعلى إلى الأسفل. عدّل نطاق الصفحات لكل ملف لتخطّي بعض الصفحات.
+image quality|جودة الصور
+smallest|أصغر حجم
+best for email|مناسب للبريد الإلكتروني
+clear text and smaller photos|نص واضح وصور أصغر حجمًا
+keep original image quality|الحفاظ على جودة الصور الأصلية
+enter ranges, or leave the field empty to save each selected page separately.|أدخل النطاقات أو اترك الحقل فارغًا لحفظ كل صفحة محددة على حدة.
+drag pages to reorder them, or use the arrow keys.|اسحب الصفحات لإعادة ترتيبها أو استخدم مفاتيح الأسهم.
+document password|كلمة مرور المستند
+recognize text|التعرّف على النص
+languages|اللغات
+extracted text|النص المستخرج
+filter history…|تصفية السجلّ…
+filter history|تصفية السجل
+filter recent…|تصفية الملفات الأخيرة…
+all files|كل الملفات
+development (3.0)|نسخة التطوير (3.0)
+page|الصفحة
+home|الرئيسية
 file converter|محوّل الملفات
 file import|استيراد الملفات
 conversion queue & history|قائمة التحويل وسجلّه
@@ -13,7 +197,6 @@ edit bookmarks|تحرير الإشارات المرجعية
 table of contents|جدول المحتويات
 page numbers|ترقيم الصفحات
 add watermark|إضافة علامة مائية
-header & footer|رأس الصفحة وتذييلها
 invert colors|عكس الألوان
 background color|لون الخلفية
 change text color|تغيير لون النص
@@ -63,7 +246,6 @@ ocr & text extraction|التعرّف الضوئي واستخراج النص
 ocr pdf|التعرّف الضوئي في PDF
 ocr|التعرّف الضوئي
 protect & unlock pdf|حماية ملفات PDF وإلغاء قفلها
-protect & unlock|الحماية وإلغاء القفل
 markdown & html|ماركداون وHTML
 batch image processing|معالجة الصور دفعة واحدة
 batch tools|أدوات المعالجة المجمّعة
@@ -74,10 +256,6 @@ pdf tools|أدوات PDF
 tools|الأدوات
 tools navigation|التنقّل بين الأدوات
 tool categories|فئات الأدوات
-collapse tools sidebar|طيّ الشريط الجانبي
-expand tools sidebar|توسيع الشريط الجانبي
-collapse sidebar|طيّ الشريط الجانبي
-expand sidebar|توسيع الشريط الجانبي
 local processing|المعالجة المحلية
 local|محلي
 malafaty logo|شعار ملفاتي
@@ -143,7 +321,6 @@ all|الكل
 documents|المستندات
 images|الصور
 filter recent...|تصفية الملفات الأخيرة…
-filter recent…|تصفية الملفات الأخيرة…
 view mode|طريقة العرض
 list view|عرض القائمة
 grid view|عرض الشبكة
@@ -243,16 +420,34 @@ selectable text|نص قابل للتحديد
 text unavailable|النص غير متاح
 no text · try ocr|لا يوجد نص · جرّب التعرّف الضوئي
 text is ready to select and copy.|النص جاهز للتحديد والنسخ.
-no text was recognized.|لم يتم التعرّف على أي نص.
+no text was recognized.|تعذّر التعرّف على النص.
 pdf editing toolbar|شريط أدوات محرّر PDF
 annotation tools|أدوات التعليق
 markup tools|أدوات التأشير
 page actions|إجراءات الصفحة
 annotation color|لون التعليق
+reading mode|وضع القراءة
+reading mode (f11)|وضع القراءة (F11)
+exit reading mode (esc)|إنهاء وضع القراءة (Esc)
+text size and color|حجم النص ولونه
+continuous|تمرير مستمر
+page by page|صفحة بصفحة
+scrolling mode|نمط التمرير
+side by side|عرض جنبًا إلى جنب
+exit side by side|إنهاء العرض جنبًا إلى جنب
+second pdf|ملف PDF الثاني
+editing|قيد التحرير
+edit|تحرير
+edit this document|تحرير هذا المستند
+open another pdf|فتح ملف PDF آخر
+choose another pdf to view side by side.|اختر ملف PDF آخر لعرض الملفين جنبًا إلى جنب.
+choose a different pdf.|اختر ملف PDF مختلفًا.
 pan|تحريك الصفحة
 highlight|تمييز
 add text|إضافة نص
 text to add|النص المراد إضافته
+type here|اكتب هنا
+enter to finish, shift+enter for a new line, escape to cancel|اضغط Enter للإنهاء، وShift+Enter لسطر جديد، وEsc للإلغاء
 text size|حجم النص
 small|صغير
 medium|متوسط
@@ -367,7 +562,6 @@ resize 50%|تقليل الحجم إلى 50٪
 queued image files|الصور المنتظرة
 image processing rules|قواعد معالجة الصور
 image rules|قواعد الصور
-max width|أقصى عرض
 keep original|الحفاظ على الأصل
 compression quality|جودة الضغط
 output:|المخرجات:
@@ -416,7 +610,6 @@ cancelled|أُلغيت
 running|قيد التشغيل
 queued|في الانتظار
 filter history...|تصفية السجلّ…
-filter history…|تصفية السجلّ…
 conversion|التحويل
 output size|حجم المخرجات
 status|الحالة
@@ -426,7 +619,6 @@ re-run conversion|إعادة التحويل
 retry conversion|إعادة محاولة التحويل
 retry|إعادة المحاولة
 no matching history.|لا توجد نتائج مطابقة في السجلّ.
-local engines|المحركات المحلية
 output and file handling|المخرجات وإدارة الملفات
 output & file handling|المخرجات وإدارة الملفات
 default output folder|مجلد المخرجات الافتراضي
@@ -497,13 +689,13 @@ dismiss notification|إغلاق الإشعار
 download the new version from github when you're ready.|نزّل الإصدار الجديد من GitHub عندما تكون جاهزًا.
 download update|تنزيل التحديث
 later|لاحقًا
-images to pdf|الصور to PDF
+images to pdf|من الصور إلى PDF
 unpin pdf to word|إلغاء تثبيت PDF to Word
 unpin pdf to text|إلغاء تثبيت PDF to Text
 no shared output format|لا توجد صيغة إخراج مشتركة
 unpin pdf to excel|إلغاء تثبيت PDF to Excel
 unpin png to jpg|إلغاء تثبيت PNG to JPG
-unpin images to pdf|إلغاء تثبيت الصور to PDF
+unpin images to pdf|إلغاء تثبيت التحويل من الصور إلى PDF
 unpin jpg to webp|إلغاء تثبيت JPG to WebP
 import files|استيراد الملفات
 attach files for local conversion.|أرفق الملفات لتحويلها محليًا.
@@ -520,7 +712,6 @@ no supported files were selected.|لم تُحدّد ملفات مدعومة.
 there is no text to copy.|لا يوجد نص لنسخه.
 copied extracted text.|تم نسخ النص المستخرج.
 text extraction complete.|اكتمل استخراج النص.
-no text was recognized.|تعذّر التعرّف على النص.
 no matches found.|لم يُعثر على نتائج مطابقة.
 open malafaty desktop to save page changes.|افتح تطبيق ملفاتي لحفظ تغييرات الصفحات.
 open malafaty desktop to view installed engines.|افتح تطبيق ملفاتي لعرض المحركات المثبّتة.
@@ -529,141 +720,187 @@ open a pdf with the local pdf engine first.|افتح ملف PDF باستخدام
 choose an output folder in settings.|اختر مجلد المخرجات من الإعدادات.
 remove from recent files|إزالة من الملفات الأخيرة
 pdf saved.|تم حفظ ملف PDF.
-malafaty desktop engine|محرك ملفاتي لسطح المكتب`.trim().split('\n').map(row=>row.split('|',2))
+malafaty desktop engine|محرك ملفاتي لسطح المكتب`
+    .trim()
+    .split('\n')
+    .map((row) => row.split('|', 2)),
 );
 
-let language='en';
-function phrase(value:string):string { return value.trim().replace(/\s+/g,' ').toLowerCase(); }
-const patterns:[RegExp,(match:RegExpMatchArray)=>string][]=[
- [/^page (\d+) of (\d+) · (\d+) annotations?$/i,m=>'الصفحة '+m[1]+' من '+m[2]+' · التعليقات: '+m[3]],
- [/^page (\d+) · blank$/i,m=>'الصفحة '+m[1]+' · فارغة'],
- [/^page (\d+)(.*)$/i,m=>'الصفحة '+m[1]+m[2]],
- [/^pages \((\d+)\)$/i,m=>'الصفحات ('+m[1]+')'],
- [/^move page (\d+)$/i,m=>'نقل الصفحة '+m[1]],
- [/^(rotate|delete) page (\d+)$/i,m=>(m[1].toLowerCase()==='rotate'?'تدوير الصفحة ':'حذف الصفحة ')+m[2]],
- [/^(input files|attached files|convert|compress|merge|run batch) \((\d+)\)$/i,m=>arabic[phrase(m[1])]+' ('+m[2]+')'],
- [/^(convert|compress|merge|run batch) (\d+) (files?|pdfs?)$/i,m=>arabic[phrase(m[1])]+' ('+m[2]+')'],
- [/^split into (\d+) files$/i,m=>'تقسيم إلى '+m[1]+' ملفات'],
- [/^(\d+) local files? selected.*$/i,m=>'عدد الملفات المحددة: '+m[1]+' · ستبقى الملفات الأصلية كما هي'],
- [/^(\d+) files ready$/i,m=>'الملفات الجاهزة: '+m[1]],
- [/^(\d+) selected$/i,m=>'المحددة: '+m[1]],
- [/^(\d+) pages?$/i,m=>'الصفحات: '+m[1]],
- [/^(\d+) active (?:local )?(?:jobs|tasks)$/i,m=>'المهام النشطة: '+m[1]],
- [/^(\d+) jobs?$/i,m=>'المهام: '+m[1]],
- [/^conversion queue: (\d+) active tasks$/i,m=>'قائمة التحويل: '+m[1]+' مهام نشطة'],
- [/^(.+) highlight$/i,m=>arabic[phrase(m[1])]?'تمييز باللون '+arabic[phrase(m[1])]:m[0]],
- [/^(.+) tool$/i,m=>arabic[phrase(m[1])]?'أداة '+arabic[phrase(m[1])]:m[0]],
- [/^version ([\d.]+)$/i,m=>'الإصدار '+m[1]],
- [/^malafaty ([\d.]+) is available$/i,m=>'يتوفر الإصدار '+m[1]+' من ملفاتي'],
- [/^saved (\d+) files?\.$/i,m=>'الملفات المحفوظة: '+m[1]+'.'],
- [/^imported (\d+) supported files?\.$/i,m=>'الملفات المستوردة: '+m[1]+'.'],
- [/^part (\d+)$/i,m=>'الجزء '+m[1]],
- [/^(\d+) outputs?$/i,m=>'المخرجات: '+m[1]],
- [/^page range for (.+)$/i,m=>'نطاق الصفحات للملف '+m[1]],
- [/^preview (.+)$/i,m=>'معاينة '+m[1]],
- [/^remove (.+) from recent files$/i,m=>'إزالة '+m[1]+' من الملفات الأخيرة'],
- [/^remove (.+)$/i,m=>'إزالة '+m[1]],
- [/^saved (.+)\.$/i,m=>'تم حفظ '+m[1]+'.'],
- [/^(.+) open output folder$/i,m=>tr(m[1])+' · فتح مجلد المخرجات'],
+let language = 'en';
+function phrase(value: string): string {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+const patterns: [RegExp, (match: RegExpMatchArray) => string][] = [
+  [
+    /^(\d+) active jobs?( · Queue paused)?$/i,
+    (m) => 'المهام النشطة: ' + m[1] + (m[2] ? ' · قائمة الانتظار متوقفة مؤقتًا' : ''),
+  ],
+  [/^(\d+) bookmarks found$/i, (m) => 'عدد الإشارات المرجعية: ' + m[1]],
+  [
+    /^page (\d+) of (\d+) · (\d+) annotations?$/i,
+    (m) => 'الصفحة ' + m[1] + ' من ' + m[2] + ' · التعليقات: ' + m[3],
+  ],
+  [/^page (\d+) · blank$/i, (m) => 'الصفحة ' + m[1] + ' · فارغة'],
+  [/^page (\d+)(.*)$/i, (m) => 'الصفحة ' + m[1] + m[2]],
+  [/^pages \((\d+)\)$/i, (m) => 'الصفحات (' + m[1] + ')'],
+  [/^move page (\d+)$/i, (m) => 'نقل الصفحة ' + m[1]],
+  [
+    /^(rotate|delete) page (\d+)$/i,
+    (m) => (m[1].toLowerCase() === 'rotate' ? 'تدوير الصفحة ' : 'حذف الصفحة ') + m[2],
+  ],
+  [
+    /^(input files|attached files|convert|compress|merge|run batch) \((\d+)\)$/i,
+    (m) => arabic[phrase(m[1])] + ' (' + m[2] + ')',
+  ],
+  [
+    /^(convert|compress|merge|run batch) (\d+) (files?|pdfs?)$/i,
+    (m) => arabic[phrase(m[1])] + ' (' + m[2] + ')',
+  ],
+  [/^split into (\d+) files$/i, (m) => 'تقسيم إلى ' + m[1] + ' ملفات'],
+  [
+    /^(\d+) local files? selected.*$/i,
+    (m) => 'عدد الملفات المحددة: ' + m[1] + ' · ستبقى الملفات الأصلية كما هي',
+  ],
+  [/^(\d+) files ready$/i, (m) => 'الملفات الجاهزة: ' + m[1]],
+  [/^(\d+) selected$/i, (m) => 'المحددة: ' + m[1]],
+  [/^(\d+) pages?$/i, (m) => 'الصفحات: ' + m[1]],
+  [/^(\d+) active (?:local )?(?:jobs|tasks)$/i, (m) => 'المهام النشطة: ' + m[1]],
+  [/^(\d+) jobs?$/i, (m) => 'المهام: ' + m[1]],
+  [/^conversion queue: (\d+) active tasks$/i, (m) => 'قائمة التحويل: ' + m[1] + ' مهام نشطة'],
+  [/^(.+) highlight$/i, (m) => (arabic[phrase(m[1])] ? 'تمييز باللون ' + arabic[phrase(m[1])] : m[0])],
+  [/^(.+) tool$/i, (m) => (arabic[phrase(m[1])] ? 'أداة ' + arabic[phrase(m[1])] : m[0])],
+  [/^version ([\d.]+)$/i, (m) => 'الإصدار ' + m[1]],
+  [/^malafaty ([\d.]+) is available$/i, (m) => 'يتوفر الإصدار ' + m[1] + ' من ملفاتي'],
+  [/^saved (\d+) files?\.$/i, (m) => 'الملفات المحفوظة: ' + m[1] + '.'],
+  [/^imported (\d+) supported files?\.$/i, (m) => 'الملفات المستوردة: ' + m[1] + '.'],
+  [/^part (\d+)$/i, (m) => 'الجزء ' + m[1]],
+  [/^(\d+) outputs?$/i, (m) => 'المخرجات: ' + m[1]],
+  [/^page range for (.+)$/i, (m) => 'نطاق الصفحات للملف ' + m[1]],
+  [/^preview (.+)$/i, (m) => 'معاينة ' + m[1]],
+  [/^remove (.+) from recent files$/i, (m) => 'إزالة ' + m[1] + ' من الملفات الأخيرة'],
+  [/^remove (.+)$/i, (m) => 'إزالة ' + m[1]],
+  [/^saved (.+)\.$/i, (m) => 'تم حفظ ' + m[1] + '.'],
+  [/^(.+) open output folder$/i, (m) => tr(m[1]) + ' · فتح مجلد المخرجات'],
 ];
 
-export function tr(value:string):string {
- if(language!=='ar') return value;
- const normalized=value.trim().replace(/\s+/g,' ');
- const direct=arabic[phrase(normalized)];
- if(direct) return direct;
- for(const [pattern,render] of patterns){
-   const match=normalized.match(pattern);
-   if(match) return render(match);
- }
- return value;
+export function tr(value: string): string {
+  if (language !== 'ar') return value;
+  const normalized = value.trim().replace(/\s+/g, ' ');
+  const direct = arabic[phrase(normalized)];
+  if (direct) return direct;
+  for (const [pattern, render] of patterns) {
+    const match = normalized.match(pattern);
+    if (match) return render(match);
+  }
+  return value;
 }
 
-const localizedText=new WeakMap<Text,{source:string;rendered:string}>();
-const localizedAttributes=new WeakMap<Element,Map<string,{source:string;rendered:string}>>();
-const attrs=['aria-label','aria-description','title','placeholder','alt'];
-const ignored='[translate=no],.material-symbols-outlined,script,style,textarea,.markdown-content,pre,kbd';
+const localizedText = new WeakMap<Text, { source: string; rendered: string }>();
+const localizedAttributes = new WeakMap<Element, Map<string, { source: string; rendered: string }>>();
+const attrs = ['aria-label', 'aria-description', 'title', 'placeholder', 'alt'];
+const ignored = '[translate=no],.material-symbols-outlined,script,style,textarea,.markdown-content,pre,kbd';
 
-export function canonicalText(node:Node):string {
- if(node instanceof Element&&node.classList.contains('material-symbols-outlined')) return '';
- if(node instanceof Text){
-   const record=localizedText.get(node);
-   return record?.rendered===node.data?record.source:node.data;
- }
- return Array.from(node.childNodes,canonicalText).join('');
+export function canonicalText(node: Node): string {
+  if (node instanceof Element && node.classList.contains('material-symbols-outlined')) return '';
+  if (node instanceof Text) {
+    const record = localizedText.get(node);
+    return record?.rendered === node.data ? record.source : node.data;
+  }
+  return Array.from(node.childNodes, canonicalText).join('');
 }
 
-export function canonicalAttribute(selector:string):string {
- return selector.replace(/\[aria-label([~|^$*]?=)("[^"]*"|'[^']*')\]/g,
-   (match,op:string,value:string)=>':is('+match+',[data-original-aria-label'+op+value+'])');
+export function canonicalAttribute(selector: string): string {
+  return selector.replace(
+    /\[aria-label([~|^$*]?=)("[^"]*"|'[^']*')\]/g,
+    (match, op: string, value: string) => ':is(' + match + ',[data-original-aria-label' + op + value + '])',
+  );
 }
 
-function translateText(node:Text):void {
- const element=node.parentElement;
- if(!element||element.closest(ignored)||!node.data.trim()) return;
- const record=localizedText.get(node);
- const source=record?.rendered===node.data?record.source:node.data;
- const translated=tr(source);
- if(translated===source&&!record) return;
- const rendered=translated===source?source:source.replace(/\S[\s\S]*\S|\S/,()=>translated);
- if(element instanceof HTMLOptionElement&&!element.hasAttribute('value')) element.value=element.value;
- localizedText.set(node,{source,rendered});
- if(node.data!==rendered) node.data=rendered;
+function translateText(node: Text): void {
+  const element = node.parentElement;
+  if (!element || element.closest(ignored) || !node.data.trim()) return;
+  const record = localizedText.get(node);
+  const source = record?.rendered === node.data ? record.source : node.data;
+  const translated = tr(source);
+  if (translated === source && !record) return;
+  const rendered = translated === source ? source : source.replace(/\S[\s\S]*\S|\S/, () => translated);
+  if (element instanceof HTMLOptionElement && !element.hasAttribute('value')) element.value = element.value;
+  localizedText.set(node, { source, rendered });
+  if (node.data !== rendered) node.data = rendered;
 }
 
-function translateAttributes(element:Element):void {
- if(element.closest(ignored)) return;
- let records=localizedAttributes.get(element);
- for(const attr of attrs){
-   const value=element.getAttribute(attr);
-   if(value===null){records?.delete(attr);if(attr==='aria-label') element.removeAttribute('data-original-aria-label');continue;}
-   const record=records?.get(attr);
-   const source=record?.rendered===value?record.source:value;
-   const rendered=tr(source);
-   if(rendered===source&&!record) continue;
-   if(!records){records=new Map();localizedAttributes.set(element,records);}
-   records.set(attr,{source,rendered});
-   if(attr==='aria-label') element.setAttribute('data-original-aria-label',source);
-   if(value!==rendered) element.setAttribute(attr,rendered);
- }
+function translateAttributes(element: Element): void {
+  if (element.closest(ignored)) return;
+  let records = localizedAttributes.get(element);
+  for (const attr of attrs) {
+    const value = element.getAttribute(attr);
+    if (value === null) {
+      records?.delete(attr);
+      if (attr === 'aria-label') element.removeAttribute('data-original-aria-label');
+      continue;
+    }
+    const record = records?.get(attr);
+    const source = record?.rendered === value ? record.source : value;
+    const rendered = tr(source);
+    if (rendered === source && !record) continue;
+    if (!records) {
+      records = new Map();
+      localizedAttributes.set(element, records);
+    }
+    records.set(attr, { source, rendered });
+    if (attr === 'aria-label') element.setAttribute('data-original-aria-label', source);
+    if (value !== rendered) element.setAttribute(attr, rendered);
+  }
 }
 
-function translateTree(node:Node):void {
- if(node instanceof Text){translateText(node);return;}
- if(!(node instanceof Element)||node.closest(ignored)) return;
- translateAttributes(node);
- const walker=document.createTreeWalker(node,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{
-   acceptNode:child=>child instanceof Element&&child.matches(ignored)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT
- });
- while(walker.nextNode()){
-   const next=walker.currentNode;
-   if(next instanceof Text) translateText(next);
-   else if(next instanceof Element) translateAttributes(next);
- }
+function translateTree(node: Node): void {
+  if (node instanceof Text) {
+    translateText(node);
+    return;
+  }
+  if (!(node instanceof Element) || node.closest(ignored)) return;
+  translateAttributes(node);
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: (child) =>
+      child instanceof Element && child.matches(ignored)
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
+  });
+  while (walker.nextNode()) {
+    const next = walker.currentNode;
+    if (next instanceof Text) translateText(next);
+    else if (next instanceof Element) translateAttributes(next);
+  }
 }
 
-export function localize(node:Node):void {
- if(language==='ar') translateTree(node);
+export function localize(node: Node): void {
+  if (language === 'ar') translateTree(node);
 }
 
-let observer:MutationObserver|undefined;
-export function setLanguage(value:string):void {
- const next=value==='ar'?'ar':'en';
- if(observer&&next===language) return;
- observer?.disconnect();
- language=next;
- document.documentElement.lang=language;
- document.documentElement.dir=language==='ar'?'rtl':'ltr';
- translateTree(document.body);
- observer ||= new MutationObserver(records=>{
-   const nodes=new Set<Node>();
-   for(const record of records){
-     if(record.type==='childList') record.addedNodes.forEach(node=>nodes.add(node));
-     else if(record.type==='characterData') nodes.add(record.target);
-     else if(record.target instanceof Element) translateAttributes(record.target);
-   }
-   for(const node of nodes) if(node.isConnected) localize(node);
- });
- if(language==='ar') observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});
+let observer: MutationObserver | undefined;
+export function setLanguage(value: string): void {
+  const next = value === 'ar' ? 'ar' : 'en';
+  if (observer && next === language) return;
+  observer?.disconnect();
+  language = next;
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+  translateTree(document.body);
+  observer ||= new MutationObserver((records) => {
+    const nodes = new Set<Node>();
+    for (const record of records) {
+      if (record.type === 'childList') record.addedNodes.forEach((node) => nodes.add(node));
+      else if (record.type === 'characterData') nodes.add(record.target);
+      else if (record.target instanceof Element) translateAttributes(record.target);
+    }
+    for (const node of nodes) if (node.isConnected) localize(node);
+  });
+  if (language === 'ar')
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: attrs,
+    });
 }
-

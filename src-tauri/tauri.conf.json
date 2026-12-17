@@ -1,11 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Malafaty V2",
-  "version": "2.0.15",
-  "identifier": "com.malafaty.desktop.v2",
+  "productName": "Malafaty",
+  "version": "3.0.8",
+  "identifier": "com.malafaty.desktop.v3",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devUrl": "http://127.0.0.1:1420",
+    "devUrl": "http://127.0.0.1:1430",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../dist"
   },
@@ -20,7 +20,7 @@
         "minWidth": 800,
         "minHeight": 600,
         "decorations": false,
-        "backgroundColor": "#0B0D12"
+        "backgroundColor": "#F5F3FA"
       }
     ],
     "security": {
@@ -48,8 +48,8 @@
         "languages": ["English"],
         "customLanguageFiles": { "English": "integration/English.nsh" },
         "installerHooks": "integration/generated/windows.nsh",
-        "installerIcon": "icons/setup.ico",
-        "uninstallerIcon": "icons/setup.ico",
+        "installerIcon": "integration/generated/setup.ico",
+        "uninstallerIcon": "integration/generated/setup.ico",
         "headerImage": "icons/header.bmp",
         "uninstallerHeaderImage": "icons/header.bmp",
         "sidebarImage": "icons/sidebar.bmp"
@@ -61,9 +61,9 @@
       "rpm": {
         "desktopTemplate": "integration/generated/malafaty.desktop",
         "files": {
-          "/usr/share/kio/servicemenus": "integration/generated/dolphin",
-          "/usr/share/nautilus-python/extensions/malafaty_nautilus.py": "integration/fedora/malafaty_nautilus.py",
-          "/usr/share/malafaty/shell-menu.json": "integration/generated/formats.json"
+          "/usr/share/kio/servicemenus": "integration/generated/dolphin-v3",
+          "/usr/share/nautilus-python/extensions/malafaty_v3_nautilus.py": "integration/fedora/malafaty_nautilus.py",
+          "/usr/share/malafaty-v3/shell-menu.json": "integration/generated/formats.json"
         },
         "depends": [
           "webkit2gtk4.1",

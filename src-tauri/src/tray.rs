@@ -28,7 +28,8 @@ pub fn configure_tray(app: AppHandle, arabic: bool) -> Result<(), String> {
     let open = MenuItem::with_id(&app, "tray-open", open_label, true, None::<&str>).map_err(err)?;
     let quit = MenuItem::with_id(&app, "tray-quit", quit_label, true, None::<&str>).map_err(err)?;
     let menu = Menu::with_items(&app, &[&open, &quit]).map_err(err)?;
-    let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/setup.ico")).map_err(err)?;
+    let icon =
+        tauri::image::Image::from_bytes(include_bytes!("../icons/setup.ico")).map_err(err)?;
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
         .tooltip("Malafaty")
@@ -45,13 +46,19 @@ pub fn configure_tray(app: AppHandle, arabic: bool) -> Result<(), String> {
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
-            if matches!(event, TrayIconEvent::Click {
-                button: MouseButton::Left, button_state: MouseButtonState::Up, ..
-            }) {
+            if matches!(
+                event,
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                }
+            ) {
                 integration::restore(tray.app_handle());
             }
         })
-        .build(&app).map_err(err)?;
+        .build(&app)
+        .map_err(err)?;
     app.manage(TrayMenu { open, quit });
     Ok(())
 }
@@ -61,13 +68,24 @@ pub fn configure_tray(app: AppHandle, arabic: bool) -> Result<(), String> {
 #[cfg(target_os = "linux")]
 fn has_tray_host() -> bool {
     std::process::Command::new("/usr/bin/gdbus")
-        .args(["call", "--session", "--timeout", "1",
-            "--dest", "org.kde.StatusNotifierWatcher",
-            "--object-path", "/StatusNotifierWatcher",
-            "--method", "org.freedesktop.DBus.Properties.Get",
-            "org.kde.StatusNotifierWatcher", "IsStatusNotifierHostRegistered"])
+        .args([
+            "call",
+            "--session",
+            "--timeout",
+            "1",
+            "--dest",
+            "org.kde.StatusNotifierWatcher",
+            "--object-path",
+            "/StatusNotifierWatcher",
+            "--method",
+            "org.freedesktop.DBus.Properties.Get",
+            "org.kde.StatusNotifierWatcher",
+            "IsStatusNotifierHostRegistered",
+        ])
         .output()
-        .is_ok_and(|output| output.status.success() && String::from_utf8_lossy(&output.stdout).contains("<true>"))
+        .is_ok_and(|output| {
+            output.status.success() && String::from_utf8_lossy(&output.stdout).contains("<true>")
+        })
 }
 
 pub fn background(window: &tauri::Window) -> tauri::Result<()> {

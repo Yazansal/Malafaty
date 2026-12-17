@@ -54,9 +54,9 @@ class WordExportTests(unittest.TestCase):
                 self.pdf.drawString(40, 240, "Notes and equations")
                 for j in range(40):
                     path = self.pdf.beginPath()
-                    path.moveTo(60, 50+j)
+                    path.moveTo(60, 50 + j)
                     for x in range(40):
-                        path.lineTo(60+x, 50+j+x%3)
+                        path.lineTo(60 + x, 50 + j + x % 3)
                     self.pdf.drawPath(path)
             self.pdf.showPage()
         with patch("pdf_word.scan_text", side_effect=AssertionError("unexpected OCR")):
@@ -73,7 +73,7 @@ class WordExportTests(unittest.TestCase):
     def test_repeated_prose_is_not_a_grid(self):
         lines = [f"Display the contents of the following record {n}" for n in range(5)]
         for i, text in enumerate(lines):
-            self.pdf.drawString(25, 220 - 18*i, text)
+            self.pdf.drawString(25, 220 - 18 * i, text)
         doc = self.export()
         self.assertFalse(doc.tables)
         self.assertEqual([p.text for p in doc.paragraphs if p.text], lines)
@@ -85,8 +85,8 @@ class WordExportTests(unittest.TestCase):
             if ruled:
                 self.pdf.grid([20, 130, 245], [230, 205, 180, 155, 130])
             for i, (label, value) in enumerate(rows):
-                self.pdf.drawString(26, 212-i*25, label)
-                self.pdf.drawString(136, 212-i*25, value)
+                self.pdf.drawString(26, 212 - i * 25, label)
+                self.pdf.drawString(136, 212 - i * 25, value)
             self.pdf.showPage()
         doc = self.export()
         self.assertEqual(len(doc.tables), 2)
@@ -101,15 +101,16 @@ class WordExportTests(unittest.TestCase):
         with patch("pdf_word.scan_text", side_effect=AssertionError("unexpected OCR")):
             doc = self.export(layout=True)
         self.assertEqual(len(doc.element.xpath("//wp:anchor")), 2)
-        self.assertEqual([(s.page_width.pt, s.page_height.pt) for s in doc.sections],
-                         [(420, 280), (280, 420)])
+        self.assertEqual(
+            [(s.page_width.pt, s.page_height.pt) for s in doc.sections], [(420, 280), (280, 420)]
+        )
         self.assertFalse(doc.element.xpath("//w:t"))
 
     def test_mixed_direction_and_ligatures(self):
         self.assertEqual(normalize_glyph("diﬀerent ﬁles"), "different files")
         rtl, line = logical_line([(c,) for c in "105 ىلإ 101 نم"])
         self.assertTrue(rtl)
-        self.assertEqual("".join(c for c, in line), "من 101 إلى 105")
+        self.assertEqual("".join(c for (c,) in line), "من 101 إلى 105")
 
 
 class ScannedTableTests(unittest.TestCase):

@@ -4,7 +4,7 @@
     "linux": {
       "rpm": {
         "files": {
-          "/usr/lib/malafaty/engines/site-packages": "engine-runtime/site-packages"
+          "/usr/lib/malafaty-v3/engines/site-packages": "engine-runtime/site-packages"
         }
       }
     }

@@ -1,42 +1,210 @@
 # Malafaty | ملفاتي
 
-An open-source desktop app for Windows and Fedora. Edit PDFs, convert files, and recognize scanned text offline in an English or Arabic interface.
+<p>
+  <img src="https://shieldcn.dev/flag/ps.svg?theme=green" alt="Palestine">
+  <a href="https://github.com/Yazansal/Malafaty/releases"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/release/Yazansal/Malafaty.svg?variant=default&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/release/Yazansal/Malafaty.svg?variant=default&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Release">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/releases"><img src="docs/logos/windows-setup.svg" alt="Windows x64 installer · NSIS"></a>
+  <a href="https://github.com/Yazansal/Malafaty/actions"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/ci/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="CI">
+  </picture></a>
+  <a href="LICENSE"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/license/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/license/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="License">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/stargazers"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/stars/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/stars/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="GitHub Stars">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/graphs/contributors"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/contributors/Yazansal/Malafaty.svg?variant=default&amp;size=sm&amp;mode=dark&amp;theme=emerald&amp;font=inter">
+    <img src="https://shieldcn.dev/github/contributors/Yazansal/Malafaty.svg?variant=default&amp;size=sm&amp;mode=light&amp;theme=emerald&amp;font=inter" alt="Contributors">
+  </picture></a>
+</p>
 
-**[Download Malafaty](https://github.com/Yazansal/Malafaty/releases/latest)**
+Edit PDFs, convert documents and images, and extract text from scans on Windows or Fedora. Malafaty works offline in English and Arabic.
 
-![Malafaty home screen](docs/screenshots/home.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png">
+  <img src="docs/screenshots/home.png" alt="Malafaty Home with four PDF previews, pinned tools and quick conversions" width="100%">
+</picture>
 
-## Install
+## Get started
 
-- **Windows 10 or 11 (x64)** — Run the release installer. PDF tools, OCR and common image conversions are included. Optionally install Pandoc (markup and DOCX input) or ImageMagick (SVG and AVIF) during setup or later in **Settings > Manage**. Only missing optional tools you select and missing WebView2 need internet.
-  For upgrades, keep the recommended in-place update and the existing install folder. Setup verifies the bundled PDF and OCR files and replaces only missing or changed files. Run the same installer again to repair an installation.
-- **Fedora 44 or 45 (x86_64)** — Download the RPM and run `sudo dnf install ./malafaty-2.0.15-1.x86_64.rpm` from its folder. DNF installs the required dependencies.
+[Download Malafaty](https://github.com/Yazansal/Malafaty/releases) · [Build from source](#build-from-source) · [Contributor guide](CONTRIBUTING.md)
 
-## Use it
+Choose the Windows x64 setup file or the Fedora x86_64 RPM from a release. The source ZIP contains the project files. To try the interface in this branch before a release, follow the [preview instructions](#build-from-source).
 
-**Close (×)** hides the window while conversions continue in the background. **Minimize (−)** keeps the window on the taskbar by default. To hide it there too, enable **Minimize to the system tray** in Settings. Open Malafaty from the tray menu or launch it again to restore the window. Choose **Quit Malafaty** in the tray menu or Settings to exit. Fedora desktops without a tray fall back to the taskbar.
+- **Windows 10 or 11** requires Microsoft Edge WebView2. For a portable copy, keep the `engines` and `icons` folders beside `Malafaty.exe`.
+- **Fedora** uses system packages for tools such as Tesseract, Poppler, Pandoc and ImageMagick.
+- **Offline use** means your documents are processed locally. Update checks and downloads of optional tools need internet access. Open **Settings → Local engines** to see what is installed.
 
-Drop a file onto **Home**, choose a tool, and open the saved result from the completion notification. Press **Ctrl+K** to find a tool.
+## Use Malafaty
 
-In **Settings > Appearance & language**, choose a color theme and select **Dark**, **Light**, or **Match system**. Turn on **Borderless UI** for square corners and fewer panel borders. The window controls stay on the right in both English and Arabic.
+Drop a file on **Home**, choose a tool and open the result from the completion notification. Press **Ctrl+K** to find a tool or a recent file. Use the bottom dock to switch workspaces.
 
-- **PDF to Word** — Export editable text and tables. Malafaty keeps illustrated covers and handwritten notebook pages as images when it detects them. Choose **Preserve appearance** to keep every page as an image.
-- **Edit PDF** — Open PDFs in tabs, select and copy text, search, sign, and annotate. Drag the divider to resize page previews or drag a page handle to reorder pages. Save a copy with Ctrl+S.
-- **OCR** — Extract Arabic, English, or French text from scans.
+| To do this | Where to start |
+| --- | --- |
+| Resume work | After you open a PDF, **Home** shows its first page. **Recent files** lists other files too. Removing an entry leaves the original on disk. |
+| Convert a PDF to Word | Choose **PDF to Word** for editable text and tables. **Preserve appearance** keeps each page as an image. |
+| Edit or sign a PDF | Choose **Edit PDF**. Drag page thumbnails to reorder pages. Press **Ctrl+S** to save a copy. |
+| Extract text from scans | Use **Scan to text** with the English, Arabic or French language packs. |
+| Change the language or theme | Open **Settings → Appearance**. The title bar icon and About illustration follow your theme. |
+| Change where files are saved | Open **Settings → Files & output**. Choose **Browse** or change the file name template. |
 
-[Converter screenshot](docs/screenshots/converter.png) · [PDF editor screenshot](docs/screenshots/editor.png) · [Arabic interface](docs/screenshots/arabic.png)
+**Close** keeps Malafaty running in the tray so conversions can finish. Choose **Quit Malafaty** in the tray menu or **Settings → System** to exit. On a desktop without a tray, the app minimizes to the taskbar.
+
+### Type on a PDF
+
+Choose **Add Text**, click the page and type in the outlined box. Use the colored circle on the right toolbar to change size and color. Press **Shift+Enter** for another line, **Enter** to finish or **Esc** to cancel. Select **Add Text** again to edit the annotation before export. The saved copy includes the text without the outline.
+
+### PDF reading modes
+
+- **Reading mode** hides the editing tools. Press **F11** or choose the book icon. Hover over the pen to reveal the tools or press **Esc** to leave Reading mode once any open popup is closed.
+- **Continuous** scrolls freely. **Page by page** turns one page at a time. Use **Page Up**, **Page Down** or the page number field to navigate. Hold **Ctrl** while scrolling to zoom.
+- **Side by side** opens a second PDF. Each pane scrolls independently. The **Editing** badge shows which document receives edits, searches, undo and **Save copy**. Click the other pane to switch. Both tabs stay open when you leave this view.
+
+Hover over or tap the line at the bottom of the editor to reveal the dock.
+
+### Interface themes
+
+Select a screenshot to open it at full size.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/converter.png"><img src="docs/screenshots/converter.png" alt="PDF to Word conversion with Dune Atlas open in the preview pane" width="100%"></a><br>
+      <strong>File converter</strong> · Ember, light
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/editor.png"><img src="docs/screenshots/editor.png" alt="Pine Trails and Moonrise side by side with page thumbnails and annotation tools" width="100%"></a><br>
+      <strong>PDF editor</strong> · Jade, dark
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/reading-mode.png"><img src="docs/screenshots/reading-mode.png" alt="A landscape page from Moonrise with the editing tools tucked away" width="100%"></a><br>
+      <strong>Reading mode</strong> · Graphite, dark
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/arabic.png"><img src="docs/screenshots/arabic.png" alt="Arabic Home screen with right-to-left navigation and quick conversions" width="100%"></a><br>
+      <strong>Arabic interface</strong> · Ocean, light
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" alt="Appearance settings with all six illustrated themes and the mode selector" width="100%"></a><br>
+      <strong>Settings</strong> · Violet, light
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/about.png"><img src="docs/screenshots/about.png" alt="About Malafaty with a lighthouse at sunset and links to engine and language information" width="100%"></a><br>
+      <strong>About</strong> · Rose, dark
+    </td>
+  </tr>
+</table>
 
 ## Build from source
 
-Install Node.js 24+, Rust, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/). For PDF and OCR development, install Tesseract and the [Python dependencies](src-tauri/engine/requirements.txt).
+<p>
+  <a href="package-lock.json"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Package_mgr-npm-CB3837.svg?variant=branded&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter&amp;logo=npm">
+    <img src="https://shieldcn.dev/badge/Package_mgr-npm-CB3837.svg?variant=branded&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter&amp;logo=npm" alt="Package mgr · npm">
+  </picture></a>
+  <a href="tsconfig.json"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Language-TypeScript-3178C6.svg?variant=branded&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter&amp;logo=typescript">
+    <img src="https://shieldcn.dev/badge/Language-TypeScript-3178C6.svg?variant=branded&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter&amp;logo=typescript" alt="Language · TypeScript">
+  </picture></a>
+  <a href="package.json"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/ESM-only-16a34a.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/badge/ESM-only-16a34a.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="ESM only">
+  </picture></a>
+  <a href="package.json"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Private-package-red.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/badge/Private-package-red.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Private package">
+  </picture></a>
+</p>
+
+For an interface preview, install **Node.js 24 or later** and run these commands from the project root.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local address printed in the terminal. For a single offline HTML file, run `npm run preview`. PDF processing, OCR and operating system integrations require the desktop app.
+
+For desktop development, install Rust, the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), Python and Tesseract. Then run the following commands with your Python environment active.
 
 ```sh
 python -m pip install -r src-tauri/engine/requirements.txt
-npm ci
 npm run desktop
 ```
 
-For a Windows installer, prepare the Python, PDF and OCR files under `src-tauri/engine-runtime` as shown in the [Windows and Fedora packaging workflow](.github/workflows/publish-installers.yml). The Windows build generates the checksums and matching installer instructions together.
+The [contributor guide](CONTRIBUTING.md) maps the project folders, follows a conversion through TypeScript, Rust and Python, and explains how to build a portable copy.
+
+## Verification
+
+```sh
+npx playwright install chromium
+npm run typecheck
+npm test
+```
+
+The UI suite simulates desktop commands. See [testing and coverage](docs/verification.md) for real PDF tests, Windows runtime checks and platform limits.
+
+## Project activity
+
+<p>
+  <a href="https://github.com/Yazansal/Malafaty/forks"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/forks/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/forks/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="GitHub Forks">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/watchers"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/watchers/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/watchers/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Watchers">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/branches"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/branches/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/branches/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Branches">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/commits"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/commits/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/commits/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Commits">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/commits"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/last-commit/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/last-commit/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Last commit">
+  </picture></a>
+</p>
+
+<p>
+  <a href="https://github.com/Yazansal/Malafaty/issues?q=is%3Aissue+is%3Aopen"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/open-issues/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/open-issues/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Open issues">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/issues?q=is%3Aissue+is%3Aclosed"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/closed-issues/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/closed-issues/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Closed issues">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/pulls?q=is%3Apr+is%3Aopen"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/open-prs/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/open-prs/Yazansal/Malafaty.svg?variant=secondary&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Open PRs">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/pulls?q=is%3Apr+is%3Aclosed"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/closed-prs/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/closed-prs/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Closed PRs">
+  </picture></a>
+  <a href="https://github.com/Yazansal/Malafaty/pulls?q=is%3Apr+is%3Amerged"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/merged-prs/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=dark&amp;theme=violet&amp;font=inter">
+    <img src="https://shieldcn.dev/github/merged-prs/Yazansal/Malafaty.svg?variant=ghost&amp;size=sm&amp;mode=light&amp;theme=violet&amp;font=inter" alt="Merged PRs">
+  </picture></a>
+</p>
+
+## A huge thank-you to [@wisam6x](https://github.com/wisam6x) ❤️
+
 
 ## Thanks to the people behind the tools
 

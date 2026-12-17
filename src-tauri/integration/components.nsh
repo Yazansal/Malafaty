@@ -3,7 +3,19 @@
 SetCompress auto
 ; Tauri includes this file before MUI creates its welcome page.
 !include "nsDialogs.nsh"
-!define MUI_WELCOMEPAGE_TITLE "Choose your Malafaty tools"
+SetFont "Segoe UI" 10
+!define MUI_HEADERIMAGE_RIGHT
+!define MUI_TEXTCOLOR "271F43"
+!define MUI_INSTFILESPAGE_COLORS "31245C F8F6FF"
+!define MUI_WELCOMEPAGE_TITLE ""
+!define MUI_WELCOMEPAGE_TEXT ""
+!define MUI_PAGE_HEADER_TEXT "Installation folder"
+!define MUI_PAGE_HEADER_SUBTEXT "Choose where to keep Malafaty and its local tools."
+!define MUI_DIRECTORYPAGE_TEXT_TOP "Setup installs Malafaty for your Windows account. To update or repair an existing copy, select its current folder."
+!define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Install Malafaty in"
+!define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "Installation complete"
+!define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "Select Next to open Malafaty or create a shortcut."
+!define MUI_CUSTOMFUNCTION_GUIINIT MalafatyStyle
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW MalafatyOptionsShow
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE MalafatyOptionsLeave
 !include "${TAURIDIR}\integration\generated\runtime.nsh"
@@ -11,10 +23,45 @@ Var PandocBox
 Var MagickBox
 Var WantPandoc
 Var WantMagick
+Var HeadingFont
+Var LabelFont
+Var DetailFont
+
+!macro SetupLabel top height caption color font
+  ${NSD_CreateLabel} 120u ${top}u 188u ${height}u "${caption}"
+  Pop $0
+  ${NSD_RemoveExStyle} $0 ${WS_EX_TRANSPARENT}
+  SetCtlColors $0 ${color} 0xFFFFFF
+  !if "${font}" != ""
+    SendMessage $0 ${WM_SETFONT} $${font} 1
+  !endif
+!macroend
+
+!macro ForwardToCheckbox ctrl
+  ; Transparent Static controls can repaint underneath the rounded background.
+  ${NSD_RemoveExStyle} $0 ${WS_EX_TRANSPARENT}
+  nsDialogs::SetUserData $0 $${ctrl}
+  ${NSD_OnClick} $0 MalafatyCardClick
+!macroend
+
+; Create the background last so the controls are above it in the tab dialog.
+!macro ToolCard ctrl top
+  ${NSD_CreateLabel} 120u ${top}u 188u 31u ""
+  Pop $0
+  !insertmacro ForwardToCheckbox ${ctrl}
+  SetCtlColors $0 0xF3F0FC 0xF3F0FC
+  System::Call '*(i, i, i, i) p.r1'
+  System::Call 'user32::GetClientRect(p r0, p r1)'
+  System::Call '*$1(i, i, i .r2, i .r3)'
+  System::Free $1
+  IntOp $4 $3 / 3
+  System::Call 'gdi32::CreateRoundRectRgn(i 0, i 0, i r2, i r3, i r4, i r4) p.r5'
+  System::Call 'user32::SetWindowRgn(p r0, p r5, i 1)'
+!macroend
 
 ; Look for working tools before offering a download. The app checks again
 ; immediately before installing in case the destination or PATH changed.
-!macro ToolCheckbox ctrl state top caption command flag folder
+!macro ToolCheckbox ctrl state top description size command flag folder
   StrCpy $1 "$INSTDIR\engines\${folder}\${command}.exe"
   ${IfNot} ${FileExists} "$1"
     StrCpy $1 ""
@@ -65,28 +112,86 @@ Var WantMagick
       StrCpy $2 ""
     ${EndIf}
   ${EndIf}
-  ${NSD_CreateCheckbox} 120u ${top}u 194u 18u "${caption}"
+  ; Use a native checkbox for focus, its keyboard shortcut and checked state.
+  !define /math CheckboxY ${top} + 3
+  !define /math StatusY ${top} + 5
+  !define /math DetailY ${top} + 16
+  ${NSD_CreateCheckbox} 127u ${CheckboxY}u 123u 12u " &${folder}"
   Pop $${ctrl}
-  SetCtlColors $${ctrl} 0x18253A 0xFFFFFF
+  SetCtlColors $${ctrl} 0x31245C 0xF3F0FC
+  SendMessage $${ctrl} ${WM_SETFONT} $LabelFont 1
+  StrCpy $3 "${size} MiB"
   ${If} $2 == "0"
-    ${NSD_SetText} $${ctrl} "${folder} (already installed)"
+    StrCpy $3 "Installed"
     EnableWindow $${ctrl} 0
   ${ElseIf} $${state} == "1"
     ${NSD_Check} $${ctrl}
   ${EndIf}
+  ${NSD_CreateLabel} 251u ${StatusY}u 49u 11u "$3"
+  Pop $0
+  ${NSD_AddStyle} $0 ${SS_RIGHT}
+  SetCtlColors $0 0x6340B5 0xF3F0FC
+  SendMessage $0 ${WM_SETFONT} $DetailFont 1
+  !insertmacro ForwardToCheckbox ${ctrl}
+  ${NSD_CreateLabel} 138u ${DetailY}u 162u 12u "${description}"
+  Pop $0
+  SetCtlColors $0 0x544E6A 0xF3F0FC
+  SendMessage $0 ${WM_SETFONT} $DetailFont 1
+  !insertmacro ForwardToCheckbox ${ctrl}
+  !insertmacro ToolCard ${ctrl} ${top}
+  !undef CheckboxY
+  !undef StatusY
+  !undef DetailY
 !macroend
 
 !macro NSIS_HOOK_PREFINISHPAGE
+  BrandingText "Malafaty ${VERSION}  ·  Windows x64"
+  !define MUI_FINISHPAGE_TITLE "You're all set"
+  !define MUI_FINISHPAGE_TEXT "Malafaty is ready. Open a PDF to start editing, or drop a file into Home to convert it."
+  !define MUI_FINISHPAGE_RUN_TEXT "Open Malafaty"
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW MalafatyFinishShow
+  ; Declare MUI's control handles before the show callback uses them.
+  !insertmacro MUI_FINISHPAGE_INTERFACE
+
+  Function MalafatyFinishShow
+    SendMessage $mui.FinishPage.Title ${WM_SETFONT} $HeadingFont 1
+    SetCtlColors $mui.FinishPage.Text 0x544E6A 0xFFFFFF
+    ; Keep the native restart choices clear if Windows needs to reboot.
+    IfRebootFlag done
+    !insertmacro SetupLabel 143 12 "Quick tip" 0x6340B5 LabelFont
+    !insertmacro SetupLabel 157 26 "Press Ctrl + K in Malafaty to find a tool or reopen a recent file." 0x544E6A DetailFont
+    done:
+  FunctionEnd
+
+  ; Create fonts once so navigating back does not allocate new handles.
+  Function MalafatyStyle
+    CreateFont $HeadingFont "Georgia" 17 700
+    CreateFont $LabelFont "Segoe UI" 10 600
+    CreateFont $DetailFont "Segoe UI" 9 400
+    SetCtlColors $mui.Header.Text 0x5635A5 0xFFFFFF
+    SendMessage $mui.Button.Next ${WM_SETFONT} $LabelFont 1
+  FunctionEnd
+
+  ; Clicking the description, size or card padding toggles the same control.
+  Function MalafatyCardClick
+    Pop $0
+    nsDialogs::GetUserData $0
+    Pop $1
+    System::Call 'user32::IsWindowEnabled(p r1) i.r2'
+    ${If} $2 != 0
+      SendMessage $1 ${BM_CLICK} 0 0
+    ${EndIf}
+  FunctionEnd
+
   Function MalafatyOptionsShow
+    ShowWindow $mui.WelcomePage.Title ${SW_HIDE}
     ShowWindow $mui.WelcomePage.Text ${SW_HIDE}
-    ${NSD_CreateLabel} 120u 40u 194u 36u "PDF editing, OCR and common image tools are included. Setup checks existing files and installs only what is missing or changed."
-    Pop $0
-    SetCtlColors $0 0x18253A 0xFFFFFF
-    !insertmacro ToolCheckbox PandocBox WantPandoc 84 "Pandoc - Markdown and HTML (42 MiB)" pandoc --version Pandoc
-    !insertmacro ToolCheckbox MagickBox WantMagick 106 "ImageMagick - SVG and AVIF (12 MiB)" magick -version ImageMagick
-    ${NSD_CreateLabel} 120u 135u 194u 46u "You can add optional tools later in Settings. Setup downloads WebView2 only if it is missing."
-    Pop $0
-    SetCtlColors $0 0x495673 0xFFFFFF
+    !insertmacro SetupLabel 10 19 "Choose your tools" 0x271F43 HeadingFont
+    !insertmacro SetupLabel 31 26 "PDF editing, OCR and image tools are included. Setup reuses any tools already installed." 0x544E6A ""
+    !insertmacro SetupLabel 59 12 "Optional downloads" 0x6340B5 LabelFont
+    !insertmacro ToolCheckbox PandocBox WantPandoc 74 "Markdown and HTML documents" 42 pandoc --version Pandoc
+    !insertmacro ToolCheckbox MagickBox WantMagick 111 "SVG and AVIF images" 12 magick -version ImageMagick
+    !insertmacro SetupLabel 153 32 "You can add these tools later in Settings. Setup downloads WebView2 only if needed." 0x676079 DetailFont
   FunctionEnd
 
   Function MalafatyOptionsLeave

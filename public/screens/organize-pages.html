@@ -1,29 +1,41 @@
-<main class="flex-1 min-w-0 px-8 py-6 flex flex-col gap-5 overflow-y-auto">
-        <section class="flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-dark-surface-elevated border border-dark-outline-variant flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[22px] text-warning" aria-hidden="true">view_agenda</span>
-            </div>
-            <div class="flex flex-col gap-0.5">
-              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface">Organize Pages</h1>
-              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">
-                Open a PDF to organize its pages.
-              </p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" class="inline-button" data-history="undo" title="Undo (Ctrl+Z)">Undo</button>
-            <button type="button" class="inline-button" data-history="redo" title="Redo (Ctrl+Y)">Redo</button>
-            <button type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-dark-surface-elevated border border-dark-outline-variant hover:bg-dark-surface-hover text-dark-on-surface">
-              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">note_add</span>
-              <span data-design-text-token="label-lg" class="font-label text-label-lg">Insert Blank Page</span>
-            </button>
-            <button type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-dark-primary hover:bg-accent-violet text-dark-on-primary">
-              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">save</span>
-              <span data-design-text-token="label-lg" class="font-label text-label-lg">Save PDF</span>
-            </button>
-          </div>
-        </section>
-        <p id="organize-help" class="text-dark-on-surface-variant" hidden>Drag page thumbnails to reorder them. With a thumbnail focused, use the arrow keys to move it.</p>
-        <section aria-label="PDF page thumbnails"></section>
-      </main>
+<main class="tool">
+  <section class="toolhead">
+    <div class="line">
+      <span class="material-symbols-outlined" aria-hidden="true">view_agenda</span>
+      <h1>Organize Pages</h1>
+      <p></p>
+    </div>
+    <div class="line">
+      <button class="round" aria-label="Undo" title="Undo" data-history="undo">
+        <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+      </button>
+      <button class="round" aria-label="Redo" title="Redo" data-history="redo">
+        <span class="material-symbols-outlined" aria-hidden="true">redo</span>
+      </button>
+    </div>
+  </section>
+  <div class="split">
+    <section class="viewer" aria-label="PDF page thumbnails">
+      <button class="drop-target" data-browse aria-label="Choose a PDF file.">
+        <span class="material-symbols-outlined" aria-hidden="true">view_agenda</span>
+        <strong>Open PDF</strong>
+        <span>Drop files here or browse</span>
+      </button>
+      <div data-page-grid class="organize-grid"></div>
+    </section>
+    <aside class="inspector">
+      <section class="controls">
+        <h2>Page actions</h2>
+        <p id="organize-help">Drag pages to reorder them, or use the arrow keys.</p>
+        <button class="btn">
+          <span class="material-symbols-outlined" aria-hidden="true">insert_page</span>
+          Insert Blank Page
+        </button>
+      </section>
+      <button class="btn primary run">
+        <span class="material-symbols-outlined" aria-hidden="true">save</span>
+        Save PDF
+      </button>
+    </aside>
+  </div>
+</main>

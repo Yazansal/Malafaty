@@ -1,0 +1,42 @@
+<main class="pad records">
+  <div class="spread">
+    <h1>Recent files</h1>
+    <div class="line">
+      <button class="round" aria-label="List view" title="List view">
+        <span class="material-symbols-outlined">view_list</span>
+      </button>
+      <button class="round" aria-label="Grid view" title="Grid view">
+        <span class="material-symbols-outlined">grid_view</span>
+      </button>
+    </div>
+  </div>
+  <div class="spread">
+    <div class="segments" role="tablist" aria-label="Filter recent files">
+      <button role="tab">All files</button>
+      <button role="tab">PDF</button>
+      <button role="tab">Documents</button>
+      <button role="tab">Images</button>
+    </div>
+    <input
+      type="search"
+      id="recent-search"
+      class="field"
+      placeholder="Filter recent…"
+      aria-label="Filter recent files"
+    />
+  </div>
+  <div class="shelf" id="recent-grid"></div>
+  <table class="recent-table">
+    <thead>
+      <tr>
+        <th>File name</th>
+        <th>Type</th>
+        <th>Size</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="recent-files-body"></tbody>
+  </table>
+</main>

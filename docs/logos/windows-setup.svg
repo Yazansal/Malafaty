@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="24" viewBox="0 0 184 24" role="img" aria-labelledby="title">
+  <title id="title">Windows x64 installer · NSIS</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#32245e"/>
+      <stop offset=".6" stop-color="#5836af"/>
+      <stop offset="1" stop-color="#9172da"/>
+    </linearGradient>
+    <clipPath id="edge"><rect width="184" height="24" rx="7"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+    <rect width="184" height="24" fill="url(#sky)"/>
+    <path fill="#fff2cf" d="M159 3a5 5 0 1 0 6 7 5 5 0 0 1-6-7Z"/>
+    <path fill="#fff" d="m176 3 .6 1.5L178 5l-1.4.5L176 7l-.6-1.5L174 5l1.4-.5Z"/>
+    <path fill="#bda3f7" d="m144 24 13-10 5 3 9-9 14 11v5Z"/>
+    <path fill="#fff5e4" d="m165 14 6-6 6 5-5-2 1 3-3-3Z"/>
+    <path fill="#332257" d="m138 24 15-5 9 2 18-10 9 5v8Z"/>
+  </g>
+  <path fill="#fff" d="M9 6h5.5v5.5H9zm6.5 0H21v5.5h-5.5zM9 12.5h5.5V18H9zm6.5 0H21V18h-5.5z"/>
+  <path stroke="#e7dfff" opacity=".55" d="M104.5 5v14"/>
+  <g fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="11.5" font-weight="600">
+    <text x="27" y="16">Windows x64</text>
+    <text x="113" y="16">NSIS</text>
+  </g>
+</svg>

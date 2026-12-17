@@ -110,9 +110,9 @@ jobs:
             $pdfIcon = Join-Path $installed 'icons\pdf.ico'
             $classes = 'HKCU:\Software\Classes'
             $pdfHandlers = (Get-Item -LiteralPath "$classes\.pdf\OpenWithProgids").GetValueNames()
-            if ('Malafaty.V2.PDF' -notin $pdfHandlers -or 'Malafaty.V2.Document' -in $pdfHandlers -or
-                (Get-Item -LiteralPath "$classes\Malafaty.V2.PDF\DefaultIcon").GetValue('') -ne ('"{0}",0' -f $pdfIcon) -or
-                (Get-Item -LiteralPath "$classes\Malafaty.V2.Document\DefaultIcon").GetValue('') -ne ('"{0}",0' -f $exe) -or
+            if ('Malafaty.V3.PDF' -notin $pdfHandlers -or 'Malafaty.V3.Document' -in $pdfHandlers -or
+                (Get-Item -LiteralPath "$classes\Malafaty.V3.PDF\DefaultIcon").GetValue('') -ne ('"{0}",0' -f $pdfIcon) -or
+                (Get-Item -LiteralPath "$classes\Malafaty.V3.Document\DefaultIcon").GetValue('') -ne ('"{0}",0' -f $exe) -or
                 (Get-FileHash -LiteralPath $pdfIcon).Hash -ne (Get-FileHash -LiteralPath 'src-tauri/icons/pdf.ico').Hash) {
               throw 'Setup did not register the bundled icon specifically for PDF documents.'
             }
