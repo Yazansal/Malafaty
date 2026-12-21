@@ -182,6 +182,7 @@ const paths: Record<string, string> = {
   pref_ok: 'M5 12.5l4.5 4.5L19 7',
   // The PDF editor keeps its original controls, including its tab and page actions.
   editor_add: 'M12 4v16 M4 12h16',
+  editor_move: 'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
   editor_close: 'm5 5 14 14 M19 5 5 19',
   editor_drag_indicator: 'M9 5h.1m5.9 0h.1M9 12h.1m5.9 0h.1M9 19h.1m5.9 0h.1',
   editor_search: 'M10.5 4a6.5 6.5 0 1 0 .01 0 M16 16l5 5',

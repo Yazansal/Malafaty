@@ -482,6 +482,27 @@
               aria-controls="ink-options"
             ></button>
             <div id="ink-options" hidden>
+              <div data-pen-options hidden>
+                <div class="pen-row">
+                  <label for="pen-width">Thickness</label>
+                  <span class="pen-preview" aria-hidden="true"></span>
+                  <output for="pen-width" data-pen-value></output>
+                </div>
+                <input id="pen-width" type="range" min="1" max="32" step="1" value="4" />
+                <div class="pen-row">
+                  <label for="pen-color">Custom color</label>
+                  <input id="pen-color" type="color" title="Custom color" />
+                  <input
+                    id="pen-hex"
+                    type="text"
+                    dir="ltr"
+                    aria-label="Hex color"
+                    maxlength="7"
+                    spellcheck="false"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
               <select data-text-size aria-label="Text size" title="Text size" hidden>
                 <option value="16">Small</option>
                 <option value="23" selected>Medium</option>

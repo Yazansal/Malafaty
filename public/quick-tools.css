@@ -1,0 +1,236 @@
+/* The hub is at (142,146). Only the individual controls intercept the page. */
+.quick-wheel {
+  --lift: 0 2px 5px #24134020, 0 7px 15px #26154119;
+  position: fixed;
+  z-index: 80;
+  width: 284px;
+  height: 230px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s 0.18s;
+  color: var(--text);
+  font: 600 12px/1.15 var(--font-ui);
+  user-select: none;
+}
+.quick-wheel.open {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.quick-wheel.open :is(button, label, .qw-bar) {
+  pointer-events: auto;
+}
+.quick-wheel button,
+.qw-color {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--weak);
+  cursor: pointer;
+}
+.quick-wheel .material-symbols-outlined {
+  width: 1em;
+  height: 1em;
+  font-size: 20px;
+  display: grid;
+}
+.qw-arc {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 284px;
+  height: 181px;
+  filter: drop-shadow(0 2px 4px #2212451c) drop-shadow(0 8px 12px #22124525);
+  transform-origin: 142px 146px;
+  opacity: 0;
+  transform: scale(0.35);
+  transition:
+    opacity 0.14s,
+    transform 0.18s;
+}
+.quick-wheel.open .qw-arc {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    transform 0.34s cubic-bezier(0.2, 1.38, 0.35, 1),
+    opacity 0.12s;
+}
+.qw-slot,
+.qw-name,
+.qw-bar,
+.quick-wheel .qw-handle {
+  position: absolute;
+  left: 142px;
+  top: 146px;
+  transform: translate(-50%, -50%) scale(0.25);
+  transition:
+    transform 0.18s ease-in,
+    opacity 0.12s;
+  opacity: 0;
+}
+.quick-wheel.open :is(.qw-slot, .qw-name, .qw-bar, .qw-handle) {
+  opacity: 1;
+  transform: translate(calc(-50% + var(--x, 0px)), calc(-50% + var(--y, 0px))) scale(1);
+  transition:
+    transform 0.35s cubic-bezier(0.2, 1.34, 0.34, 1) var(--delay, 0s),
+    opacity 0.14s var(--delay, 0s);
+}
+.quick-wheel .qw-tool {
+  width: 37px;
+  height: 37px;
+  background: transparent;
+}
+.quick-wheel .qw-tool:hover,
+.quick-wheel .qw-bar button:enabled:hover {
+  background: var(--soft);
+  color: var(--ink);
+  transform: scale(1.08);
+}
+.quick-wheel .qw-tool[aria-pressed='true'] {
+  background: var(--primary);
+  color: rgb(var(--dark-on-primary));
+  box-shadow:
+    0 3px 8px #24134236,
+    inset 0 1px 1px #fff3;
+}
+.quick-wheel .qw-color,
+.quick-wheel .qw-handle {
+  width: 31px;
+  height: 31px;
+  background: var(--panel);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px #8074931a;
+  transition: transform 0.18s var(--ease);
+}
+.quick-wheel .qw-color::before {
+  content: '';
+  width: 19px;
+  height: 19px;
+  background: var(--swatch);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #8883;
+}
+.qw-color[aria-pressed='true']::before,
+.qw-custom.chosen::before {
+  outline: 2px solid var(--chosen);
+  outline-offset: 2px;
+}
+.quick-wheel .qw-color:is(:hover, :focus-within) {
+  transform: translateY(-2px) scale(1.12);
+}
+.qw-custom {
+  position: relative;
+}
+.quick-wheel .qw-custom::before {
+  background: conic-gradient(#f16674, #f9cf55, #71da78, #26c7cd, #447cff, #b263ed, #f16674);
+}
+.qw-custom::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: var(--panel);
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+.qw-custom.chosen::after {
+  background: var(--chosen);
+}
+.qw-custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.quick-wheel .qw-handle {
+  width: 36px;
+  height: 36px;
+  cursor: grab;
+  touch-action: none;
+  transition:
+    opacity 0.12s,
+    transform 0.18s;
+}
+.quick-wheel .qw-handle .material-symbols-outlined {
+  font-size: 18px;
+}
+.quick-wheel .qw-handle:hover {
+  color: var(--ink);
+}
+.quick-wheel .qw-handle:active {
+  cursor: grabbing;
+}
+.qw-name {
+  --delay: 0.1s;
+  top: 112px;
+  padding: 4px 8px;
+  white-space: nowrap;
+  font-size: 11px;
+  border-radius: 16px;
+  background: var(--soft);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #26154110;
+}
+.qw-bar {
+  --delay: 0.13s;
+  top: 203px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  height: 44px;
+  width: 266px;
+  padding: 0 12px;
+  border-radius: 28px;
+  background: var(--panel);
+  box-shadow:
+    var(--lift),
+    0 12px 25px #27114818;
+  white-space: nowrap;
+}
+.qw-bar button {
+  width: 20px;
+  height: 26px;
+  flex: none;
+}
+.qw-bar button:disabled {
+  cursor: default;
+}
+.qw-bar button .material-symbols-outlined {
+  font-size: 16px;
+}
+.qw-bar input {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  height: 26px;
+  cursor: pointer;
+  accent-color: var(--ink);
+}
+.qw-bar output {
+  min-width: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.qw-bar i {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 23px;
+  padding-left: 5px;
+  border-left: 1px solid var(--stroke);
+  color: var(--chosen);
+  font-style: normal;
+  font-size: var(--diameter);
+}
+.qw-bar i:empty::after {
+  content: '';
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  background: var(--chosen);
+  box-shadow: 0 0 0 1px #8883;
+}

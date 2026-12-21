@@ -1,4 +1,5 @@
 import { checkHome } from './check-home.mjs';
+import { checkQuickTools } from './check-quick-tools.mjs';
 import { checkReader } from './check-reader.mjs';
 import { checkInlineSave } from './check-inline-text.mjs';
 import { checkWorkspaces } from './check-workspaces.mjs';
@@ -92,6 +93,9 @@ try {
   await page.exposeFunction('recordFixtureCall', (data) => calls.push(data));
   await page.addInitScript(
     ({ png }) => {
+      Object.defineProperty(navigator, 'platform', {
+        value: location.search === '?linux' ? 'Linux x86_64' : 'Win32',
+      });
       const file = 'C:\\Fixtures\\Actual selected document with a long filename.pdf';
       if (location.search !== '?home-test')
         localStorage.setItem(
@@ -188,6 +192,10 @@ try {
         },
         window: {
           getCurrentWindow: () => ({
+            onCloseRequested: async (callback) => {
+              window.requestNativeClose = callback;
+              return () => {};
+            },
             onDragDropEvent: async () => () => {},
             minimize: () => window.recordFixtureCall(['window.minimize']),
             toggleMaximize: async () => {},
@@ -217,6 +225,35 @@ try {
   await page.evaluate(() => window.quitFromTray());
   await page.waitForFunction(() => document.querySelector('[data-window="close"]') !== null);
   assert(calls.some(([cmd]) => cmd === 'quit_application'));
+  await page.goto(address + '/?linux#edit-pdf');
+  const closeButton = page.locator('[data-window="close"]');
+  await page.locator('.editor-heading [data-open-pdf]').waitFor();
+  assert.equal(await closeButton.getAttribute('title'), 'Quit Malafaty');
+  const quits = () => calls.filter(([cmd]) => cmd === 'quit_application').length;
+  const initialQuits = quits();
+  await closeButton.click();
+  assert.equal(quits(), initialQuits + 1);
+  await page.locator('.editor-heading [data-open-pdf]').click();
+  await page.locator('[data-reader-preview] img').first().waitFor();
+  await checkQuickTools(page, calls);
+  await page.locator('[data-toggle-pages]').click();
+  await page.getByRole('button', { name: 'Rotate page right' }).click();
+  await page.locator('[data-toggle-pages]').click();
+  await closeButton.click();
+  const quitDialog = page.locator('dialog[data-quit]');
+  await quitDialog.getByText('Discard unsaved PDF changes and quit?').waitFor();
+  await quitDialog.getByRole('button', { name: 'Cancel' }).click();
+  assert.equal(quits(), initialQuits + 1);
+  const prevented = await page.evaluate(() => {
+    const request = new Event('close', { cancelable: true });
+    window.requestNativeClose(request);
+    return request.defaultPrevented;
+  });
+  assert(prevented);
+  await quitDialog.getByRole('button', { name: 'Quit Malafaty' }).click();
+  assert.equal(quits(), initialQuits + 2);
+  await page.goto(address + '/#home');
+  await page.getByRole('main', { name: 'Home' }).waitFor();
   await page.keyboard.press('Control+k');
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await palette.waitFor();
@@ -503,7 +540,7 @@ try {
   assert.equal(await pink.getAttribute('aria-pressed'), 'true');
   assert((await cursorOf(sheet)).includes('#f47dc1'));
   await page.locator('[data-editor-mode=draw]').click();
-  await page.locator('[data-ink-toggle]').click();
+  await page.getByRole('slider', { name: 'Thickness' }).waitFor();
   await page.locator('[data-color="#5eb8fa"]').click();
   assert((await cursorOf(sheet)).includes('#5eb8fa'));
   await page.locator('[data-editor-mode=highlight]').click();
@@ -609,11 +646,55 @@ try {
   await page.evaluate(() => {
     window.pauseText = false;
   });
+  // Two different pens on the rotated page, one straightened by Detect shapes.
+  await page.locator('[data-editor-mode=draw]').click();
+  const thickness = page.getByRole('slider', { name: 'Thickness' });
+  const hex = page.getByLabel('Hex color');
+  await thickness.press('End');
+  assert.equal(await page.locator('[data-pen-value]').innerText(), '32');
+  await hex.fill('087C59');
+  assert.equal(await page.locator('#pen-color').inputValue(), '#087c59');
+  assert((await cursorOf(drawing)).includes('#087c59'));
+  const stroke = async (offset, steps) => {
+    await page.mouse.move(bounds.x + 36, y + offset);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + 140, y + offset, { steps });
+    await page.mouse.up();
+    assert(await thickness.isHidden());
+  };
+  await stroke(65, 10);
+  await countMarks(3);
+  await page.locator('[data-ink-toggle]').click();
+  await thickness.press('Home');
+  await page.locator('#pen-color').fill('#912756');
+  assert.equal(await hex.inputValue(), '#912756');
+  await stroke(100, 3);
+  await countMarks(4);
+  await undo.click();
+  await countMarks(3);
+  await redo.click();
+  await countMarks(4);
+  const thickPixels = await drawing.evaluate((canvas) => {
+    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i] === 8 && pixels[i + 1] === 124 && pixels[i + 2] === 89 && pixels[i + 3] === 255) count++;
+    return count;
+  });
+  assert(thickPixels > 100, 'The first pen stroke must retain its color and thickness');
   await page.keyboard.press('Control+w');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(await editorTabs.count(), 2);
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => !document.querySelector('[data-dirty]'));
+  const savedPage = calls.findLast(([cmd]) => cmd === 'save_pdf_edits')[1].edits[2];
+  assert.deepEqual(
+    savedPage.vectors.slice(-2).map(({ tool, color, width }) => [tool, color, width]),
+    [
+      ['line', '#087c59', 32 / 1400],
+      ['draw', '#912756', 1 / 1400],
+    ],
+  );
   assert(
     calls.some(
       ([cmd, args]) => cmd === 'save_pdf_edits' && args.edits.length === 3 && args.edits[2].rotation === 90,

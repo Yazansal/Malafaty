@@ -22,6 +22,7 @@ type TauriWindow = {
   minimize(): Promise<void>;
   toggleMaximize(): Promise<void>;
   close(): Promise<void>;
+  onCloseRequested(handler: (event: { preventDefault(): void }) => void): Promise<() => void>;
   onDragDropEvent(
     handler: (event: { payload: { type: string; paths?: string[] } }) => void,
   ): Promise<() => void>;

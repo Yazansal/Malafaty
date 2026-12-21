@@ -56,11 +56,19 @@ Drop a file on **Home**, choose a tool and open the result from the completion n
 | Change the language or theme | Open **Settings → Appearance**. The title bar icon and About illustration follow your theme. |
 | Change where files are saved | Open **Settings → Files & output**. Choose **Browse** or change the file name template. |
 
-**Close** keeps Malafaty running in the tray so conversions can finish. Choose **Quit Malafaty** in the tray menu or **Settings → System** to exit. On a desktop without a tray, the app minimizes to the taskbar.
+On Linux, **Close** and **Alt+F4** quit Malafaty. Use **Minimize** to let conversions finish in the background. On Windows, **Close** keeps Malafaty running in the tray. Choose **Quit Malafaty** in the tray menu or **Settings → System** to exit.
 
 ### Type on a PDF
 
 Choose **Add Text**, click the page and type in the outlined box. Use the colored circle on the right toolbar to change size and color. Press **Shift+Enter** for another line, **Enter** to finish or **Esc** to cancel. Select **Add Text** again to edit the annotation before export. The saved copy includes the text without the outline.
+
+### Draw on a PDF
+
+Choose **Draw** to open the pen controls. Adjust **Thickness**, pick a swatch or choose a custom color with the picker or a hex code. The sample shows the next stroke. Click the colored circle on the right toolbar to reopen the controls. Lines, arrows and shapes share the pen settings. Earlier strokes keep their original appearance.
+
+### Quick tools
+
+Right-click a PDF page to open the compact wheel. Choose **Add Text**, **Highlighter**, **Pencil**, **Eraser** or **Redact**. Drag the center to move the wheel or press **Esc** to dismiss it. The slider changes pencil thickness, freehand highlight thickness or text size. Eraser and Redact close the wheel so you can work on the page right away.
 
 ### PDF reading modes
 

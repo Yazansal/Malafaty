@@ -12,6 +12,7 @@ import {
 } from './catalog.js';
 import {
   annotationAt,
+  defaultStrokeWidth,
   drawAnnotations,
   editorTools,
   highlightColors,
@@ -23,6 +24,7 @@ import {
 } from './pdf-canvas.js';
 import { bindReaderInput, pageAt, readingIndex, sheetTop, pointRotation } from './reader-view.js';
 import { bindReaderLayout } from './reader-layout.js';
+import { bindQuickTools } from './quick-tools.js';
 import { editPageText } from './pdf-text.js';
 import { pdfCursor } from './pdf-cursors.js';
 import { coast, cover } from './folio.js';
@@ -133,6 +135,7 @@ let current: Route = 'home',
   renderId = 0;
 let main: HTMLElement, root: HTMLElement, palette: HTMLDialogElement;
 let readerLayout: ReturnType<typeof bindReaderLayout> | undefined;
+let quickTools: ReturnType<typeof bindQuickTools> | undefined;
 let targetFormat = 'docx',
   filterRecent = 'all',
   filterHistory = 'all',
@@ -155,9 +158,13 @@ let queuePaused = false,
   draft = '';
 let ocrText = '',
   ocrFileKey = '';
+const savedInk = stored('inkColor', '#4338ca');
+const savedWidth = stored('penWidth', 4);
+let penWidth = Number.isInteger(savedWidth) && savedWidth >= 1 && savedWidth <= 32 ? savedWidth : 4;
+let highlighterWidth = 22;
 let annotationMode: EditorTool = 'select',
   highlightColor = highlightColors[0].value,
-  inkColor = '#4338ca',
+  inkColor = /^#[0-9a-f]{6}$/.test(savedInk) ? savedInk : '#4338ca',
   nextPageId = 0,
   editorSaving = false;
 let smartInk = true,
@@ -454,6 +461,7 @@ function quick(text: string, glyph?: string, attr = ''): string {
     '</button>'
   );
 }
+const quitOnClose = !!desktop && navigator.platform.startsWith('Linux');
 let trayLanguage: string | undefined;
 async function syncTray(): Promise<void> {
   if (!desktop || trayLanguage === settings.language) return;
@@ -569,7 +577,9 @@ async function welcome(): Promise<void> {
         [
           'minimize',
           'Keep Malafaty running',
-          'Closing the window keeps Malafaty running in the background. Use Quit Malafaty to exit.',
+          quitOnClose
+            ? 'Minimize to keep working in the background. Closing the window quits Malafaty.'
+            : 'Closing the window keeps Malafaty running in the background. Use Quit Malafaty to exit.',
         ],
       ],
     },
@@ -928,6 +938,18 @@ function setupShell(): void {
   };
   click(button('ESC', palette), closePalette);
   const win = desktop?.window.getCurrentWindow();
+  if (win && quitOnClose) {
+    const close = $('[data-window="close"]', root)!;
+    close.title = 'Quit Malafaty';
+    close.setAttribute('aria-label', close.title);
+    // Window-manager actions such as Alt+F4 need the same unsaved-work check as X.
+    void win
+      .onCloseRequested((event) => {
+        event.preventDefault();
+        void requestQuit().catch((error) => notice(message(error), true));
+      })
+      .catch((error) => notice(message(error), true));
+  }
   for (const control of $$<HTMLButtonElement>('[data-window]', root)) {
     control.disabled = !win;
     click(control, async () => {
@@ -941,7 +963,8 @@ function setupShell(): void {
           await win.toggleMaximize();
           break;
         case 'close':
-          await win.close();
+          if (quitOnClose) await requestQuit();
+          else await win.close();
           break;
       }
     });
@@ -1128,6 +1151,7 @@ async function render(): Promise<void> {
   if (current === 'edit-pdf') {
     readerLayout?.dispose();
     readerLayout = undefined;
+    quickTools = undefined;
     rememberEditor();
     detachPeer();
     cancelAnimationFrame(readerFrame);
@@ -2459,6 +2483,7 @@ function openDocuments(files: LocalFile[], sign = false): void {
   } else activateDocument(editorTabs.get(files[0].key));
 }
 function activateDocument(next?: EditorTab): void {
+  quickTools?.close();
   activeText?.finish();
   if (current === 'edit-pdf' && pendingMarkup) {
     void pendingMarkup.then(() => {
@@ -2555,6 +2580,7 @@ function renderTabs(): void {
 function editorShortcut(event: KeyboardEvent): boolean {
   if (event.isComposing || event.altKey) return false;
   const key = event.key.toLowerCase();
+  if (key === 'escape' && quickTools?.close()) return true;
   if (key === 'f11' && !event.ctrlKey && !event.metaKey) {
     if (!event.repeat && !activeStroke) readerLayout?.toggle();
     return true;
@@ -3289,6 +3315,15 @@ function bindEditor(): void {
   };
   click($('[data-find-next]', main), () => findInPdf(search.value));
   click($('[data-find-prev]', main), () => findInPdf(search.value, true));
+  function setTool(mode: EditorTool) {
+    if (mode === 'highlight' || mode === 'underline' || mode === 'strikeout') markSelection(mode);
+    window.getSelection()?.removeAllRanges();
+    placement = undefined;
+    annotationMode = mode;
+    const page = pages[pageIndex];
+    if (page && textModes.has(mode)) void getTextBoxes(page).catch(() => {});
+    updateReaderControls();
+  }
   for (const tool of textModes) {
     const control = $('[data-editor-mode="' + tool + '"]', main)!;
     control.onmousedown = (event) => {
@@ -3308,13 +3343,8 @@ function bindEditor(): void {
         if (image && token === pdfInfoId && current === 'edit-pdf') await stageArtwork(image, 'image');
         return;
       }
-      if (mode === 'highlight' || mode === 'underline' || mode === 'strikeout') markSelection(mode);
-      window.getSelection()?.removeAllRanges();
-      placement = undefined;
-      annotationMode = mode;
-      const page = pages[pageIndex];
-      if (page && textModes.has(mode)) void getTextBoxes(page).catch(() => {});
-      updateReaderControls();
+      setTool(mode);
+      if (mode === 'draw') readerLayout?.showInk();
     }),
   );
   action('Add Watermark', editorWatermark);
@@ -3328,6 +3358,42 @@ function bindEditor(): void {
   const palette = $('[data-highlight-palette]', main)!;
   const textSize = $<HTMLSelectElement>('[data-text-size]', main)!;
   textSize.onchange = () => activeText?.format(Number(textSize.value), inkColor);
+  const width = $<HTMLInputElement>('#pen-width', main)!;
+  const picker = $<HTMLInputElement>('#pen-color', main)!;
+  const hex = $<HTMLInputElement>('#pen-hex', main)!;
+  const preview = $('.pen-preview', main)!;
+  const valueLabel = $<HTMLOutputElement>('[data-pen-value]', main)!;
+  function showWidth() {
+    valueLabel.value = String(penWidth);
+    preview.style.setProperty('--pen-width', penWidth + 'px');
+  }
+  width.value = String(penWidth);
+  showWidth();
+  width.oninput = () => {
+    penWidth = width.valueAsNumber;
+    showWidth();
+  };
+  width.onchange = () => store('penWidth', penWidth);
+  function chooseColor(value: string) {
+    if (annotationMode === 'highlight') highlightColor = value;
+    else {
+      inkColor = value;
+      store('inkColor', inkColor);
+      activeText?.format(Number(textSize.value), inkColor);
+    }
+    updateReaderControls();
+  }
+  picker.oninput = () => chooseColor(picker.value);
+  hex.onfocus = () => hex.select();
+  hex.oninput = () => {
+    const match = /^#?([0-9a-f]{6})$/i.exec(hex.value);
+    hex.setAttribute('aria-invalid', String(!match));
+    if (match) chooseColor('#' + match[1].toLowerCase());
+  };
+  hex.onblur = () => {
+    hex.value = inkColor.toUpperCase();
+    hex.removeAttribute('aria-invalid');
+  };
   for (const { name, value } of [
     ...highlightColors,
     { name: 'Black', value: '#15171f' },
@@ -3345,15 +3411,31 @@ function bindEditor(): void {
     swatch.onmousedown = (event) => {
       if (activeText) event.preventDefault();
     };
-    click(swatch, () => {
-      if (annotationMode === 'highlight') highlightColor = value;
-      else inkColor = value;
-      activeText?.format(Number(textSize.value), inkColor);
-      updateReaderControls();
-    });
+    click(swatch, () => chooseColor(value));
   }
   const scroller = $('[data-reader-scroll]', main);
   if (scroller) {
+    quickTools = bindQuickTools(main, scroller, readerLayout.signal, {
+      prepare(peer) {
+        if (activeStroke || pendingMarkup || !pages.length) return false;
+        if (peer && peerTab) activateDocument(peerTab);
+        return pages.length > 0;
+      },
+      mode: () => annotationMode,
+      setTool,
+      color: () => (annotationMode === 'highlight' ? highlightColor : inkColor),
+      chooseColor,
+      getWidth: () => (annotationMode === 'highlight' ? highlighterWidth : penWidth),
+      setWidth(value) {
+        if (annotationMode === 'highlight') highlighterWidth = value;
+        else {
+          width.valueAsNumber = penWidth = value;
+          showWidth();
+          store('penWidth', penWidth);
+        }
+      },
+      textSize,
+    });
     bindPan(scroller);
     bindTextSelection(scroller);
     bindReaderInput(
@@ -3448,7 +3530,20 @@ function updateReaderControls(): void {
   const ink = $<HTMLButtonElement>('[data-ink-toggle]', main)!;
   ink.disabled = !page;
   ink.style.setProperty('--ink-sample', color);
-  ink.title = tr(annotationMode === 'text' ? 'Text size and color' : 'Annotation color');
+  const pen = vectorTools.has(annotationMode);
+  ink.title = tr(
+    pen ? 'Pen thickness and color' : annotationMode === 'text' ? 'Text size and color' : 'Annotation color',
+  );
+  ink.setAttribute('aria-label', ink.title);
+  const penOptions = $('[data-pen-options]', main)!;
+  penOptions.hidden = !pen || !page;
+  if (pen && penOptions.dataset.colorValue !== color) {
+    penOptions.dataset.colorValue = color;
+    penOptions.style.setProperty('--pen-color', color);
+    $<HTMLInputElement>('#pen-color', main)!.value = color;
+    const hex = $<HTMLInputElement>('#pen-hex', main)!;
+    if (document.activeElement !== hex) hex.value = color.toUpperCase();
+  }
   $('[data-text-size]', main)!.hidden = annotationMode !== 'text' || !page;
   $('[data-highlight-palette]', main)!.hidden = !page;
   $$<HTMLButtonElement>('[data-color]', main).forEach((swatch) => {
@@ -4025,17 +4120,8 @@ const lineTools = new Set<Mark['tool']>([
   'arrow',
   'redact',
 ]);
-const colorTools = new Set<EditorTool>([
-  'line',
-  'highlight',
-  'text',
-  'draw',
-  'underline',
-  'strikeout',
-  'rectangle',
-  'oval',
-  'arrow',
-]);
+const vectorTools = new Set<string>(['draw', 'line', 'rectangle', 'oval', 'arrow']);
+const colorTools = new Set<string>([...vectorTools, 'highlight', 'text', 'underline', 'strikeout']);
 
 const scans = new Set<Promise<Glyph[]>>();
 const textKey = (page: Page) => page.source + '|' + page.number;
@@ -4384,6 +4470,8 @@ function mountAnnotations(sheet: HTMLCanvasElement, pageId: number | undefined):
     pending = {
       tool,
       points: [point],
+      strokeWidth:
+        tool === 'highlight' ? highlighterWidth / 1400 : vectorTools.has(tool) ? penWidth / 1400 : undefined,
       color: tool === 'highlight' ? highlightColor : colorTools.has(tool) ? inkColor : undefined,
     };
     glyphs = undefined;
@@ -4529,7 +4617,6 @@ async function savePages(singlePage = false): Promise<void> {
     const edits = snapshot.map((page) => {
       const { source, number, rotation, width = 595, height = 842, marks } = page;
       const redact = Boolean(marks?.some((mark) => mark.tool === 'redact'));
-      const vectorTools = new Set(['draw', 'line', 'rectangle', 'oval', 'arrow']);
       const vectorMark = (mark: Mark) => mark.quads || vectorTools.has(mark.tool);
       const vectors = redact
         ? []
@@ -4550,7 +4637,14 @@ async function savePages(singlePage = false): Promise<void> {
                 points: points(quad),
               }));
             return vectorTools.has(mark.tool)
-              ? [{ tool: mark.tool, points: points(mark.points), color, width: 4 / 1400 }]
+              ? [
+                  {
+                    tool: mark.tool,
+                    points: points(mark.points),
+                    color,
+                    width: mark.strokeWidth ?? defaultStrokeWidth,
+                  },
+                ]
               : [];
           });
       const raster = redact ? marks : marks?.filter((mark) => !vectorMark(mark));
@@ -4660,6 +4754,7 @@ function bindSettings(): void {
   bindPreferenceTabs();
   const windows = !!desktop && /Windows/i.test(navigator.userAgent);
   if (windows) $('[data-platform]', main)!.textContent = 'Windows integration';
+  if (quitOnClose) $('[data-close-note]', main)!.textContent = 'Closing the window quits Malafaty.';
   for (const item of $$('[data-windows]', main)) item.hidden = !windows;
   for (const item of $$('[data-desktop]', main)) item.hidden = !desktop;
   const language = languagePicker();

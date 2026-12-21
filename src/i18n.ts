@@ -102,6 +102,8 @@ file explorer menus|قوائم مستكشف الملفات
 convert files from the right-click menu.|تحويل الملفات من قائمة النقر بالزر الأيمن.
 enable menus|تفعيل القوائم
 closing the window keeps malafaty running.|يظل ملفاتي قيد التشغيل عند إغلاق النافذة.
+closing the window quits malafaty.|يؤدي إغلاق النافذة إلى إنهاء ملفاتي.
+minimize to keep working in the background. closing the window quits malafaty.|صغّر النافذة لمتابعة العمل في الخلفية. إغلاق النافذة ينهي ملفاتي.
 reset settings|إعادة ضبط الإعدادات
 restore the original preferences.|استعادة الإعدادات الأصلية.
 text recognition|التعرّف على النصوص
@@ -426,6 +428,18 @@ annotation tools|أدوات التعليق
 markup tools|أدوات التأشير
 page actions|إجراءات الصفحة
 annotation color|لون التعليق
+pen thickness and color|سُمك القلم ولونه
+thickness|السُمك
+quick tools|أدوات سريعة
+move quick tools|تحريك الأدوات السريعة
+pencil|قلم
+eraser|ممحاة
+highlighter|قلم التمييز
+decrease size|تصغير الحجم
+increase size|تكبير الحجم
+teal|فيروزي
+custom color|لون مخصص
+hex color|رمز اللون السداسي
 reading mode|وضع القراءة
 reading mode (f11)|وضع القراءة (F11)
 exit reading mode (esc)|إنهاء وضع القراءة (Esc)

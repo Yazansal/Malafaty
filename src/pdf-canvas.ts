@@ -26,6 +26,8 @@ export type Mark = {
   points: Point[];
   text?: string;
   color?: string;
+  // Fraction of the page's longer edge, shared by the canvas and PDF exporter.
+  strokeWidth?: number;
   size?: number;
   image?: HTMLImageElement;
   quads?: Point[][];
@@ -33,6 +35,7 @@ export type Mark = {
   angle?: number;
   box?: PdfTextBox;
 };
+export const defaultStrokeWidth = 4 / 1400;
 export const highlightColors = [
   { name: 'Yellow', value: '#f5ce42' },
   { name: 'Green', value: '#66d09a' },
@@ -196,7 +199,9 @@ export function drawAnnotations(
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.lineWidth =
-        unit * (highlight ? 22 : mark.tool === 'underline' || mark.tool === 'strikeout' ? 3 : 4);
+        mark.tool === 'underline' || mark.tool === 'strikeout'
+          ? unit * 3
+          : Math.max(bw, bh) * (mark.strokeWidth ?? (highlight ? 22 / 1400 : defaultStrokeWidth));
       ctx.strokeStyle = highlight
         ? (mark.color || highlightColors[0].value) + '75'
         : mark.color || (mark.tool === 'sign' ? '#15171f' : '#4338ca');
@@ -219,7 +224,8 @@ export function annotationAt(sheet: HTMLCanvasElement, page: Page, [x, y]: Point
     const path = markPath(mark, w, h);
     if (mark.box || mark.text || mark.image || mark.quads || mark.tool === 'redact')
       return ctx.isPointInPath(path, x * w, y * h);
-    ctx.lineWidth = Math.max(w, h) * (mark.tool === 'highlight' ? 0.026 : 0.016);
+    ctx.lineWidth =
+      Math.max(w, h) * (mark.tool === 'highlight' ? 0.026 : Math.max(0.016, mark.strokeWidth ?? 0));
     return ctx.isPointInStroke(path, x * w, y * h);
   };
   let found = -1;

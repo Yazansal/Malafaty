@@ -608,7 +608,11 @@ fn main() {
         .manage(integration::Launches::default())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" && tray::background(window).is_ok() {
+                // Linux handles close through the editor's quit confirmation.
+                if !cfg!(target_os = "linux")
+                    && window.label() == "main"
+                    && tray::background(window).is_ok()
+                {
                     api.prevent_close();
                 }
             }

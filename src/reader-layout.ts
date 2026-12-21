@@ -104,6 +104,17 @@ export function bindReaderLayout(editor: HTMLElement) {
   const dock = reveal(dockHandle, document.querySelector('.dock')!, () => true);
   ink.onmousedown = (event) => event.preventDefault();
   ink.onclick = () => palette(options.hidden);
+  options.onkeydown = (event) => {
+    if (
+      event.key === 'Escape' ||
+      (event.key === 'Enter' && event.target === options.querySelector('#pen-hex'))
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      palette(false);
+      ink.focus({ preventScroll: true });
+    }
+  };
   document.addEventListener(
     'pointerdown',
     (event) => {
@@ -133,7 +144,9 @@ export function bindReaderLayout(editor: HTMLElement) {
   }
   button.onclick = toggle;
   return {
+    signal,
     toggle,
+    showInk: () => palette(true),
     escape() {
       if (!options.hidden) {
         palette(false);

@@ -197,9 +197,17 @@ export async function checkReader(page) {
   await current(2);
   await peerOn(3);
   assert(await tab.and(page.locator('[data-dirty]')).isVisible());
-  await page.locator('[data-edit-peer]').click();
+  await peer.locator('[data-peer-page="2"]').click({ button: 'right' });
   await current(3);
   await peerOn(2);
+  const quickTools = page.locator('.quick-wheel');
+  await quickTools.locator('[data-quick-tool="redact"]').waitFor();
+  await quickTools.evaluate(async (el) => {
+    await Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished));
+  });
+  assert(await quickTools.isVisible());
+  await page.keyboard.press('Escape');
+  await quickTools.waitFor({ state: 'hidden' });
   assert.notEqual(await tab.locator('bdi').innerText(), first);
   assert((await view.boundingBox()).x > (await peer.boundingBox()).x);
   assert(await page.locator('[data-history=undo]').isDisabled());
